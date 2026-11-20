@@ -171,7 +171,7 @@ function Cadastro({ onSave, listas }: { onSave: (v: Viagem) => void; listas: Lis
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }));
   const setNf = (i: number, k: keyof NF, v: string | number | boolean) => setF((p) => ({ ...p, nfs: p.nfs.map((n, j) => (j === i ? { ...n, [k]: v } : n)) }));
   const peso = f.nfs.filter(contaNf).reduce((s, n) => s + (Number(n.peso) || 0), 0);
-  const suspensa = (label: string, k: keyof Listas) => (
+  const suspensa = (label: string, k: "veiculo" | "motorista" | "ajudante" | "produto") => (
     <div className="space-y-1"><Label>{label}</Label>
       <Select value={f[k]} onValueChange={(v) => set(k, v)}>
         <SelectTrigger><SelectValue placeholder={listas[k].length ? "Selecione" : "Adicione na aba Listas"} /></SelectTrigger>
