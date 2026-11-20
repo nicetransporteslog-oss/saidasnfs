@@ -162,7 +162,7 @@ function Cadastro({ onSave, listas }: { onSave: (v: Viagem) => void; listas: Lis
   const peso = f.nfs.reduce((s, n) => s + (Number(n.peso) || 0), 0);
   const suspensa = (label: string, k: keyof Listas) => (
     <div className="space-y-1"><Label>{label}</Label>
-      <Select value={f[k] || undefined} onValueChange={(v) => set(k, v)}>
+      <Select value={f[k]} onValueChange={(v) => set(k, v)}>
         <SelectTrigger><SelectValue placeholder={listas[k].length ? "Selecione" : "Adicione na aba Listas"} /></SelectTrigger>
         <SelectContent>{listas[k].map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
       </Select></div>
