@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { usuarioParaEmail, SENHA_MIN } from "@/lib/usuario";
 import { criarPrimeiroAdmin, precisaPrimeiroAdmin } from "@/lib/equipe.functions";
 
 export const Route = createFileRoute("/auth")({
@@ -40,8 +41,8 @@ function Auth() {
     e.preventDefault(); setCarregando(true);
     try {
       if (primeiro) await criar({ data: { email, senha } });
-      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: senha });
-      if (error) { toast.error("E-mail ou senha incorretos"); return; }
+      const { error } = await supabase.auth.signInWithPassword({ email: usuarioParaEmail(email), password: senha });
+      if (error) { toast.error("Usuário ou senha incorretos"); return; }
       nav({ to: "/app", replace: true });
     } catch (err) { toast.error(err instanceof Error ? err.message : "Erro"); }
     finally { setCarregando(false); }
@@ -56,8 +57,8 @@ function Auth() {
         </CardHeader>
         <CardContent>
           <form onSubmit={entrar} className="space-y-3">
-            <div className="space-y-1"><Label htmlFor="email">E-mail</Label><Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-            <div className="space-y-1"><Label htmlFor="senha">Senha</Label><Input id="senha" type="password" required minLength={primeiro ? 8 : undefined} value={senha} onChange={(e) => setSenha(e.target.value)} /></div>
+            <div className="space-y-1"><Label htmlFor="email">Usuário</Label><Input id="email" autoCapitalize="none" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+            <div className="space-y-1"><Label htmlFor="senha">Senha</Label><Input id="senha" type="password" required minLength={primeiro ? SENHA_MIN : undefined} value={senha} onChange={(e) => setSenha(e.target.value)} /></div>
             <Button type="submit" className="w-full" disabled={carregando}>{carregando ? "Aguarde..." : primeiro ? "Criar e entrar" : "Entrar"}</Button>
           </form>
           {!primeiro && <p className="mt-4 text-center text-xs text-muted-foreground">Sem conta? Peça ao administrador para adicionar você.</p>}

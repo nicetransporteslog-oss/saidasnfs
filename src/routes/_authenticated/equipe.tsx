@@ -51,14 +51,14 @@ function Equipe() {
       <Card><CardHeader><CardTitle className="font-display uppercase">Adicionar pessoa</CardTitle></CardHeader>
         <CardContent>
           <form className="grid gap-3 md:grid-cols-4" onSubmit={async (e) => { e.preventDefault(); if (await rodar(() => add({ data: { email, senha, papel } }), "Pessoa adicionada")) { setEmail(""); setSenha(""); } }}>
-            <div className="space-y-1 md:col-span-2"><Label htmlFor="em">E-mail</Label><Input id="em" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-            <div className="space-y-1"><Label htmlFor="se">Senha inicial</Label><Input id="se" type="text" required minLength={8} value={senha} onChange={(e) => setSenha(e.target.value)} /></div>
+            <div className="space-y-1 md:col-span-2"><Label htmlFor="em">Usuário</Label><Input id="em" autoCapitalize="none" placeholder="ex.: jorge" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+            <div className="space-y-1"><Label htmlFor="se">Senha inicial</Label><Input id="se" type="text" required minLength={6} value={senha} onChange={(e) => setSenha(e.target.value)} /></div>
             <div className="space-y-1"><Label>Acesso</Label>
               <Select value={papel} onValueChange={(v) => setPapel(v as "admin" | "membro")}><SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value="membro">Membro</SelectItem><SelectItem value="admin">Administrador</SelectItem></SelectContent></Select></div>
             <Button type="submit" disabled={ocupado} className="md:col-span-4"><UserPlus className="h-4 w-4" />Adicionar</Button>
           </form>
-          <p className="mt-2 text-xs text-muted-foreground">Passe o e-mail e a senha para a pessoa. Membros cadastram e consultam viagens; administradores também cuidam da equipe.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Passe o usuário e a senha para a pessoa. Membros cadastram e consultam viagens; administradores também cuidam da equipe.</p>
         </CardContent></Card>
       <Card><CardHeader><CardTitle className="font-display uppercase">Pessoas ({q.data?.length ?? 0})</CardTitle></CardHeader>
         <CardContent className="space-y-2">

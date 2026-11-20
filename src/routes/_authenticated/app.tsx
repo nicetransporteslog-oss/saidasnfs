@@ -78,8 +78,8 @@ function App() {
         </TabsList>
         <TabsContent value="dash"><Dashboard vs={vs} /></TabsContent>
         <TabsContent value="novo"><Cadastro listas={listas} onSave={(v) => { gravarViagem(v).then(() => { setVs((p) => [...p, v]); toast.success("Viagem salva"); setTab("lista"); }).catch(erro); }} /></TabsContent>
-        <TabsContent value="pesos"><PorViagem vs={vs} /></TabsContent>
-        <TabsContent value="busca"><Pesquisa vs={vs} /></TabsContent>
+        <TabsContent value="pesos"><PorViagem vs={concluidas(vs)} /></TabsContent>
+        <TabsContent value="busca"><Pesquisa vs={concluidas(vs)} /></TabsContent>
         <TabsContent value="lista"><Lista vs={vs} onDel={(id) => apagarViagem(id).then(() => setVs((p) => p.filter((x) => x.id !== id))).catch(erro)} /></TabsContent>
         <TabsContent value="listas"><GerenciarListas listas={listas} onChange={mudarListas} /></TabsContent>
       </Tabs>

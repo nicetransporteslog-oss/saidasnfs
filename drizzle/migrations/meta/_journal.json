@@ -15,6 +15,13 @@
       "when": 1795211381947,
       "tag": "0001_equipe_e_dados",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795211760269,
+      "tag": "0002_cargas_so_equipe",
+      "breakpoints": true
     }
   ]
 }
