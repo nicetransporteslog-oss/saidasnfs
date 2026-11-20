@@ -34,7 +34,8 @@ export const Route = createFileRoute("/_authenticated/app")({
 });
 
 const fmtData = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
-const cfg = { peso: { label: "Peso (kg)", color: "var(--chart-1)" } } satisfies ChartConfig;
+const fmtDataCheio = (d: string) => d.split("-").reverse().join("/");
+const cfg = { peso: { label: "Peso NFs (kg)", color: "var(--chart-1)" }, saida: { label: "Saída (kg)", color: "var(--chart-3)" } } satisfies ChartConfig;
 
 function App() {
   const [vs, setVs] = useState<Viagem[]>([]);
@@ -98,7 +99,10 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
   const porMes = pesoPorMes(conc);
   const base = conc.filter((v) => (mes === "todos" || v.data.startsWith(mes)) && (cam === "todos" || v.veiculo.toUpperCase().trim() === cam));
   const porDia = pesoPorDia(base);
+  const dias = [...new Set(base.map((v) => v.data))].sort().reverse();
   const filtrado = dia ? base.filter((v) => v.data === dia) : base;
+  const entDia = filtrado.reduce((s, v) => s + (Number(v.entrada) || 0), 0);
+  const saiDia = filtrado.reduce((s, v) => s + (Number(v.saida) || 0), 0);
   const porCam = pesoPorCaminhao(filtrado);
   const todosCam = pesoPorCaminhao(conc).map((c) => c.veiculo);
   const total = filtrado.reduce((s, v) => s + pesoViagem(v), 0);
@@ -115,8 +119,11 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
           <SelectTrigger className="h-10 w-full bg-card sm:w-44"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="todos">Todos os caminhões</SelectItem>{todosCam.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
         </Select>
+        <Select value={dia ?? "todos"} onValueChange={(v) => setDia(v === "todos" ? null : v)}>
+          <SelectTrigger className="h-10 w-full bg-card sm:w-44"><SelectValue /></SelectTrigger>
+          <SelectContent><SelectItem value="todos">Todos os dias</SelectItem>{dias.map((d) => <SelectItem key={d} value={d}>{fmtDataCheio(d)}</SelectItem>)}</SelectContent>
+        </Select>
         <p className="col-span-2 w-full text-xs text-muted-foreground sm:order-last">Só viagens concluídas. NFs reagendadas, canceladas e devolução não entram.</p>
-        {dia && <Button variant="outline" className="h-10" onClick={() => setDia(null)}>Dia {fmtData(dia)} ✕</Button>}
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
         {([["Peso total NFs", kg(total), Weight], ["Saída total", kg(filtrado.reduce((s, v) => s + (Number(v.saida) || 0), 0)), Truck], ["Notas fiscais", nfs, ClipboardList], ["Viagens", filtrado.length, Scale], ["Veículos que saíram", new Set(filtrado.map((v) => v.veiculo.toUpperCase().trim())).size, Truck], ["Peso líquido", kg(filtrado.reduce((s, v) => s + pesoLiquido(v), 0)), Scale]] as const).map(([l, v, Ic], i) => (
@@ -127,13 +134,31 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
           </CardContent></Card>
         ))}
       </div>
+      <Card className="overflow-hidden border-primary/30 bg-secondary text-secondary-foreground">
+        <CardHeader className="flex-row items-center justify-between gap-2">
+          <div>
+            <CardTitle className="font-display uppercase">{dia ? `Saída do dia ${fmtDataCheio(dia)}` : "Saída do dia — escolha um dia"}</CardTitle>
+            <p className="text-xs opacity-70">{dia ? "Informações de entrada, saída e diferença só deste dia." : "Escolha um dia na lista acima ou toque numa barra do gráfico."}</p>
+          </div>
+          {dia && <Button size="sm" variant="outline" className="h-9 shrink-0 border-secondary-foreground/30 bg-transparent text-secondary-foreground hover:bg-secondary-foreground/10 hover:text-secondary-foreground" onClick={() => setDia(null)}>Ver todos os dias</Button>}
+        </CardHeader>
+        <CardContent className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+          {([["Entrada", kg(entDia)], ["Saída", kg(saiDia)], ["Peso líquido", kg(filtrado.reduce((s, v) => s + pesoLiquido(v), 0))], ["Diferença", kg(diferenca(entDia, saiDia, total))], ["Veículos", new Set(filtrado.map((v) => v.veiculo.toUpperCase().trim())).size], ["Viagens", filtrado.length]] as const).map(([l, v]) => (
+            <div key={l} className="rounded-lg bg-secondary-foreground/5 p-3">
+              <p className="text-[11px] font-semibold uppercase tracking-wide opacity-70">{l}</p>
+              <p className="font-display text-xl font-bold leading-tight">{v}</p>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0">
-        <Card><CardHeader><CardTitle className="font-display uppercase">Peso por dia</CardTitle><p className="text-xs text-muted-foreground">Toque numa barra para filtrar o dia</p></CardHeader>
+        <Card><CardHeader><CardTitle className="font-display uppercase">Peso e saída por dia</CardTitle><p className="text-xs text-muted-foreground">Toque numa barra para filtrar o dia</p></CardHeader>
           <CardContent><ChartContainer config={cfg} className="h-64 w-full">
             <BarChart data={porDia.map((d) => ({ ...d, label: fmtData(d.data) }))} onClick={(e) => { const p = e?.activePayload?.[0]?.payload; if (p) setDia(p.data === dia ? null : p.data); }}>
               <CartesianGrid vertical={false} /><XAxis dataKey="label" /><YAxis width={50} />
               <ChartTooltip content={<ChartTooltipContent />} />
               <Bar dataKey="peso" fill="var(--color-peso)" radius={4} className="cursor-pointer" />
+              <Bar dataKey="saida" fill="var(--color-saida)" radius={4} className="cursor-pointer" />
             </BarChart></ChartContainer></CardContent></Card>
         <Card><CardHeader><CardTitle className="font-display uppercase">Peso por caminhão {dia && `— ${fmtData(dia)}`}</CardTitle></CardHeader>
           <CardContent><ChartContainer config={{ peso: { label: "Peso (kg)", color: "var(--chart-2)" } }} className="h-64 w-full">
