@@ -1,8 +1,8 @@
-export type NF = { nf: string; qtde: number; peso: number; cliente: string; local: string; tipo: string; conferida: boolean };
+export type NF = { nf: string; qtde: number; peso: number; cliente: string; local: string; tipo: string; conferida: boolean; assinada?: string };
 export type Viagem = {
   id: string; data: string; produto: string; veiculo: string; motorista: string; ajudante: string;
   paletes: number; perfil: string; entrada: number; saida: number;
-  celular: boolean; cartao: boolean; rastreado: boolean; viagem: boolean; nfAcompanhar: string; nfs: NF[];
+  celular: boolean; cartao: boolean; rastreado: boolean; viagem: boolean; nfAcompanhar: string; nfs: NF[]; fotosCarga?: string[]; romaneio?: string[];
 };
 
 export const NAO_CONTA = ["REAGENDADA", "CANCELADA", "DEVOLUÇÃO"];
@@ -52,9 +52,9 @@ export function carregar(): Viagem[] {
 }
 export function salvar(vs: Viagem[]) { localStorage.setItem(KEY, JSON.stringify(vs)); }
 export const kg = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " kg";
-export type Listas = { veiculo: string[]; motorista: string[]; ajudante: string[]; produto: string[] };
+export type Listas = { veiculo: string[]; motorista: string[]; ajudante: string[]; produto: string[]; local: string[] };
 const LKEY = "saidas-listas-v1";
-export const listasPadrao: Listas = { veiculo: [], motorista: [], ajudante: [], produto: [] };
+export const listasPadrao: Listas = { veiculo: [], motorista: [], ajudante: [], produto: [], local: [] };
 export function carregarListas(): Listas {
   try { const r = localStorage.getItem(LKEY); return r ? { ...listasPadrao, ...JSON.parse(r) } : listasPadrao; } catch { return listasPadrao; }
 }

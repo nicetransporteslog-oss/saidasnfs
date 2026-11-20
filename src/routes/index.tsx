@@ -11,6 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
+import { LocalPicker, Upload } from "@/components/campos";
 import { carregar, salvar, pesoPorDia, pesoPorCaminhao, pesoViagem, diferenca, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, pesoPorMes, kg, carregarListas, salvarListas, listasPadrao, type Listas, type Viagem, type NF } from "@/lib/viagens";
 
 export const Route = createFileRoute("/")({
@@ -165,7 +166,7 @@ const nfVazia = (): NF => ({ nf: "", qtde: 0, peso: 0, cliente: "", local: "", t
 
 function Cadastro({ onSave, listas }: { onSave: (v: Viagem) => void; listas: Listas }) {
   const hoje = new Date().toISOString().slice(0, 10);
-  const vazio = (): Omit<Viagem, "id"> => ({ data: hoje, produto: "", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagem: false, nfAcompanhar: "", nfs: [nfVazia()] });
+  const vazio = (): Omit<Viagem, "id"> => ({ data: hoje, produto: "", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagem: false, nfAcompanhar: "", nfs: [nfVazia()], fotosCarga: [], romaneio: [] });
   const [f, setF] = useState(vazio);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }));
   const setNf = (i: number, k: keyof NF, v: string | number | boolean) => setF((p) => ({ ...p, nfs: p.nfs.map((n, j) => (j === i ? { ...n, [k]: v } : n)) }));
@@ -202,22 +203,27 @@ function Cadastro({ onSave, listas }: { onSave: (v: Viagem) => void; listas: Lis
             <label key={k} className="flex items-center justify-between rounded-md border bg-card px-3 py-2 text-sm capitalize">{k === "cartao" ? "Cartão" : k === "viagem" ? "Viagem concluída" : k}<Switch checked={f[k]} onCheckedChange={(c) => set(k, c)} /></label>
           ))}
         </CardContent></Card>
+      <Card><CardHeader><CardTitle className="font-display uppercase">Fotos e documentos</CardTitle></CardHeader>
+        <CardContent className="grid gap-3 md:grid-cols-2">
+          <Upload label="Fotos da carga" value={f.fotosCarga ?? []} onChange={(a) => set("fotosCarga", a)} />
+          <Upload label="Romaneio de embarque" value={f.romaneio ?? []} onChange={(a) => set("romaneio", a)} />
+        </CardContent></Card>
       <Card><CardHeader className="flex-row items-center justify-between"><CardTitle className="font-display uppercase">Notas fiscais</CardTitle>
-        <Button size="sm" variant="outline" onClick={() => set("nfs", [...f.nfs, nfVazia()])}><Plus className="h-4 w-4" />NF</Button></CardHeader>
+        <Button size="sm" variant="outline" onClick={() => set("nfs", [...f.nfs, nfVazia()])}><Plus className="h-4 w-4" />Nota fiscal</Button></CardHeader>
         <CardContent className="space-y-3">
           {f.nfs.map((n, i) => (
             <div key={i} className="grid grid-cols-2 gap-2 rounded-lg border bg-muted/40 p-3 md:grid-cols-7">
-              <Input placeholder="NF" value={n.nf} onChange={(e) => setNf(i, "nf", e.target.value)} />
-              <Input placeholder="Qtde" type="number" inputMode="decimal" value={n.qtde || ""} onChange={(e) => setNf(i, "qtde", Number(e.target.value))} />
+              <Input placeholder="Nota fiscal" value={n.nf} onChange={(e) => setNf(i, "nf", e.target.value)} />
+              <Input placeholder="Quantidade" type="number" inputMode="decimal" value={n.qtde || ""} onChange={(e) => setNf(i, "qtde", Number(e.target.value))} />
               <Input placeholder="Peso (kg)" type="number" inputMode="decimal" value={n.peso || ""} onChange={(e) => setNf(i, "peso", Number(e.target.value))} />
-              <Input placeholder="Cliente (entrega venda)" value={n.cliente} onChange={(e) => setNf(i, "cliente", e.target.value)} className="col-span-2 md:col-span-1" />
-              <Input placeholder="Local de entrega" value={n.local} onChange={(e) => setNf(i, "local", e.target.value)} />
+              <LocalPicker value={n.local} opcoes={listas.local} onChange={(v) => setNf(i, "local", v)} />
               <Select value={n.tipo} onValueChange={(v) => setNf(i, "tipo", v)}><SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>{TIPOS.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent></Select>
               <div className="col-span-2 flex items-center justify-between gap-2 md:col-span-1">
                 <label className="flex items-center gap-2 text-xs">Conferida<Switch checked={n.conferida} onCheckedChange={(c) => setNf(i, "conferida", c)} /></label>
                 <Button size="icon" variant="ghost" onClick={() => set("nfs", f.nfs.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
               </div>
+              <div className="col-span-2 md:col-span-7"><Upload label="NF assinada" multiplo={false} value={n.assinada ? [n.assinada] : []} onChange={(a) => setNf(i, "assinada", a[0] ?? "")} /></div>
             </div>
           ))}
           <div className="flex items-center justify-between rounded-lg bg-secondary p-4 text-secondary-foreground">
@@ -276,7 +282,7 @@ function Pesquisa({ vs }: { vs: Viagem[] }) {
           <div><p className="font-display text-lg font-bold">NF {n.nf}</p>
             <p className="text-muted-foreground">{v.data.split("-").reverse().join("/")} · {v.veiculo} · {v.motorista}</p>
             <p>{n.cliente} · {n.local} · {n.tipo} {n.conferida && "✓ conferida"}</p></div>
-          <div className="text-right"><p className="font-semibold">{kg(n.peso)}</p><p className="text-muted-foreground">Qtde {n.qtde}</p></div>
+          <div className="text-right"><p className="font-semibold">{kg(n.peso)}</p><p className="text-muted-foreground">Quantidade {n.qtde}</p></div>
         </CardContent></Card>))}
     </div>
   );
@@ -284,7 +290,7 @@ function Pesquisa({ vs }: { vs: Viagem[] }) {
 
 function GerenciarListas({ listas, onChange }: { listas: Listas; onChange: (l: Listas) => void }) {
   const [txt, setTxt] = useState<Record<string, string>>({});
-  const grupos: [keyof Listas, string][] = [["veiculo", "Veículos (placa)"], ["motorista", "Motoristas"], ["ajudante", "Ajudantes"], ["produto", "Produtos"]];
+  const grupos: [keyof Listas, string][] = [["veiculo", "Veículos (placa)"], ["motorista", "Motoristas"], ["ajudante", "Ajudantes"], ["produto", "Produtos"], ["local", "Locais de entrega"]];
   const add = (k: keyof Listas) => {
     let v = (txt[k] || "").trim(); if (k === "veiculo") v = v.toUpperCase();
     if (!v) return; if (listas[k].includes(v)) { toast.error("Já existe na lista"); return; }

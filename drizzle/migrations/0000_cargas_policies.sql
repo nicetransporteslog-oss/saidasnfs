@@ -1,0 +1,2 @@
+CREATE POLICY "cargas enviar" ON storage.objects FOR INSERT TO anon, authenticated WITH CHECK (bucket_id = 'cargas');
+CREATE POLICY "cargas ver" ON storage.objects FOR SELECT TO anon, authenticated USING (bucket_id = 'cargas');
