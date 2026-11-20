@@ -150,7 +150,7 @@ const nfVazia = (): NF => ({ nf: "", qtde: 0, peso: 0, cliente: "", local: "", t
 
 function Cadastro({ onSave }: { onSave: (v: Viagem) => void }) {
   const hoje = new Date().toISOString().slice(0, 10);
-  const vazio = (): Omit<Viagem, "id"> => ({ data: hoje, produto: "", veiculo: "", motorista: "", ajudante: "", paletes: 0, pesoPalete: 25, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagem: false, nfAcompanhar: "", nfs: [nfVazia()] });
+  const vazio = (): Omit<Viagem, "id"> => ({ data: hoje, produto: "", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagem: false, nfAcompanhar: "", nfs: [nfVazia()] });
   const [f, setF] = useState(vazio);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }));
   const setNf = (i: number, k: keyof NF, v: string | number | boolean) => setF((p) => ({ ...p, nfs: p.nfs.map((n, j) => (j === i ? { ...n, [k]: v } : n)) }));
@@ -172,7 +172,6 @@ function Cadastro({ onSave }: { onSave: (v: Viagem) => void }) {
           {campo("Produto", "produto")}{campo("Perfil", "perfil")}
           <div className="space-y-1"><Label>Paletes</Label><Input type="number" inputMode="numeric" value={f.paletes || ""} onChange={(e) => set("paletes", Number(e.target.value))} /></div>
           {campo("NF p/ acompanhar", "nfAcompanhar")}
-          <div className="space-y-1"><Label>Peso palete (kg)</Label><Input type="number" inputMode="decimal" value={f.pesoPalete || ""} onChange={(e) => set("pesoPalete", Number(e.target.value))} /></div>
           <div className="space-y-1"><Label>Peso entrada (kg)</Label><Input type="number" inputMode="decimal" value={f.entrada || ""} onChange={(e) => set("entrada", Number(e.target.value))} /></div>
           <div className="space-y-1"><Label>Peso saída (kg)</Label><Input type="number" inputMode="decimal" value={f.saida || ""} onChange={(e) => set("saida", Number(e.target.value))} /></div>
           <div className="space-y-1"><Label>Diferença</Label><Input readOnly value={kg(diferenca(f.entrada, f.saida))} className="bg-muted" /></div>

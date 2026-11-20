@@ -1,7 +1,7 @@
 export type NF = { nf: string; qtde: number; peso: number; cliente: string; local: string; tipo: string; conferida: boolean };
 export type Viagem = {
   id: string; data: string; produto: string; veiculo: string; motorista: string; ajudante: string;
-  paletes: number; pesoPalete: number; perfil: string; entrada: number; saida: number;
+  paletes: number; perfil: string; entrada: number; saida: number;
   celular: boolean; cartao: boolean; rastreado: boolean; viagem: boolean; nfAcompanhar: string; nfs: NF[];
 };
 
@@ -9,8 +9,7 @@ export const pesoViagem = (v: Viagem) => v.nfs.reduce((s, n) => s + (Number(n.pe
 
 export const TIPOS = ["ENTREGA 1", "ENTREGA 2", "ENTREGA 3", "ENTREGA 4", "ENTREGA PARCIAL", "RETIRA PARCIAL", "COLETA"];
 export const diferenca = (entrada: number, saida: number) => Math.abs((Number(saida) || 0) - (Number(entrada) || 0));
-export const pesoLiquido = (v: Pick<Viagem, "entrada" | "saida" | "paletes" | "pesoPalete">) =>
-  Math.max(0, diferenca(v.entrada, v.saida) - (Number(v.paletes) || 0) * (Number(v.pesoPalete) || 0));
+export const pesoLiquido = (v: Pick<Viagem, "entrada" | "saida">) => diferenca(v.entrada, v.saida);
 
 export function pesoPorDia(vs: Viagem[]) {
   const m = new Map<string, { data: string; peso: number; nfs: number; viagens: number; veiculos: number; placas: Set<string> }>();
@@ -34,12 +33,12 @@ export function pesoPorCaminhao(vs: Viagem[]) {
 const KEY = "saidas-viagens-v1";
 const seed: Viagem[] = [{
   id: "seed1", data: "2026-11-20", produto: "", veiculo: "SWF-5E05", motorista: "JORGE", ajudante: "LUAN",
-  paletes: 0, pesoPalete: 25, perfil: "", entrada: 0, saida: 0, celular: true, cartao: true, rastreado: true, viagem: true, nfAcompanhar: "",
+  paletes: 0, perfil: "", entrada: 0, saida: 0, celular: true, cartao: true, rastreado: true, viagem: true, nfAcompanhar: "",
   nfs: [{ nf: "597", qtde: 244, peso: 5773.17, cliente: "IABC ANODIZAÇÃO RJ", local: "ENTREGA 1", tipo: "ENTREGA 1", conferida: true }],
 }];
 export function carregar(): Viagem[] {
   try { const r = localStorage.getItem(KEY); if (!r) return seed;
-    return (JSON.parse(r) as Viagem[]).map((v) => ({ ...v, entrada: Number(v.entrada) || 0, saida: Number(v.saida) || 0, pesoPalete: v.pesoPalete ?? 25 })); } catch { return seed; }
+    return (JSON.parse(r) as Viagem[]).map((v) => ({ ...v, entrada: Number(v.entrada) || 0, saida: Number(v.saida) || 0 })); } catch { return seed; }
 }
 export function salvar(vs: Viagem[]) { localStorage.setItem(KEY, JSON.stringify(vs)); }
 export const kg = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " kg";
