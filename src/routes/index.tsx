@@ -142,7 +142,7 @@ function Cadastro({ onSave }: { onSave: (v: Viagem) => void }) {
     <div className="space-y-1"><Label>{label}</Label><Input value={f[k]} onChange={(e) => set(k, k === "veiculo" ? e.target.value.toUpperCase() : e.target.value)} /></div>
   );
   const salvarForm = () => {
-    if (!f.data || !f.veiculo) return toast.error("Informe data e veículo");
+    if (!f.data || !f.veiculo) { toast.error("Informe data e veículo"); return; }
     onSave({ ...f, id: crypto.randomUUID(), nfs: f.nfs.filter((n) => n.nf || n.peso) });
     setF(vazio());
   };
