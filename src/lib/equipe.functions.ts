@@ -55,6 +55,7 @@ export const adicionarPessoa = createServerFn({ method: "POST" }).middleware([ex
     await checarAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: u, error } = await supabaseAdmin.auth.admin.createUser({ email: data.email.trim(), password: data.senha, email_confirm: true });
+    if (error?.message.toLowerCase().includes("weak")) throw new Error("Senha muito fácil de adivinhar. Escolha outra.");
     if (error || !u.user) throw new Error(error?.message.includes("already") ? "Esse e-mail já está cadastrado" : error?.message ?? "Falha ao adicionar");
     await supabaseAdmin.from("user_roles").insert({ user_id: u.user.id, role: data.papel });
     return { ok: true };

@@ -28,3 +28,4 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+- Team access: roles live in public.user_roles (admin/membro); team management runs through admin-checked server functions in src/lib/equipe.functions.ts. Why: signup is disabled, only admins add people.
