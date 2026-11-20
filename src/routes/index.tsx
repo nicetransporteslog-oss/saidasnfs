@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
-import { Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Scale, Search } from "lucide-react";
+import { Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Scale, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
-import { carregar, salvar, pesoPorDia, pesoPorCaminhao, pesoViagem, diferenca, pesoLiquido, TIPOS, kg, type Viagem, type NF } from "@/lib/viagens";
+import { carregar, salvar, pesoPorDia, pesoPorCaminhao, pesoViagem, diferenca, pesoLiquido, TIPOS, kg, carregarListas, salvarListas, listasPadrao, type Listas, type Viagem, type NF } from "@/lib/viagens";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -34,6 +34,9 @@ function App() {
   const [vs, setVs] = useState<Viagem[]>([]);
   const [ok, setOk] = useState(false);
   const [tab, setTab] = useState("dash");
+  const [listas, setListas] = useState<Listas>(listasPadrao);
+  useEffect(() => { setListas(carregarListas()); }, []);
+  const mudarListas = (l: Listas) => { setListas(l); salvarListas(l); };
   useEffect(() => { setVs(carregar()); setOk(true); }, []);
   useEffect(() => { if (ok) salvar(vs); }, [vs, ok]);
 
@@ -50,16 +53,18 @@ function App() {
         <div className="hazard" />
       </header>
       <Tabs value={tab} onValueChange={setTab} className="mx-auto max-w-6xl px-4 pt-4">
-        <TabsList className="fixed inset-x-0 bottom-0 z-20 grid h-16 grid-cols-4 rounded-none border-t bg-card md:static md:h-10 md:w-fit md:rounded-lg md:border-0 md:bg-muted">
+        <TabsList className="fixed inset-x-0 bottom-0 z-20 grid h-16 grid-cols-5 rounded-none border-t bg-card md:static md:h-10 md:w-fit md:rounded-lg md:border-0 md:bg-muted">
           <TabsTrigger value="dash" className="flex-col gap-0.5 md:flex-row md:gap-2"><LayoutDashboard className="h-4 w-4" />Painel</TabsTrigger>
           <TabsTrigger value="novo" className="flex-col gap-0.5 md:flex-row md:gap-2"><Plus className="h-4 w-4" />Cadastro</TabsTrigger>
           <TabsTrigger value="busca" className="flex-col gap-0.5 md:flex-row md:gap-2"><Search className="h-4 w-4" />Pesquisa</TabsTrigger>
           <TabsTrigger value="lista" className="flex-col gap-0.5 md:flex-row md:gap-2"><ClipboardList className="h-4 w-4" />Registros</TabsTrigger>
+          <TabsTrigger value="listas" className="flex-col gap-0.5 md:flex-row md:gap-2"><Users className="h-4 w-4" />Listas</TabsTrigger>
         </TabsList>
         <TabsContent value="dash"><Dashboard vs={vs} /></TabsContent>
-        <TabsContent value="novo"><Cadastro onSave={(v) => { setVs((p) => [...p, v]); toast.success("Viagem salva"); setTab("lista"); }} /></TabsContent>
+        <TabsContent value="novo"><Cadastro listas={listas} onSave={(v) => { setVs((p) => [...p, v]); toast.success("Viagem salva"); setTab("lista"); }} /></TabsContent>
         <TabsContent value="busca"><Pesquisa vs={vs} /></TabsContent>
         <TabsContent value="lista"><Lista vs={vs} onDel={(id) => setVs((p) => p.filter((x) => x.id !== id))} /></TabsContent>
+        <TabsContent value="listas"><GerenciarListas listas={listas} onChange={mudarListas} /></TabsContent>
       </Tabs>
     </div>
   );
@@ -148,13 +153,20 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
 
 const nfVazia = (): NF => ({ nf: "", qtde: 0, peso: 0, cliente: "", local: "", tipo: "ENTREGA 1", conferida: false });
 
-function Cadastro({ onSave }: { onSave: (v: Viagem) => void }) {
+function Cadastro({ onSave, listas }: { onSave: (v: Viagem) => void; listas: Listas }) {
   const hoje = new Date().toISOString().slice(0, 10);
   const vazio = (): Omit<Viagem, "id"> => ({ data: hoje, produto: "", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagem: false, nfAcompanhar: "", nfs: [nfVazia()] });
   const [f, setF] = useState(vazio);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }));
   const setNf = (i: number, k: keyof NF, v: string | number | boolean) => setF((p) => ({ ...p, nfs: p.nfs.map((n, j) => (j === i ? { ...n, [k]: v } : n)) }));
   const peso = f.nfs.reduce((s, n) => s + (Number(n.peso) || 0), 0);
+  const suspensa = (label: string, k: keyof Listas) => (
+    <div className="space-y-1"><Label>{label}</Label>
+      <Select value={f[k] || undefined} onValueChange={(v) => set(k, v)}>
+        <SelectTrigger><SelectValue placeholder={listas[k].length ? "Selecione" : "Adicione na aba Listas"} /></SelectTrigger>
+        <SelectContent>{listas[k].map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
+      </Select></div>
+  );
   const campo = (label: string, k: "produto" | "veiculo" | "motorista" | "ajudante" | "perfil" | "nfAcompanhar") => (
     <div className="space-y-1"><Label>{label}</Label><Input value={f[k]} onChange={(e) => set(k, k === "veiculo" ? e.target.value.toUpperCase() : e.target.value)} /></div>
   );
@@ -168,8 +180,8 @@ function Cadastro({ onSave }: { onSave: (v: Viagem) => void }) {
       <Card><CardHeader><CardTitle className="font-display uppercase">Dados da viagem</CardTitle></CardHeader>
         <CardContent className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <div className="space-y-1"><Label>Data</Label><Input type="date" value={f.data} onChange={(e) => set("data", e.target.value)} /></div>
-          {campo("Veículo (placa)", "veiculo")}{campo("Motorista", "motorista")}{campo("Ajudante", "ajudante")}
-          {campo("Produto", "produto")}{campo("Perfil", "perfil")}
+          {suspensa("Veículo (placa)", "veiculo")}{suspensa("Motorista", "motorista")}{suspensa("Ajudante", "ajudante")}
+          {suspensa("Produto", "produto")}
           <div className="space-y-1"><Label>Paletes</Label><Input type="number" inputMode="numeric" value={f.paletes || ""} onChange={(e) => set("paletes", Number(e.target.value))} /></div>
           {campo("NF p/ acompanhar", "nfAcompanhar")}
           <div className="space-y-1"><Label>Peso entrada (kg)</Label><Input type="number" inputMode="decimal" value={f.entrada || ""} onChange={(e) => set("entrada", Number(e.target.value))} /></div>
@@ -256,6 +268,31 @@ function Pesquisa({ vs }: { vs: Viagem[] }) {
             <p>{n.cliente} · {n.local} · {n.tipo} {n.conferida && "✓ conferida"}</p></div>
           <div className="text-right"><p className="font-semibold">{kg(n.peso)}</p><p className="text-muted-foreground">Qtde {n.qtde}</p></div>
         </CardContent></Card>))}
+    </div>
+  );
+}
+
+function GerenciarListas({ listas, onChange }: { listas: Listas; onChange: (l: Listas) => void }) {
+  const [txt, setTxt] = useState<Record<string, string>>({});
+  const grupos: [keyof Listas, string][] = [["veiculo", "Veículos (placa)"], ["motorista", "Motoristas"], ["ajudante", "Ajudantes"], ["produto", "Produtos"]];
+  const add = (k: keyof Listas) => {
+    let v = (txt[k] || "").trim(); if (k === "veiculo") v = v.toUpperCase();
+    if (!v) return; if (listas[k].includes(v)) { toast.error("Já existe na lista"); return; }
+    onChange({ ...listas, [k]: [...listas[k], v].sort() }); setTxt({ ...txt, [k]: "" }); toast.success("Adicionado");
+  };
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      {grupos.map(([k, t]) => (
+        <Card key={k} className="min-w-0"><CardHeader><CardTitle>{t}</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+            <div className="flex gap-2"><Input value={txt[k] || ""} placeholder="Novo nome" onChange={(e) => setTxt({ ...txt, [k]: e.target.value })} onKeyDown={(e) => e.key === "Enter" && add(k)} />
+              <Button onClick={() => add(k)} aria-label={`Adicionar ${t}`}><Plus className="h-4 w-4" /></Button></div>
+            {listas[k].length === 0 && <p className="text-sm text-muted-foreground">Nenhum item ainda.</p>}
+            <ul className="space-y-1">{listas[k].map((o) => (
+              <li key={o} className="flex items-center justify-between rounded border px-3 py-1.5 text-sm">{o}
+                <Button variant="ghost" size="icon" onClick={() => onChange({ ...listas, [k]: listas[k].filter((x) => x !== o) })} aria-label={`Remover ${o}`}><Trash2 className="h-4 w-4" /></Button></li>))}</ul>
+          </CardContent></Card>
+      ))}
     </div>
   );
 }

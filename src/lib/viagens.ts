@@ -42,3 +42,10 @@ export function carregar(): Viagem[] {
 }
 export function salvar(vs: Viagem[]) { localStorage.setItem(KEY, JSON.stringify(vs)); }
 export const kg = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " kg";
+export type Listas = { veiculo: string[]; motorista: string[]; ajudante: string[]; produto: string[] };
+const LKEY = "saidas-listas-v1";
+export const listasPadrao: Listas = { veiculo: [], motorista: [], ajudante: [], produto: [] };
+export function carregarListas(): Listas {
+  try { const r = localStorage.getItem(LKEY); return r ? { ...listasPadrao, ...JSON.parse(r) } : listasPadrao; } catch { return listasPadrao; }
+}
+export function salvarListas(l: Listas) { localStorage.setItem(LKEY, JSON.stringify(l)); }
