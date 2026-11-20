@@ -1,0 +1,9 @@
+import { describe, it, expect } from "vitest";
+import { pesoPorDia, pesoPorCaminhao, diferenca, type Viagem } from "./viagens";
+const v = (id: string, data: string, veiculo: string, pesos: number[]): Viagem => ({ id, data, veiculo, produto: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: "", saida: "", celular: false, cartao: false, rastreado: false, viagem: false, nfAcompanhar: "", nfs: pesos.map((p, i) => ({ nf: String(i), qtde: 1, peso: p, cliente: "", local: "", tipo: "", conferida: false })) });
+const vs = [v("1", "2026-11-01", "AAA-1", [100, 50]), v("2", "2026-11-01", "bbb-2", [30]), v("3", "2026-11-02", "aaa-1", [20])];
+describe("pesos", () => {
+  it("soma peso das NFs por dia", () => { expect(pesoPorDia(vs)[0]).toMatchObject({ data: "2026-11-01", peso: 180, nfs: 3 }); });
+  it("soma peso por caminhão", () => { expect(pesoPorCaminhao(vs)[0]).toMatchObject({ veiculo: "AAA-1", peso: 170, viagens: 2 }); });
+  it("calcula diferença entre entrada e saída", () => { expect(diferenca("07:30", "09:15")).toBe("01:45"); });
+});
