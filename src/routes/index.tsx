@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
-import { Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Scale, Search } from "lucide-react";
+import { Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Scale, Search, Weight } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
-import { carregar, salvar, pesoPorDia, pesoPorCaminhao, pesoViagem, diferenca, pesoLiquido, TIPOS, kg, carregarListas, salvarListas, listasPadrao, type Listas, type Viagem, type NF } from "@/lib/viagens";
+import { carregar, salvar, pesoPorDia, pesoPorCaminhao, pesoViagem, diferenca, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, pesoPorMes, kg, carregarListas, salvarListas, listasPadrao, type Listas, type Viagem, type NF } from "@/lib/viagens";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -53,15 +53,17 @@ function App() {
         <div className="hazard" />
       </header>
       <Tabs value={tab} onValueChange={setTab} className="mx-auto max-w-6xl px-4 pt-4">
-        <TabsList className="fixed inset-x-0 bottom-0 z-20 grid h-16 grid-cols-5 rounded-none border-t bg-card md:static md:h-10 md:w-fit md:rounded-lg md:border-0 md:bg-muted">
+        <TabsList className="fixed inset-x-0 bottom-0 z-20 grid h-16 grid-cols-6 rounded-none border-t bg-card md:static md:h-10 md:w-fit md:rounded-lg md:border-0 md:bg-muted">
           <TabsTrigger value="dash" className="flex-col gap-0.5 md:flex-row md:gap-2"><LayoutDashboard className="h-4 w-4" />Painel</TabsTrigger>
           <TabsTrigger value="novo" className="flex-col gap-0.5 md:flex-row md:gap-2"><Plus className="h-4 w-4" />Cadastro</TabsTrigger>
           <TabsTrigger value="busca" className="flex-col gap-0.5 md:flex-row md:gap-2"><Search className="h-4 w-4" />Pesquisa</TabsTrigger>
+          <TabsTrigger value="pesos" className="flex-col gap-0.5 md:flex-row md:gap-2"><Weight className="h-4 w-4" />Por viagem</TabsTrigger>
           <TabsTrigger value="lista" className="flex-col gap-0.5 md:flex-row md:gap-2"><ClipboardList className="h-4 w-4" />Registros</TabsTrigger>
           <TabsTrigger value="listas" className="flex-col gap-0.5 md:flex-row md:gap-2"><Users className="h-4 w-4" />Listas</TabsTrigger>
         </TabsList>
         <TabsContent value="dash"><Dashboard vs={vs} /></TabsContent>
         <TabsContent value="novo"><Cadastro listas={listas} onSave={(v) => { setVs((p) => [...p, v]); toast.success("Viagem salva"); setTab("lista"); }} /></TabsContent>
+        <TabsContent value="pesos"><PorViagem vs={vs} /></TabsContent>
         <TabsContent value="busca"><Pesquisa vs={vs} /></TabsContent>
         <TabsContent value="lista"><Lista vs={vs} onDel={(id) => setVs((p) => p.filter((x) => x.id !== id))} /></TabsContent>
         <TabsContent value="listas"><GerenciarListas listas={listas} onChange={mudarListas} /></TabsContent>
@@ -75,13 +77,15 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
   const [mes, setMes] = useState("todos");
   const [cam, setCam] = useState("todos");
   const [dia, setDia] = useState<string | null>(null);
-  const base = vs.filter((v) => (mes === "todos" || v.data.startsWith(mes)) && (cam === "todos" || v.veiculo.toUpperCase().trim() === cam));
+  const conc = concluidas(vs);
+  const porMes = pesoPorMes(conc);
+  const base = conc.filter((v) => (mes === "todos" || v.data.startsWith(mes)) && (cam === "todos" || v.veiculo.toUpperCase().trim() === cam));
   const porDia = pesoPorDia(base);
   const filtrado = dia ? base.filter((v) => v.data === dia) : base;
   const porCam = pesoPorCaminhao(filtrado);
-  const todosCam = pesoPorCaminhao(vs).map((c) => c.veiculo);
+  const todosCam = pesoPorCaminhao(conc).map((c) => c.veiculo);
   const total = filtrado.reduce((s, v) => s + pesoViagem(v), 0);
-  const nfs = filtrado.reduce((s, v) => s + v.nfs.length, 0);
+  const nfs = filtrado.reduce((s, v) => s + nfsValidas(v).length, 0);
 
   return (
     <div className="space-y-4">
@@ -94,6 +98,7 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
           <SelectTrigger className="w-44 bg-card"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="todos">Todos os caminhões</SelectItem>{todosCam.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
         </Select>
+        <p className="w-full text-xs text-muted-foreground">Só viagens concluídas. NFs reagendadas, canceladas e devolução não entram.</p>
         {dia && <Button variant="outline" onClick={() => setDia(null)}>Dia {fmtData(dia)} ✕</Button>}
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
@@ -132,6 +137,11 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
           <thead className="text-left text-muted-foreground"><tr><th className="py-2">Dia</th><th>Veículos</th><th>Viagens</th><th>NFs</th><th className="text-right">Peso</th></tr></thead>
           <tbody>{[...porDia].reverse().map((d) => <tr key={d.data} onClick={() => setDia(d.data === dia ? null : d.data)} className={`cursor-pointer border-t ${d.data === dia ? "bg-accent" : ""}`}><td className="py-2 font-semibold">{fmtData(d.data)}</td><td>{d.veiculos}</td><td>{d.viagens}</td><td>{d.nfs}</td><td className="text-right">{kg(d.peso)}</td></tr>)}</tbody>
         </table></CardContent></Card>
+      <Card><CardHeader><CardTitle className="font-display uppercase">Acumulado por mês</CardTitle></CardHeader>
+        <CardContent className="overflow-x-auto"><table className="w-full text-sm">
+          <thead className="text-left text-muted-foreground"><tr><th className="py-2">Mês</th><th>Viagens</th><th className="text-right">Peso do mês</th><th className="text-right">Acumulado</th></tr></thead>
+          <tbody>{porMes.map((m, i) => <tr key={m.mes} className="border-t"><td className="py-2 font-semibold">{m.mes.split("-").reverse().join("/")}</td><td>{m.viagens}</td><td className="text-right">{kg(m.peso)}</td><td className="text-right font-semibold">{kg(porMes.slice(0, i + 1).reduce((s, x) => s + x.peso, 0))}</td></tr>)}</tbody>
+        </table></CardContent></Card>
       <Card><CardHeader><CardTitle className="font-display uppercase">Viagens por veículo e notas</CardTitle></CardHeader>
         <CardContent className="space-y-3">{porCam.map((c) => (
           <div key={c.veiculo} className="rounded-lg border p-3">
@@ -139,7 +149,7 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
             {filtrado.filter((v) => v.veiculo.toUpperCase().trim() === c.veiculo).map((v) => (
               <div key={v.id} className="mt-2 border-t pt-2 text-sm">
                 <p className="text-muted-foreground">{fmtData(v.data)} · {v.motorista} · líquido {kg(pesoLiquido(v))}</p>
-                {v.nfs.map((n, i) => <p key={i} className="flex justify-between"><span>NF {n.nf} · {n.cliente} · {n.tipo}</span><span>{kg(n.peso)}</span></p>)}
+                {nfsValidas(v).map((n, i) => <p key={i} className="flex justify-between"><span>NF {n.nf} · {n.cliente} · {n.tipo}</span><span>{kg(n.peso)}</span></p>)}
               </div>))}
           </div>))}</CardContent></Card>
       <Card><CardHeader><CardTitle className="font-display uppercase">Resumo por caminhão</CardTitle></CardHeader>
@@ -159,7 +169,7 @@ function Cadastro({ onSave, listas }: { onSave: (v: Viagem) => void; listas: Lis
   const [f, setF] = useState(vazio);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }));
   const setNf = (i: number, k: keyof NF, v: string | number | boolean) => setF((p) => ({ ...p, nfs: p.nfs.map((n, j) => (j === i ? { ...n, [k]: v } : n)) }));
-  const peso = f.nfs.reduce((s, n) => s + (Number(n.peso) || 0), 0);
+  const peso = f.nfs.filter(contaNf).reduce((s, n) => s + (Number(n.peso) || 0), 0);
   const suspensa = (label: string, k: keyof Listas) => (
     <div className="space-y-1"><Label>{label}</Label>
       <Select value={f[k]} onValueChange={(v) => set(k, v)}>
@@ -186,10 +196,10 @@ function Cadastro({ onSave, listas }: { onSave: (v: Viagem) => void; listas: Lis
           {campo("NF p/ acompanhar", "nfAcompanhar")}
           <div className="space-y-1"><Label>Peso entrada (kg)</Label><Input type="number" inputMode="decimal" value={f.entrada || ""} onChange={(e) => set("entrada", Number(e.target.value))} /></div>
           <div className="space-y-1"><Label>Peso saída (kg)</Label><Input type="number" inputMode="decimal" value={f.saida || ""} onChange={(e) => set("saida", Number(e.target.value))} /></div>
-          <div className="space-y-1"><Label>Diferença</Label><Input readOnly value={kg(diferenca(f.entrada, f.saida))} className="bg-muted" /></div>
+          <div className="space-y-1"><Label>Diferença (saída − NFs − entrada)</Label><Input readOnly value={kg(diferenca(f.entrada, f.saida, peso))} className="bg-muted" /></div>
           <div className="space-y-1"><Label>Peso líquido</Label><Input readOnly value={kg(pesoLiquido(f))} className="bg-muted font-semibold" /></div>
           {(["celular", "cartao", "rastreado", "viagem"] as const).map((k) => (
-            <label key={k} className="flex items-center justify-between rounded-md border bg-card px-3 py-2 text-sm capitalize">{k === "cartao" ? "Cartão" : k}<Switch checked={f[k]} onCheckedChange={(c) => set(k, c)} /></label>
+            <label key={k} className="flex items-center justify-between rounded-md border bg-card px-3 py-2 text-sm capitalize">{k === "cartao" ? "Cartão" : k === "viagem" ? "Viagem concluída" : k}<Switch checked={f[k]} onCheckedChange={(c) => set(k, c)} /></label>
           ))}
         </CardContent></Card>
       <Card><CardHeader className="flex-row items-center justify-between"><CardTitle className="font-display uppercase">Notas fiscais</CardTitle>
@@ -251,7 +261,7 @@ function Pesquisa({ vs }: { vs: Viagem[] }) {
   const rows = vs.flatMap((v) => v.nfs.map((n) => ({ v, n })))
     .filter(({ v, n }) => (!nota || n.nf.includes(nota.trim())) && (!data || v.data === data) && (!veic || v.veiculo.toUpperCase().includes(veic.toUpperCase().trim())))
     .sort((a, b) => b.v.data.localeCompare(a.v.data));
-  const total = rows.reduce((s, r) => s + (Number(r.n.peso) || 0), 0);
+  const total = rows.filter((r) => contaNf(r.n)).reduce((s, r) => s + (Number(r.n.peso) || 0), 0);
   return (
     <div className="space-y-3">
       <Card><CardContent className="grid grid-cols-1 gap-3 p-4 md:grid-cols-4">
@@ -293,6 +303,24 @@ function GerenciarListas({ listas, onChange }: { listas: Listas; onChange: (l: L
                 <Button variant="ghost" size="icon" onClick={() => onChange({ ...listas, [k]: listas[k].filter((x) => x !== o) })} aria-label={`Remover ${o}`}><Trash2 className="h-4 w-4" /></Button></li>))}</ul>
           </CardContent></Card>
       ))}
+    </div>
+  );
+}
+
+function PorViagem({ vs }: { vs: Viagem[] }) {
+  const l = [...vs].sort((a, b) => b.data.localeCompare(a.data));
+  return (
+    <div className="space-y-3">
+      {l.length === 0 && <p className="py-8 text-center text-muted-foreground">Nenhuma viagem.</p>}
+      {l.map((v) => (
+        <Card key={v.id}><CardContent className="space-y-2 p-4 text-sm">
+          <div className="flex justify-between gap-2"><div>
+            <p className="font-display text-lg font-bold">{v.veiculo} · {v.data.split("-").reverse().join("/")}</p>
+            <p className="text-muted-foreground">{v.motorista} · {v.viagem ? "Concluída" : "Em aberto"}</p></div>
+            <div className="text-right"><p className="text-xs uppercase text-muted-foreground">Peso total NFs</p><p className="font-display text-xl font-bold text-primary">{kg(pesoViagem(v))}</p></div></div>
+          {v.nfs.map((n, i) => <div key={i} className={`flex justify-between border-t pt-1 ${contaNf(n) ? "" : "text-muted-foreground line-through"}`}><span>NF {n.nf} · {n.tipo}</span><span>{kg(n.peso)}</span></div>)}
+          <div className="grid grid-cols-3 gap-2 border-t pt-2 text-xs"><span>Entrada {kg(v.entrada)}</span><span>Saída {kg(v.saida)}</span><span className="text-right font-semibold">Diferença {kg(diferenca(v.entrada, v.saida, pesoViagem(v)))}</span></div>
+        </CardContent></Card>))}
     </div>
   );
 }

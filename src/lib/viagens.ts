@@ -5,17 +5,27 @@ export type Viagem = {
   celular: boolean; cartao: boolean; rastreado: boolean; viagem: boolean; nfAcompanhar: string; nfs: NF[];
 };
 
-export const pesoViagem = (v: Viagem) => v.nfs.reduce((s, n) => s + (Number(n.peso) || 0), 0);
+export const NAO_CONTA = ["REAGENDADA", "CANCELADA", "DEVOLUÇÃO"];
+export const contaNf = (n: NF) => !NAO_CONTA.includes(n.tipo);
+export const nfsValidas = (v: Viagem) => v.nfs.filter(contaNf);
+export const concluidas = (vs: Viagem[]) => vs.filter((v) => v.viagem);
+export const pesoViagem = (v: Viagem) => nfsValidas(v).reduce((s, n) => s + (Number(n.peso) || 0), 0);
 
-export const TIPOS = ["ENTREGA 1", "ENTREGA 2", "ENTREGA 3", "ENTREGA 4", "ENTREGA PARCIAL", "RETIRA PARCIAL", "COLETA"];
-export const diferenca = (entrada: number, saida: number) => Math.abs((Number(saida) || 0) - (Number(entrada) || 0));
-export const pesoLiquido = (v: Pick<Viagem, "entrada" | "saida">) => diferenca(v.entrada, v.saida);
+export const TIPOS = ["ENTREGA 1", "ENTREGA 2", "ENTREGA 3", "ENTREGA 4", "ENTREGA PARCIAL 1", "ENTREGA PARCIAL 2", "ENTREGA PARCIAL 3", "ENTREGA PARCIAL 4", "RETIRA PARCIAL", "COLETA", "REAGENDADA", "CANCELADA", "DEVOLUÇÃO"];
+export const pesoLiquido = (v: Pick<Viagem, "entrada" | "saida">) => Math.abs((Number(v.saida) || 0) - (Number(v.entrada) || 0));
+/** Diferença = saída − peso total das NFs − entrada */
+export const diferenca = (entrada: number, saida: number, pesoNfs: number) => (Number(saida) || 0) - (Number(pesoNfs) || 0) - (Number(entrada) || 0);
+export function pesoPorMes(vs: Viagem[]) {
+  const m = new Map<string, { mes: string; peso: number; viagens: number }>();
+  for (const v of vs) { const k = v.data.slice(0, 7); const e = m.get(k) ?? { mes: k, peso: 0, viagens: 0 }; e.peso += pesoViagem(v); e.viagens += 1; m.set(k, e); }
+  return [...m.values()].sort((a, b) => a.mes.localeCompare(b.mes));
+}
 
 export function pesoPorDia(vs: Viagem[]) {
   const m = new Map<string, { data: string; peso: number; nfs: number; viagens: number; veiculos: number; placas: Set<string> }>();
   for (const v of vs) {
     const e = m.get(v.data) ?? { data: v.data, peso: 0, nfs: 0, viagens: 0, veiculos: 0, placas: new Set<string>() };
-    e.peso += pesoViagem(v); e.nfs += v.nfs.length; e.viagens += 1; e.placas.add(v.veiculo.toUpperCase().trim()); e.veiculos = e.placas.size; m.set(v.data, e);
+    e.peso += pesoViagem(v); e.nfs += nfsValidas(v).length; e.viagens += 1; e.placas.add(v.veiculo.toUpperCase().trim()); e.veiculos = e.placas.size; m.set(v.data, e);
   }
   return [...m.values()].map(({ placas: _p, ...r }) => r).sort((a, b) => a.data.localeCompare(b.data));
 }
@@ -25,7 +35,7 @@ export function pesoPorCaminhao(vs: Viagem[]) {
   for (const v of vs) {
     const k = v.veiculo.toUpperCase().trim() || "—";
     const e = m.get(k) ?? { veiculo: k, peso: 0, nfs: 0, viagens: 0 };
-    e.peso += pesoViagem(v); e.nfs += v.nfs.length; e.viagens += 1; m.set(k, e);
+    e.peso += pesoViagem(v); e.nfs += nfsValidas(v).length; e.viagens += 1; m.set(k, e);
   }
   return [...m.values()].sort((a, b) => b.peso - a.peso);
 }
