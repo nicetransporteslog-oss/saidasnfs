@@ -12,3 +12,14 @@ describe("pesos", () => {
   it("peso líquido ignora a quantidade de paletes", () => { const c = { ...v("9", "2026-11-03", "ccc-3", [10]), entrada: 8000, saida: 14000, paletes: 40 }; expect(pesoLiquido(c)).toBe(6000); });
   it("conta veículos distintos por dia", () => { expect(pesoPorDia(vs)[0]!.veiculos).toBe(2); });
 });
+
+import { normalizarLista as _nl, pesoPorDia as _pd } from "./viagens";
+describe("listas e resumo", () => {
+  it("listas ficam em caixa alta e sem repetidos", () => {
+    expect(_nl(["jorge", "JORGE ", "luan"])).toEqual(["JORGE", "LUAN"]);
+  });
+  it("resumo por dia soma a saída", () => {
+    const v = { id: "a", data: "2026-11-01", produto: "", veiculo: "A", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 100, saida: 1000, celular: false, cartao: false, rastreado: false, viagem: true, nfAcompanhar: "", nfs: [] };
+    expect(_pd([v, { ...v, id: "b", saida: 500 }])[0]?.saida).toBe(1500);
+  });
+});

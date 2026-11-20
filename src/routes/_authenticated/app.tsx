@@ -17,7 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { LocalPicker, Upload } from "@/components/campos";
-import { pesoPorDia, pesoPorCaminhao, pesoViagem, diferenca, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, pesoPorMes, kg, listasPadrao, type Listas, type Viagem, type NF } from "@/lib/viagens";
+import { pesoPorDia, pesoPorCaminhao, pesoViagem, diferenca, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, pesoPorMes, kg, listasPadrao, comPadroes, type Listas, type Viagem, type NF } from "@/lib/viagens";
 
 export const Route = createFileRoute("/_authenticated/app")({
   head: () => ({
@@ -49,7 +49,7 @@ function App() {
     carregarViagens().then(setVs).catch(() => {});
     carregarListasNuvem().then(setListas).catch(() => {});
   }, []);
-  const mudarListas = (l: Listas) => { setListas(l); gravarListas(l).catch(erro); };
+  const mudarListas = (l0: Listas) => { const l = comPadroes(l0); setListas(l); gravarListas(l).catch(erro); };
   const sair = async () => { await qc.cancelQueries(); qc.clear(); await supabase.auth.signOut(); nav({ to: "/auth", replace: true }); };
   if (semAcesso) return <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-4 text-center"><p>Seu acesso ao app foi desativado. Fale com o administrador.</p><Button onClick={sair}>Sair</Button></div>;
 
@@ -106,23 +106,24 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
         <Select value={mes} onValueChange={(v) => { setMes(v); setDia(null); }}>
-          <SelectTrigger className="w-40 bg-card"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-10 w-full bg-card sm:w-44"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="todos">Todos os meses</SelectItem>{meses.map((m) => <SelectItem key={m} value={m}>{m.split("-").reverse().join("/")}</SelectItem>)}</SelectContent>
         </Select>
         <Select value={cam} onValueChange={(v) => { setCam(v); setDia(null); }}>
-          <SelectTrigger className="w-44 bg-card"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-10 w-full bg-card sm:w-44"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="todos">Todos os caminhões</SelectItem>{todosCam.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
         </Select>
-        <p className="w-full text-xs text-muted-foreground">Só viagens concluídas. NFs reagendadas, canceladas e devolução não entram.</p>
-        {dia && <Button variant="outline" onClick={() => setDia(null)}>Dia {fmtData(dia)} ✕</Button>}
+        <p className="col-span-2 w-full text-xs text-muted-foreground sm:order-last">Só viagens concluídas. NFs reagendadas, canceladas e devolução não entram.</p>
+        {dia && <Button variant="outline" className="h-10" onClick={() => setDia(null)}>Dia {fmtData(dia)} ✕</Button>}
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-        {[["Peso total NFs", kg(total)], ["NFs", nfs], ["Viagens", filtrado.length], ["Veículos que saíram", new Set(filtrado.map((v) => v.veiculo.toUpperCase().trim())).size], ["Peso líquido", kg(filtrado.reduce((s, v) => s + pesoLiquido(v), 0))], ["Média/viagem", kg(filtrado.length ? total / filtrado.length : 0)]].map(([l, v]) => (
-          <Card key={l as string} className="border-l-4 border-l-primary"><CardContent className="p-4">
-            <p className="text-xs uppercase text-muted-foreground">{l}</p>
-            <p className="font-display text-2xl font-bold">{v}</p>
+        {([["Peso total NFs", kg(total), Weight], ["Saída total", kg(filtrado.reduce((s, v) => s + (Number(v.saida) || 0), 0)), Truck], ["Notas fiscais", nfs, ClipboardList], ["Viagens", filtrado.length, Scale], ["Veículos que saíram", new Set(filtrado.map((v) => v.veiculo.toUpperCase().trim())).size, Truck], ["Peso líquido", kg(filtrado.reduce((s, v) => s + pesoLiquido(v), 0)), Scale]] as const).map(([l, v, Ic], i) => (
+          <Card key={l} className={`overflow-hidden ${i === 0 ? "bg-secondary text-secondary-foreground" : ""}`}><CardContent className="flex h-full flex-col justify-between gap-2 p-4">
+            <div className="flex items-center justify-between gap-2"><p className={`text-[11px] font-semibold uppercase tracking-wide ${i === 0 ? "opacity-80" : "text-muted-foreground"}`}>{l}</p>
+              <span className={`rounded-md p-1.5 ${i === 0 ? "bg-accent text-accent-foreground" : "bg-primary/10 text-primary"}`}><Ic className="h-4 w-4" /></span></div>
+            <p className="font-display text-2xl font-bold leading-none">{v}</p>
           </CardContent></Card>
         ))}
       </div>
@@ -149,10 +150,11 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
             <ChartTooltip content={<ChartTooltipContent />} />
             <Line dataKey="peso" stroke="var(--color-peso)" strokeWidth={3} dot={false} />
           </LineChart></ChartContainer></CardContent></Card>
-      <Card><CardHeader><CardTitle className="font-display uppercase">Total por dia</CardTitle></CardHeader>
+      <Card><CardHeader><CardTitle className="font-display uppercase">Resumo dos dias do mês</CardTitle></CardHeader>
         <CardContent className="overflow-x-auto"><table className="w-full text-sm">
-          <thead className="text-left text-muted-foreground"><tr><th className="py-2">Dia</th><th>Veículos</th><th>Viagens</th><th>NFs</th><th className="text-right">Peso</th></tr></thead>
-          <tbody>{[...porDia].reverse().map((d) => <tr key={d.data} onClick={() => setDia(d.data === dia ? null : d.data)} className={`cursor-pointer border-t ${d.data === dia ? "bg-accent" : ""}`}><td className="py-2 font-semibold">{fmtData(d.data)}</td><td>{d.veiculos}</td><td>{d.viagens}</td><td>{d.nfs}</td><td className="text-right">{kg(d.peso)}</td></tr>)}</tbody>
+          <thead className="text-left text-muted-foreground"><tr><th className="py-2">Dia</th><th>Veículos</th><th>Viagens</th><th>NFs</th><th className="text-right">Saída total</th><th className="text-right">Peso NFs</th></tr></thead>
+          <tbody>{[...porDia].reverse().map((d) => <tr key={d.data} onClick={() => setDia(d.data === dia ? null : d.data)} className={`cursor-pointer border-t ${d.data === dia ? "bg-accent" : ""}`}><td className="py-2 font-semibold">{fmtData(d.data)}</td><td>{d.veiculos}</td><td>{d.viagens}</td><td>{d.nfs}</td><td className="text-right">{kg(d.saida)}</td><td className="text-right font-semibold">{kg(d.peso)}</td></tr>)}</tbody>
+          <tfoot><tr className="border-t-2 font-bold"><td className="py-2">Total</td><td>{new Set(base.map((v) => v.veiculo.toUpperCase().trim())).size}</td><td>{porDia.reduce((s, d) => s + d.viagens, 0)}</td><td>{porDia.reduce((s, d) => s + d.nfs, 0)}</td><td className="text-right">{kg(porDia.reduce((s, d) => s + d.saida, 0))}</td><td className="text-right">{kg(porDia.reduce((s, d) => s + d.peso, 0))}</td></tr></tfoot>
         </table></CardContent></Card>
       <Card><CardHeader><CardTitle className="font-display uppercase">Acumulado por mês</CardTitle></CardHeader>
         <CardContent className="overflow-x-auto"><table className="w-full text-sm">
@@ -272,8 +274,8 @@ function Lista({ vs, onDel }: { vs: Viagem[]; onDel: (id: string) => void }) {
           {v.obs && <p className="mt-2 rounded-md bg-muted p-2 text-sm">{v.obs}</p>}
           <div className="mt-2 space-y-1 text-sm">{v.nfs.map((n, i) => <div key={i} className="flex justify-between border-t pt-1"><span>NF {n.nf} · {n.local || n.tipo} {n.conferida && "✓"}</span><span>{kg(n.peso)}</span></div>)}</div>
           <div className="mt-3 flex gap-2 border-t pt-3">
-            <Button size="sm" className="flex-1" onClick={() => compartilharViagem(v).catch(() => toast.error("Não foi possível compartilhar"))}><Share2 className="h-4 w-4" />Compartilhar no WhatsApp</Button>
-            <Button size="sm" variant="outline" onClick={() => confirm("Excluir viagem?") && onDel(v.id)} aria-label="Excluir viagem"><Trash2 className="h-4 w-4" /></Button>
+            <Button size="sm" className="h-10 flex-1" onClick={() => compartilharViagem(v).catch(() => toast.error("Não foi possível compartilhar"))}><Share2 className="h-4 w-4" />Compartilhar no WhatsApp</Button>
+            <Button size="icon" variant="outline" className="h-10 w-10" onClick={() => confirm("Excluir viagem?") && onDel(v.id)} aria-label="Excluir viagem"><Trash2 className="h-4 w-4" /></Button>
           </div>
         </CardContent></Card>
       ))}
@@ -295,7 +297,7 @@ function Pesquisa({ vs }: { vs: Viagem[] }) {
         <div className="space-y-1"><Label>Nota fiscal</Label><Input inputMode="numeric" value={nota} onChange={(e) => setNota(e.target.value)} /></div>
         <div className="space-y-1"><Label>Data</Label><Input type="date" value={data} onChange={(e) => setData(e.target.value)} /></div>
         <div className="space-y-1"><Label>Veículo</Label><Input value={veic} onChange={(e) => setVeic(e.target.value)} /></div>
-        <Button variant="outline" className="self-end" onClick={() => { setNota(""); setData(""); setVeic(""); }}>Limpar</Button>
+        <Button variant="outline" className="h-10 self-end" onClick={() => { setNota(""); setData(""); setVeic(""); }}>Limpar</Button>
       </CardContent></Card>
       <div className="flex justify-between rounded-lg bg-secondary p-3 text-secondary-foreground"><span>{rows.length} nota(s)</span><span className="font-display text-xl font-bold">{kg(total)}</span></div>
       {rows.map(({ v, n }, i) => (
@@ -313,7 +315,7 @@ function GerenciarListas({ listas, onChange }: { listas: Listas; onChange: (l: L
   const [txt, setTxt] = useState<Record<string, string>>({});
   const grupos: [keyof Listas, string][] = [["veiculo", "Veículos (placa)"], ["motorista", "Motoristas"], ["ajudante", "Ajudantes"], ["produto", "Produtos"], ["local", "Locais de entrega"]];
   const add = (k: keyof Listas) => {
-    let v = (txt[k] || "").trim(); if (k === "veiculo") v = v.toUpperCase();
+    const v = (txt[k] || "").trim().replace(/\s+/g, " ").toUpperCase();
     if (!v) return; if (listas[k].includes(v)) { toast.error("Já existe na lista"); return; }
     onChange({ ...listas, [k]: [...listas[k], v].sort() }); setTxt({ ...txt, [k]: "" }); toast.success("Adicionado");
   };
@@ -322,8 +324,8 @@ function GerenciarListas({ listas, onChange }: { listas: Listas; onChange: (l: L
       {grupos.map(([k, t]) => (
         <Card key={k} className="min-w-0"><CardHeader><CardTitle>{t}</CardTitle></CardHeader>
           <CardContent className="space-y-3">
-            <div className="flex gap-2"><Input value={txt[k] || ""} placeholder="Novo nome" onChange={(e) => setTxt({ ...txt, [k]: e.target.value })} onKeyDown={(e) => e.key === "Enter" && add(k)} />
-              <Button onClick={() => add(k)} aria-label={`Adicionar ${t}`}><Plus className="h-4 w-4" /></Button></div>
+            <div className="flex gap-2"><Input value={txt[k] || ""} placeholder="Novo nome" className="uppercase" onChange={(e) => setTxt({ ...txt, [k]: e.target.value.toUpperCase() })} onKeyDown={(e) => e.key === "Enter" && add(k)} />
+              <Button size="icon" className="h-10 w-10 shrink-0" onClick={() => add(k)} aria-label={`Adicionar ${t}`}><Plus className="h-4 w-4" /></Button></div>
             {listas[k].length === 0 && <p className="text-sm text-muted-foreground">Nenhum item ainda.</p>}
             <ul className="space-y-1">{listas[k].map((o) => (
               <li key={o} className="flex items-center justify-between rounded border px-3 py-1.5 text-sm">{o}
@@ -347,6 +349,7 @@ function PorViagem({ vs }: { vs: Viagem[] }) {
             <div className="text-right"><p className="text-xs uppercase text-muted-foreground">Peso total NFs</p><p className="font-display text-xl font-bold text-primary">{kg(pesoViagem(v))}</p></div></div>
           {v.nfs.map((n, i) => <div key={i} className={`flex justify-between border-t pt-1 ${contaNf(n) ? "" : "text-muted-foreground line-through"}`}><span>NF {n.nf} · {n.tipo}</span><span>{kg(n.peso)}</span></div>)}
           <div className="grid grid-cols-3 gap-2 border-t pt-2 text-xs"><span>Entrada {kg(v.entrada)}</span><span>Saída {kg(v.saida)}</span><span className="text-right font-semibold">Diferença {kg(diferenca(v.entrada, v.saida, pesoViagem(v)))}</span></div>
+          <Button size="sm" className="h-10 w-full" onClick={() => compartilharViagem(v).catch(() => toast.error("Não foi possível compartilhar"))}><Share2 className="h-4 w-4" />Compartilhar imagem no WhatsApp</Button>
         </CardContent></Card>))}
     </div>
   );
