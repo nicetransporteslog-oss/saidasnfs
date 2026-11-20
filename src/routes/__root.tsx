@@ -83,10 +83,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Saídas — Controle de Cargas" },
+      { title: "NC Service — Controle de Cargas" },
       { name: "description", content: "Cadastro de viagens e pesos de NF por dia e caminhão" },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Saídas — Controle de Cargas" },
+      { property: "og:title", content: "NC Service — Controle de Cargas" },
       { property: "og:description", content: "Cadastro de viagens e pesos de NF por dia e caminhão" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

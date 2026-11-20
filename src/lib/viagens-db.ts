@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import { listasPadrao, type Listas, type Viagem } from "./viagens";
+import { comPadroes, listasPadrao, type Listas, type Viagem } from "./viagens";
 
 export async function carregarViagens(): Promise<Viagem[]> {
   const { data, error } = await supabase.from("viagens").select("dados").order("criado_em");
@@ -16,7 +16,7 @@ export async function apagarViagem(id: string) {
 }
 export async function carregarListasNuvem(): Promise<Listas> {
   const { data } = await supabase.from("listas").select("dados").eq("id", 1).maybeSingle();
-  return { ...listasPadrao, ...((data?.dados as Partial<Listas>) ?? {}) };
+  return comPadroes({ ...listasPadrao, ...((data?.dados as Partial<Listas>) ?? {}) });
 }
 export async function gravarListas(l: Listas) {
   const { error } = await supabase.from("listas").upsert({ id: 1, dados: l as never });

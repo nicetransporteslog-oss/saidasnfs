@@ -2,7 +2,7 @@ export type NF = { nf: string; qtde: number; peso: number; cliente: string; loca
 export type Viagem = {
   id: string; data: string; produto: string; veiculo: string; motorista: string; ajudante: string;
   paletes: number; perfil: string; entrada: number; saida: number;
-  celular: boolean; cartao: boolean; rastreado: boolean; viagem: boolean; nfAcompanhar: string; nfs: NF[]; fotosCarga?: string[]; romaneio?: string[];
+  celular: boolean; cartao: boolean; rastreado: boolean; viagem: boolean; nfAcompanhar: string; nfs: NF[]; obs?: string; fotosCarga?: string[]; romaneio?: string[];
 };
 
 export const NAO_CONTA = ["REAGENDADA", "CANCELADA", "DEVOLUÇÃO"];
@@ -54,7 +54,10 @@ export function salvar(vs: Viagem[]) { localStorage.setItem(KEY, JSON.stringify(
 export const kg = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " kg";
 export type Listas = { veiculo: string[]; motorista: string[]; ajudante: string[]; produto: string[]; local: string[] };
 const LKEY = "saidas-listas-v1";
-export const listasPadrao: Listas = { veiculo: [], motorista: [], ajudante: [], produto: [], local: [] };
+export const PRODUTOS_PADRAO = ["PERFIL", "SUCATA", "TARUGO", "LINGOTE", "RETIRA PARA COMPRAS", "MANUTENÇÃO", "REFUSÃO"];
+export const listasPadrao: Listas = { veiculo: [], motorista: [], ajudante: [], produto: PRODUTOS_PADRAO, local: [] };
+/** Junta os produtos padrão com os que a equipe adicionou. */
+export const comPadroes = (l: Listas): Listas => ({ ...l, produto: [...new Set([...PRODUTOS_PADRAO, ...(l.produto ?? [])])] });
 export function carregarListas(): Listas {
   try { const r = localStorage.getItem(LKEY); return r ? { ...listasPadrao, ...JSON.parse(r) } : listasPadrao; } catch { return listasPadrao; }
 }

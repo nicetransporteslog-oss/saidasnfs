@@ -4,12 +4,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel } from "@/lib/viagens-db";
 import { useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
-import { LogOut, UserCog, Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Scale, Search, Weight } from "lucide-react";
+import { Share2, LogOut, UserCog, Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Scale, Search, Weight } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { compartilharViagem } from "@/lib/compartilhar";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -20,9 +22,9 @@ import { pesoPorDia, pesoPorCaminhao, pesoViagem, diferenca, pesoLiquido, TIPOS,
 export const Route = createFileRoute("/_authenticated/app")({
   head: () => ({
     meta: [
-      { title: "Saídas — Painel de pesos de NF" },
+      { title: "NC Service — Painel de pesos de NF" },
       { name: "description", content: "Cadastre saídas e acompanhe o peso das NFs por dia e por caminhão." },
-      { property: "og:title", content: "Saídas — Painel de pesos de NF" },
+      { property: "og:title", content: "NC Service — Painel de pesos de NF" },
       { property: "og:description", content: "Cadastre saídas e acompanhe o peso das NFs por dia e por caminhão." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -53,28 +55,28 @@ function App() {
 
   return (
     <div className="min-h-screen bg-background pb-24 md:pb-8">
-      <header className="bg-secondary text-secondary-foreground">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-4">
-          <div className="rounded-lg bg-primary p-2 text-primary-foreground"><Truck className="h-6 w-6" /></div>
-          <div>
-            <h1 className="font-display text-2xl font-bold uppercase tracking-wide">Saídas</h1>
-            <p className="text-xs opacity-70">Controle de cargas e pesos de NF</p>
+      <header className="sticky top-0 z-30 bg-secondary text-secondary-foreground shadow-md">
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
+          <div className="rounded-lg bg-accent p-2 text-accent-foreground"><Truck className="h-6 w-6" /></div>
+          <div className="min-w-0">
+            <h1 className="font-display text-2xl font-bold uppercase leading-none tracking-wide">NC Service</h1>
+            <p className="truncate text-xs opacity-70">Transportes · Controle de cargas</p>
           </div>
-          <div className="ml-auto flex gap-1">
-            {admin && <Button asChild size="sm" variant="ghost"><Link to="/equipe"><UserCog className="h-4 w-4" />Equipe</Link></Button>}
-            <Button size="sm" variant="ghost" onClick={sair}><LogOut className="h-4 w-4" />Sair</Button>
+          <div className="ml-auto flex items-center gap-1">
+            {admin && <Button asChild size="sm" variant="ghost" className="hover:bg-sidebar-accent hover:text-secondary-foreground"><Link to="/equipe"><UserCog className="h-4 w-4" /><span className="hidden sm:inline">Equipe</span></Link></Button>}
+            <Button size="sm" variant="ghost" onClick={sair} className="hover:bg-sidebar-accent hover:text-secondary-foreground"><LogOut className="h-4 w-4" /><span className="hidden sm:inline">Sair</span></Button>
           </div>
         </div>
         <div className="hazard" />
       </header>
       <Tabs value={tab} onValueChange={setTab} className="mx-auto max-w-6xl px-4 pt-4">
-        <TabsList className="fixed inset-x-0 bottom-0 z-20 grid h-16 grid-cols-6 rounded-none border-t bg-card md:static md:h-10 md:w-fit md:rounded-lg md:border-0 md:bg-muted">
-          <TabsTrigger value="dash" className="flex-col gap-0.5 md:flex-row md:gap-2"><LayoutDashboard className="h-4 w-4" />Painel</TabsTrigger>
-          <TabsTrigger value="novo" className="flex-col gap-0.5 md:flex-row md:gap-2"><Plus className="h-4 w-4" />Cadastro</TabsTrigger>
-          <TabsTrigger value="busca" className="flex-col gap-0.5 md:flex-row md:gap-2"><Search className="h-4 w-4" />Pesquisa</TabsTrigger>
-          <TabsTrigger value="pesos" className="flex-col gap-0.5 md:flex-row md:gap-2"><Weight className="h-4 w-4" />Por viagem</TabsTrigger>
-          <TabsTrigger value="lista" className="flex-col gap-0.5 md:flex-row md:gap-2"><ClipboardList className="h-4 w-4" />Registros</TabsTrigger>
-          <TabsTrigger value="listas" className="flex-col gap-0.5 md:flex-row md:gap-2"><Users className="h-4 w-4" />Listas</TabsTrigger>
+        <TabsList className="fixed inset-x-0 bottom-0 z-20 grid h-16 w-full grid-cols-6 rounded-none border-t bg-card p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-11 md:rounded-xl md:border md:shadow-sm">
+          <TabsTrigger value="dash" className="h-full flex-col gap-0.5 text-[11px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><LayoutDashboard className="h-4 w-4" />Painel</TabsTrigger>
+          <TabsTrigger value="novo" className="h-full flex-col gap-0.5 text-[11px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Plus className="h-4 w-4" />Cadastro</TabsTrigger>
+          <TabsTrigger value="busca" className="h-full flex-col gap-0.5 text-[11px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Search className="h-4 w-4" />Pesquisa</TabsTrigger>
+          <TabsTrigger value="pesos" className="h-full flex-col gap-0.5 text-[11px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Weight className="h-4 w-4" />Por viagem</TabsTrigger>
+          <TabsTrigger value="lista" className="h-full flex-col gap-0.5 text-[11px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><ClipboardList className="h-4 w-4" />Registros</TabsTrigger>
+          <TabsTrigger value="listas" className="h-full flex-col gap-0.5 text-[11px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Users className="h-4 w-4" />Listas</TabsTrigger>
         </TabsList>
         <TabsContent value="dash"><Dashboard vs={vs} /></TabsContent>
         <TabsContent value="novo"><Cadastro listas={listas} onSave={(v) => { gravarViagem(v).then(() => { setVs((p) => [...p, v]); toast.success("Viagem salva"); setTab("lista"); }).catch(erro); }} /></TabsContent>
@@ -216,6 +218,7 @@ function Cadastro({ onSave, listas }: { onSave: (v: Viagem) => void; listas: Lis
           {(["celular", "cartao", "rastreado", "viagem"] as const).map((k) => (
             <label key={k} className="flex items-center justify-between rounded-md border bg-card px-3 py-2 text-sm capitalize">{k === "cartao" ? "Cartão" : k === "viagem" ? "Viagem concluída" : k}<Switch checked={f[k]} onCheckedChange={(c) => set(k, c)} /></label>
           ))}
+          <div className="col-span-2 space-y-1 md:col-span-4"><Label htmlFor="obs">Observações</Label><Textarea id="obs" rows={3} placeholder="Anotações sobre a viagem..." value={f.obs ?? ""} onChange={(e) => set("obs", e.target.value)} /></div>
         </CardContent></Card>
       <Card><CardHeader><CardTitle className="font-display uppercase">Fotos e documentos</CardTitle></CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-2">
@@ -264,10 +267,14 @@ function Lista({ vs, onDel }: { vs: Viagem[]; onDel: (id: string) => void }) {
               <p className="font-display text-lg font-bold">{v.veiculo} · {v.data.split("-").reverse().join("/")}</p>
               <p className="text-sm text-muted-foreground">{v.motorista}{v.ajudante && ` / ${v.ajudante}`} · {v.nfs.length} NF(s)</p>
             </div>
-            <div className="text-right"><p className="font-display text-xl font-bold text-primary">{kg(pesoViagem(v))}</p>
-              <Button size="sm" variant="ghost" onClick={() => confirm("Excluir viagem?") && onDel(v.id)}><Trash2 className="h-4 w-4" /></Button></div>
+            <p className="font-display text-xl font-bold text-primary">{kg(pesoViagem(v))}</p>
           </div>
-          <div className="mt-2 space-y-1 text-sm">{v.nfs.map((n, i) => <div key={i} className="flex justify-between border-t pt-1"><span>NF {n.nf} · {n.cliente} {n.conferida && "✓"}</span><span>{kg(n.peso)}</span></div>)}</div>
+          {v.obs && <p className="mt-2 rounded-md bg-muted p-2 text-sm">{v.obs}</p>}
+          <div className="mt-2 space-y-1 text-sm">{v.nfs.map((n, i) => <div key={i} className="flex justify-between border-t pt-1"><span>NF {n.nf} · {n.local || n.tipo} {n.conferida && "✓"}</span><span>{kg(n.peso)}</span></div>)}</div>
+          <div className="mt-3 flex gap-2 border-t pt-3">
+            <Button size="sm" className="flex-1" onClick={() => compartilharViagem(v).catch(() => toast.error("Não foi possível compartilhar"))}><Share2 className="h-4 w-4" />Compartilhar no WhatsApp</Button>
+            <Button size="sm" variant="outline" onClick={() => confirm("Excluir viagem?") && onDel(v.id)} aria-label="Excluir viagem"><Trash2 className="h-4 w-4" /></Button>
+          </div>
         </CardContent></Card>
       ))}
     </div>

@@ -52,7 +52,7 @@ function Auth() {
       <Card className="w-full max-w-sm">
         <CardHeader className="items-center text-center">
           <div className="mb-2 rounded-lg bg-primary p-2 text-primary-foreground"><Truck className="h-6 w-6" /></div>
-          <CardTitle className="font-display text-2xl uppercase">{primeiro ? "Criar administrador" : "Entrar"}</CardTitle>
+          <CardTitle className="font-display text-2xl uppercase">{primeiro ? "Criar administrador" : "NC Service"}</CardTitle>
           {primeiro && <p className="text-sm text-muted-foreground">Primeiro acesso: crie a sua conta de administrador.</p>}
         </CardHeader>
         <CardContent>
