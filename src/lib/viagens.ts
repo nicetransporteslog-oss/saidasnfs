@@ -1,8 +1,9 @@
 export type NF = { nf: string; qtde: number; peso: number; cliente: string; local: string; tipo: string; conferida: boolean; assinada?: string };
+export type ComentarioViagem = { id: string; texto: string; criadoEm: string };
 export type Viagem = {
   id: string; data: string; produto: string; veiculo: string; motorista: string; ajudante: string;
   paletes: number; perfil: string; entrada: number; saida: number;
-  celular: boolean; cartao: boolean; rastreado: boolean; viagem: boolean; nfAcompanhar: string; nfs: NF[]; obs?: string; fotosCarga?: string[]; romaneio?: string[];
+  celular: boolean; cartao: boolean; rastreado: boolean; viagem: boolean; viagemLonga?: boolean; nfs: NF[]; obs?: string; comentarios?: ComentarioViagem[]; fotosCarga?: string[]; romaneio?: string[];
 };
 
 export const NAO_CONTA = ["REAGENDADA", "CANCELADA", "DEVOLUÇÃO"];
@@ -64,7 +65,7 @@ export const atualizarViagens = (vs: Viagem[], v: Viagem) => vs.some((x) => x.id
 const KEY = "saidas-viagens-v1";
 const seed: Viagem[] = [{
   id: "seed1", data: "2026-11-20", produto: "", veiculo: "SWF-5E05", motorista: "JORGE", ajudante: "LUAN",
-  paletes: 0, perfil: "", entrada: 0, saida: 0, celular: true, cartao: true, rastreado: true, viagem: true, nfAcompanhar: "",
+  paletes: 0, perfil: "", entrada: 0, saida: 0, celular: true, cartao: true, rastreado: true, viagem: true, viagemLonga: false,
   nfs: [{ nf: "597", qtde: 244, peso: 5773.17, cliente: "IABC ANODIZAÇÃO RJ", local: "ENTREGA 1", tipo: "ENTREGA 1", conferida: true }],
 }];
 export function carregar(): Viagem[] {
