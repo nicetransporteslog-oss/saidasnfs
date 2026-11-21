@@ -3,13 +3,13 @@ export type ComentarioViagem = { id: string; texto: string; criadoEm: string };
 export type Viagem = {
   id: string; data: string; produto: string; veiculo: string; motorista: string; ajudante: string;
   paletes: number; perfil: string; entrada: number; saida: number;
-  celular: boolean; cartao: boolean; rastreado: boolean; viagem: boolean; viagemLonga?: boolean; nfs: NF[]; obs?: string; comentarios?: ComentarioViagem[]; fotosCarga?: string[]; romaneio?: string[];
+  celular: boolean; cartao: boolean; rastreado: boolean; viagemLonga?: boolean; nfs: NF[]; obs?: string; comentarios?: ComentarioViagem[]; fotosCarga?: string[]; romaneio?: string[];
 };
 
 export const NAO_CONTA = ["REAGENDADA", "CANCELADA", "DEVOLUÇÃO"];
 export const contaNf = (n: NF) => !NAO_CONTA.includes(n.tipo);
 export const nfsValidas = (v: Viagem) => v.nfs.filter(contaNf);
-export const concluidas = (vs: Viagem[]) => vs.filter((v) => v.viagem);
+export const concluidas = (vs: Viagem[]) => vs;
 export const pesoViagem = (v: Viagem) => nfsValidas(v).reduce((s, n) => s + (Number(n.peso) || 0), 0);
 
 export const TIPOS = ["ENTREGA 1", "ENTREGA 2", "ENTREGA 3", "ENTREGA 4", "ENTREGA PARCIAL 1", "ENTREGA PARCIAL 2", "ENTREGA PARCIAL 3", "ENTREGA PARCIAL 4", "RETIRA PARCIAL", "COLETA", "REAGENDADA", "CANCELADA", "DEVOLUÇÃO"];
@@ -59,13 +59,13 @@ export function pesquisarNotas(vs: Viagem[], nota: string, data: string, veiculo
     .sort((a, b) => b.v.data.localeCompare(a.v.data));
 }
 
-export const pesoNotasPesquisa = (rows: { v: Viagem; n: NF }[]) => rows.filter(({ v, n }) => v.viagem && contaNf(n)).reduce((s, { n }) => s + (Number(n.peso) || 0), 0);
+export const pesoNotasPesquisa = (rows: { v: Viagem; n: NF }[]) => rows.filter(({ n }) => contaNf(n)).reduce((s, { n }) => s + (Number(n.peso) || 0), 0);
 export const atualizarViagens = (vs: Viagem[], v: Viagem) => vs.some((x) => x.id === v.id) ? vs.map((x) => x.id === v.id ? v : x) : [...vs, v];
 
 const KEY = "saidas-viagens-v1";
 const seed: Viagem[] = [{
   id: "seed1", data: "2026-11-20", produto: "", veiculo: "SWF-5E05", motorista: "JORGE", ajudante: "LUAN",
-  paletes: 0, perfil: "", entrada: 0, saida: 0, celular: true, cartao: true, rastreado: true, viagem: true, viagemLonga: false,
+  paletes: 0, perfil: "", entrada: 0, saida: 0, celular: true, cartao: true, rastreado: true, viagemLonga: false,
   nfs: [{ nf: "597", qtde: 244, peso: 5773.17, cliente: "IABC ANODIZAÇÃO RJ", local: "ENTREGA 1", tipo: "ENTREGA 1", conferida: true }],
 }];
 export function carregar(): Viagem[] {
