@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel } from "@/lib/viagens-db";
 import { useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
-import { Pencil, Save, X, Share2, LogOut, UserCog, Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Scale, Search, Weight } from "lucide-react";
+import { Pencil, Save, X, Share2, LogOut, UserCog, Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Scale, Search, Weight, MessageSquare } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -72,13 +72,14 @@ function App() {
         <div className="hazard" />
       </header>
       <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); }} className="mx-auto max-w-6xl px-4 pt-4">
-        <TabsList className="fixed inset-x-0 bottom-0 z-20 grid h-16 w-full grid-cols-6 rounded-none border-t bg-card p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-11 md:rounded-xl md:border md:shadow-sm">
+        <TabsList className="fixed inset-x-0 bottom-0 z-20 grid h-16 w-full grid-cols-7 rounded-none border-t bg-card p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-11 md:rounded-xl md:border md:shadow-sm">
           <TabsTrigger value="dash" className="h-full flex-col gap-0.5 text-[11px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><LayoutDashboard className="h-4 w-4" />Painel</TabsTrigger>
           <TabsTrigger value="novo" className="h-full flex-col gap-0.5 text-[11px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Plus className="h-4 w-4" />Cadastro</TabsTrigger>
           <TabsTrigger value="busca" className="h-full flex-col gap-0.5 text-[11px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Search className="h-4 w-4" />Pesquisa</TabsTrigger>
           <TabsTrigger value="pesos" className="h-full flex-col gap-0.5 text-[11px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Weight className="h-4 w-4" />Por viagem</TabsTrigger>
           <TabsTrigger value="lista" className="h-full flex-col gap-0.5 text-[11px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><ClipboardList className="h-4 w-4" />Registros</TabsTrigger>
           <TabsTrigger value="listas" className="h-full flex-col gap-0.5 text-[11px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Users className="h-4 w-4" />Listas</TabsTrigger>
+          <TabsTrigger value="comentarios" className="h-full flex-col gap-0.5 text-[10px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><MessageSquare className="h-4 w-4" />Comentários</TabsTrigger>
         </TabsList>
         <TabsContent value="dash"><Dashboard vs={vs} /></TabsContent>
         <TabsContent value="novo"><Cadastro key={editando?.id ?? "nova"} listas={listas} inicial={editando} onCancel={() => { setEditando(null); setTab("pesos"); }} onSave={async (v) => {
@@ -89,6 +90,7 @@ function App() {
         <TabsContent value="busca"><Pesquisa vs={vs} /></TabsContent>
         <TabsContent value="lista"><Lista vs={vs} onDel={(id) => apagarViagem(id).then(() => setVs((p) => p.filter((x) => x.id !== id))).catch(erro)} /></TabsContent>
         <TabsContent value="listas"><GerenciarListas listas={listas} onChange={mudarListas} /></TabsContent>
+        <TabsContent value="comentarios"><Comentarios vs={vs} onSave={async (v) => { try { await gravarViagem(v); setVs((p) => atualizarViagens(p, v)); toast.success("Comentário salvo"); } catch (e) { erro(e); throw e; } }} /></TabsContent>
       </Tabs>
     </div>
   );
@@ -230,7 +232,7 @@ const nfVazia = (): NF => ({ nf: "", qtde: 0, peso: 0, cliente: "", local: "", t
 
 function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) => Promise<void>; listas: Listas; inicial: Viagem | null; onCancel: () => void }) {
   const hoje = new Date().toISOString().slice(0, 10);
-  const vazio = (): Omit<Viagem, "id"> => ({ data: hoje, produto: "", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagem: false, nfAcompanhar: "", nfs: [nfVazia()], fotosCarga: [], romaneio: [] });
+  const vazio = (): Omit<Viagem, "id"> => ({ data: hoje, produto: "", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagemLonga: false, viagem: false, nfs: [nfVazia()], fotosCarga: [], romaneio: [] });
   const [f, setF] = useState<Omit<Viagem, "id">>(() => inicial ? { ...inicial, nfs: inicial.nfs.map((n) => ({ ...n })) } : vazio());
   const [salvando, setSalvando] = useState(false);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }));
@@ -262,8 +264,8 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
           <div className="space-y-1"><Label>Peso saída (kg)</Label><Input type="number" inputMode="decimal" value={f.saida || ""} onChange={(e) => set("saida", Number(e.target.value))} /></div>
           <div className="space-y-1"><Label>Diferença (kg)</Label><Input readOnly value={kg(diferenca(f.entrada, f.saida, peso))} className="bg-muted" /></div>
           <div className="space-y-1"><Label>Peso líquido</Label><Input readOnly value={kg(pesoLiquido(f))} className="bg-muted font-semibold" /></div>
-          {(["celular", "cartao", "rastreado"] as const).map((k) => (
-            <label key={k} className="flex h-10 items-center justify-between gap-2 rounded-md border bg-card px-3 text-sm capitalize">{k === "cartao" ? "Cartão" : k}<Switch checked={f[k]} onCheckedChange={(c) => set(k, c)} /></label>
+          {(["celular", "cartao", "rastreado", "viagemLonga"] as const).map((k) => (
+            <label key={k} className="flex min-h-11 items-center justify-between gap-2 rounded-md border-2 border-primary/35 bg-card px-3 text-sm font-semibold">{({ celular: "Celular", cartao: "Cartão", rastreado: "Rastreado", viagemLonga: "Viagem longa" })[k]}<Switch checked={!!f[k]} onCheckedChange={(c) => set(k, c)} /></label>
           ))}
           <div className="space-y-1 sm:col-span-2 lg:col-span-4"><Label htmlFor="obs">Observações</Label><Textarea id="obs" rows={3} placeholder="Anotações sobre a viagem..." value={f.obs ?? ""} onChange={(e) => set("obs", e.target.value)} /></div>
         </CardContent></Card>
@@ -275,10 +277,7 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
       <Card><CardHeader className="flex-row flex-wrap items-center justify-between gap-3"><CardTitle className="font-display uppercase">Notas fiscais</CardTitle>
         <Button className="h-10" variant="outline" onClick={() => set("nfs", [...f.nfs, nfVazia()])}><Plus className="h-4 w-4" />Nota fiscal</Button></CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
-            <div className="space-y-1"><Label htmlFor="nf-acompanhar">NF para acompanhar</Label><Input id="nf-acompanhar" value={f.nfAcompanhar} onChange={(e) => set("nfAcompanhar", e.target.value)} /></div>
-            <label className="flex h-10 items-center justify-between gap-3 rounded-md border px-3 text-sm">Viagem concluída<Switch checked={f.viagem} onCheckedChange={(c) => set("viagem", c)} /></label>
-          </div>
+          <div className="flex justify-end"><label className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md border-2 border-primary/35 bg-card px-3 text-sm font-semibold sm:w-64">Viagem concluída<Switch checked={f.viagem} onCheckedChange={(c) => set("viagem", c)} /></label></div>
           {f.nfs.map((n, i) => (
             <div key={i} className="grid grid-cols-2 items-end gap-3 border-t pt-4 sm:grid-cols-3 lg:grid-cols-6">
               <div className="space-y-1"><Label htmlFor={`nf-${i}`}>Nota fiscal</Label><Input id={`nf-${i}`} value={n.nf} onChange={(e) => setNf(i, "nf", e.target.value)} /></div>
@@ -357,6 +356,55 @@ function Pesquisa({ vs }: { vs: Viagem[] }) {
             <p>{n.local} · {n.tipo} {n.conferida && "✓ conferida"}</p><p className="text-muted-foreground">{v.viagem ? "Viagem concluída" : "Viagem em aberto"}</p></div>
           <div className="text-right"><p className="font-semibold">{kg(n.peso)}</p><p className="text-muted-foreground">Quantidade {n.qtde}</p></div>
         </CardContent></Card>))}
+    </div>
+  );
+}
+
+
+function Comentarios({ vs, onSave }: { vs: Viagem[]; onSave: (v: Viagem) => Promise<void> }) {
+  const [selecionada, setSelecionada] = useState("");
+  const [texto, setTexto] = useState("");
+  const [salvando, setSalvando] = useState(false);
+  const ordenadas = [...vs].sort((a, b) => b.data.localeCompare(a.data));
+  const viagem = ordenadas.find((v) => v.id === selecionada) ?? ordenadas[0];
+  const enviar = async () => {
+    if (!viagem || !texto.trim()) { toast.error("Selecione uma viagem e escreva o comentário"); return; }
+    setSalvando(true);
+    try {
+      await onSave({ ...viagem, comentarios: [...(viagem.comentarios ?? []), { id: crypto.randomUUID(), texto: texto.trim(), criadoEm: new Date().toISOString() }] });
+      setTexto("");
+    } finally { setSalvando(false); }
+  };
+  return (
+    <div className="space-y-4">
+      <Card className="border-2 border-primary/35">
+        <CardHeader><CardTitle className="font-display uppercase">Novo comentário ou observação</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          <div className="space-y-1"><Label>Viagem</Label>
+            <Select value={viagem?.id ?? ""} onValueChange={setSelecionada}>
+              <SelectTrigger className="border-2"><SelectValue placeholder="Selecione uma viagem" /></SelectTrigger>
+              <SelectContent>{ordenadas.map((v) => <SelectItem key={v.id} value={v.id}>{v.veiculo} · {fmtDataCheio(v.data)} · {v.motorista || "Sem motorista"}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <Textarea rows={3} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Digite o comentário, ocorrência ou observação..." />
+          <Button className="h-11 w-full sm:w-auto" disabled={!viagem || !texto.trim() || salvando} onClick={enviar}><MessageSquare className="h-4 w-4" />{salvando ? "Salvando..." : "Adicionar comentário"}</Button>
+        </CardContent>
+      </Card>
+      {ordenadas.map((v) => {
+        const comentarios = v.comentarios ?? [];
+        if (!comentarios.length && !v.obs) return null;
+        return <Card key={v.id} className="border-2 border-border">
+          <CardHeader><CardTitle className="text-base">{v.veiculo} · {fmtDataCheio(v.data)}</CardTitle><p className="text-sm text-muted-foreground">{v.motorista} · {v.viagem ? "Concluída" : "Em aberto"}{v.viagemLonga ? " · Viagem longa" : ""}</p></CardHeader>
+          <CardContent className="space-y-3">
+            {v.obs && <div className="rounded-md border-2 border-dashed p-3"><p className="mb-1 text-xs font-bold uppercase text-muted-foreground">Observação do cadastro</p><p className="whitespace-pre-wrap text-sm">{v.obs}</p></div>}
+            {comentarios.map((item) => <div key={item.id} className="rounded-md border-2 border-primary/25 bg-card p-3">
+              <p className="whitespace-pre-wrap text-sm">{item.texto}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{new Date(item.criadoEm).toLocaleString("pt-BR")}</p>
+            </div>)}
+          </CardContent>
+        </Card>;
+      })}
+      {!ordenadas.some((v) => v.obs || (v.comentarios?.length ?? 0) > 0) && <p className="py-8 text-center text-muted-foreground">Ainda não há comentários ou observações cadastrados.</p>}
     </div>
   );
 }
