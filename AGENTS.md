@@ -29,3 +29,5 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 - Team access: roles live in public.user_roles (admin/membro); team management runs through admin-checked server functions in src/lib/equipe.functions.ts; login uses usernames mapped to internal emails in src/lib/usuario.ts. Why: signup is disabled, only admins add people.
+- Reuse Cadastro for trip creation and editing, preserving the trip ID and replacing the saved row after success; this avoids duplicated trips and keeps attachments intact.
+- Keep product aggregation and invoice search in browser-safe pure helpers in viagens.ts; search visibility and eligible calculation totals are separate so open trips remain searchable.

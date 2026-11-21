@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { pesoPorDia, pesoPorCaminhao, diferenca, pesoLiquido, pesoViagem, pesoPorMes, type Viagem } from "./viagens";
+import { pesoPorProduto, pesquisarNotas, pesoNotasPesquisa, atualizarViagens, pesoPorDia, pesoPorCaminhao, diferenca, pesoLiquido, pesoViagem, pesoPorMes, type Viagem } from "./viagens";
 const v = (id: string, data: string, veiculo: string, pesos: number[]): Viagem => ({ id, data, veiculo, produto: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagem: false, nfAcompanhar: "", nfs: pesos.map((p, i) => ({ nf: String(i), qtde: 1, peso: p, cliente: "", local: "", tipo: "ENTREGA 1", conferida: false })) });
 const vs = [v("1", "2026-11-01", "AAA-1", [100, 50]), v("2", "2026-11-01", "bbb-2", [30]), v("3", "2026-11-02", "aaa-1", [20])];
 describe("pesos", () => {
@@ -11,6 +11,41 @@ describe("pesos", () => {
   it("peso líquido = peso saída − peso entrada, sem descontar paletes", () => { expect(pesoLiquido({ entrada: 8000, saida: 14000 })).toBe(6000); });
   it("peso líquido ignora a quantidade de paletes", () => { const c = { ...v("9", "2026-11-03", "ccc-3", [10]), entrada: 8000, saida: 14000, paletes: 40 }; expect(pesoLiquido(c)).toBe(6000); });
   it("conta veículos distintos por dia", () => { expect(pesoPorDia(vs)[0]!.veiculos).toBe(2); });
+});
+
+describe("pesquisa, edição e produtos", () => {
+  it("pesquisa qualquer nota, inclusive em viagem aberta e cancelada", () => {
+    const aberta = { ...v("aberta", "2026-11-21", "AAA-1", [50]), nfs: [{ nf: "NF-999", qtde: 1, peso: 50, cliente: "", local: "", tipo: "CANCELADA", conferida: false }] };
+    expect(pesquisarNotas([aberta], "nf-999", "", "")).toHaveLength(1);
+    expect(pesquisarNotas([aberta], "outra", "", "")).toHaveLength(0);
+  });
+  it("pesquisa por data e veículo também encontra viagens abertas", () => {
+    expect(pesquisarNotas(vs, "", "2026-11-02", "aaa")).toHaveLength(1);
+    expect(pesquisarNotas(vs, "", "2026-11-02", "bbb")).toHaveLength(0);
+  });
+  it("total da pesquisa só soma notas válidas de viagens concluídas", () => {
+    const fechada = { ...v("fechada", "2026-11-21", "AAA", [100]), viagem: true };
+    const cancelada = { ...fechada, id: "cancelada", nfs: fechada.nfs.map((n) => ({ ...n, tipo: "CANCELADA" })) };
+    expect(pesoNotasPesquisa(pesquisarNotas([...vs, fechada, cancelada], "", "", ""))).toBe(100);
+  });
+  it("soma peso das notas e saída por produto sem misturar produtos", () => {
+    const a = { ...v("a", "2026-11-21", "AAA", [100]), viagem: true, produto: "perfil", saida: 150 };
+    expect(pesoPorProduto([a, { ...a, id: "b", produto: " PERFIL ", saida: 200 }, { ...a, id: "c", produto: "SUCATA" }])).toEqual([
+      { produto: "PERFIL", peso: 200, saida: 350, viagens: 2, nfs: 2 },
+      { produto: "SUCATA", peso: 100, saida: 150, viagens: 1, nfs: 1 },
+    ]);
+  });
+  it("produtos excluem viagens abertas e notas reagendadas, canceladas e devolução", () => {
+    const a = { ...v("a", "2026-11-21", "AAA", [100]), viagem: true, produto: "PERFIL" };
+    const excluidas = ["REAGENDADA", "CANCELADA", "DEVOLUÇÃO"].map((tipo) => ({ ...a, id: tipo, nfs: a.nfs.map((n) => ({ ...n, tipo })) }));
+    expect(pesoPorProduto([a, { ...a, id: "aberta", viagem: false }, ...excluidas])[0]).toMatchObject({ peso: 100, viagens: 4, nfs: 1 });
+  });
+  it("edição substitui a viagem sem duplicar e preserva os anexos", () => {
+    const atualizada = { ...v("1", "2026-11-01", "AAA-1", [500]), fotosCarga: ["foto.jpg"], romaneio: ["romaneio.pdf"], nfAcompanhar: "999", viagem: true };
+    const resultado = atualizarViagens(vs, atualizada);
+    expect(resultado).toHaveLength(3);
+    expect(resultado.find((x) => x.id === "1")).toEqual(atualizada);
+  });
 });
 
 import { normalizarLista as _nl, pesoPorDia as _pd } from "./viagens";

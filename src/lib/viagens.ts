@@ -40,6 +40,27 @@ export function pesoPorCaminhao(vs: Viagem[]) {
   return [...m.values()].sort((a, b) => b.peso - a.peso);
 }
 
+export function pesoPorProduto(vs: Viagem[]) {
+  const grupos = new Map<string, { produto: string; peso: number; saida: number; viagens: number; nfs: number }>();
+  for (const v of concluidas(vs)) {
+    const produto = v.produto.trim().toUpperCase() || "SEM PRODUTO";
+    const grupo = grupos.get(produto) ?? { produto, peso: 0, saida: 0, viagens: 0, nfs: 0 };
+    grupo.peso += pesoViagem(v); grupo.saida += Number(v.saida) || 0;
+    grupo.viagens += 1; grupo.nfs += nfsValidas(v).length;
+    grupos.set(produto, grupo);
+  }
+  return [...grupos.values()].sort((a, b) => b.peso - a.peso);
+}
+
+export function pesquisarNotas(vs: Viagem[], nota: string, data: string, veiculo: string) {
+  return vs.flatMap((v) => v.nfs.map((n) => ({ v, n })))
+    .filter(({ v, n }) => (!nota.trim() || n.nf.toUpperCase().includes(nota.trim().toUpperCase())) && (!data || v.data === data) && (!veiculo.trim() || v.veiculo.toUpperCase().includes(veiculo.toUpperCase().trim())))
+    .sort((a, b) => b.v.data.localeCompare(a.v.data));
+}
+
+export const pesoNotasPesquisa = (rows: { v: Viagem; n: NF }[]) => rows.filter(({ v, n }) => v.viagem && contaNf(n)).reduce((s, { n }) => s + (Number(n.peso) || 0), 0);
+export const atualizarViagens = (vs: Viagem[], v: Viagem) => vs.some((x) => x.id === v.id) ? vs.map((x) => x.id === v.id ? v : x) : [...vs, v];
+
 const KEY = "saidas-viagens-v1";
 const seed: Viagem[] = [{
   id: "seed1", data: "2026-11-20", produto: "", veiculo: "SWF-5E05", motorista: "JORGE", ajudante: "LUAN",

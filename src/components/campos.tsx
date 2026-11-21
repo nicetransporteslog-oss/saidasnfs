@@ -20,7 +20,7 @@ export function LocalPicker({ value, opcoes, onChange }: { value: string; opcoes
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" className="col-span-2 justify-start truncate font-normal md:col-span-2">{value || "Local de entrega (até 2)"}</Button>
+        <Button variant="outline" className="h-10 w-full min-w-0 justify-start font-normal"><span className="truncate">{value || "Selecione até 2"}</span></Button>
       </PopoverTrigger>
       <PopoverContent className="w-64 space-y-2">
         {opcoes.length === 0 && <p className="text-sm text-muted-foreground">Adicione locais na aba Listas.</p>}
