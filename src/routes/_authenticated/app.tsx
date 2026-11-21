@@ -37,6 +37,13 @@ const fmtData = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
 const fmtDataCheio = (d: string) => d.split("-").reverse().join("/");
 const cfg = { peso: { label: "Peso NFs (kg)", color: "var(--chart-1)" }, saida: { label: "Saída (kg)", color: "var(--chart-3)" } } satisfies ChartConfig;
 
+function PlacaVeiculo({ texto, compacta = false }: { texto: string; compacta?: boolean }) {
+  return <span className={`inline-flex min-w-[112px] flex-col overflow-hidden rounded-md border-2 border-[#202020] bg-white align-middle text-center shadow-sm ${compacta ? "min-w-[96px]" : ""}`}>
+    <span className="flex h-4 items-center justify-between bg-[#0756a3] px-2 text-[8px] font-bold tracking-[0.18em] text-white"><span>BRASIL</span><span className="text-[7px] tracking-normal">🇧🇷</span></span>
+    <span className={`px-2 font-mono font-black leading-tight tracking-[0.12em] text-[#111] ${compacta ? "text-sm" : "text-base"}`}>{texto}</span>
+  </span>;
+}
+
 function App() {
   const [vs, setVs] = useState<Viagem[]>([]);
   const [tab, setTab] = useState("dash");
@@ -212,7 +219,7 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
       <Card><CardHeader><CardTitle className="font-display uppercase">Viagens por veículo e notas</CardTitle></CardHeader>
         <CardContent className="space-y-3">{porCam.map((c) => (
           <div key={c.veiculo} className="rounded-lg border p-3">
-            <div className="flex justify-between font-semibold"><span>{c.veiculo}</span><span>{c.viagens} viagem(ns) · {kg(c.peso)}</span></div>
+            <div className="flex flex-wrap items-center justify-between gap-2 font-semibold"><PlacaVeiculo texto={c.veiculo} /><span>{c.viagens} viagem(ns) · {kg(c.peso)}</span></div>
             {filtrado.filter((v) => v.veiculo.toUpperCase().trim() === c.veiculo).map((v) => (
               <div key={v.id} className="mt-2 border-t pt-2 text-sm">
                 <p className="text-muted-foreground">{fmtData(v.data)} · {v.motorista} · líquido {kg(pesoLiquido(v))}</p>
@@ -222,7 +229,7 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
       <Card><CardHeader><CardTitle className="font-display uppercase">Resumo por caminhão</CardTitle></CardHeader>
         <CardContent className="overflow-x-auto"><table className="w-full text-sm">
           <thead className="text-left text-muted-foreground"><tr><th className="py-2">Caminhão</th><th>Viagens</th><th>NFs</th><th className="text-right">Peso</th></tr></thead>
-          <tbody>{porCam.map((c) => <tr key={c.veiculo} className="border-t"><td className="py-2 font-semibold">{c.veiculo}</td><td>{c.viagens}</td><td>{c.nfs}</td><td className="text-right">{kg(c.peso)}</td></tr>)}</tbody>
+          <tbody>{porCam.map((c) => <tr key={c.veiculo} className="border-t"><td className="py-2"><PlacaVeiculo texto={c.veiculo} compacta /></td><td>{c.viagens}</td><td>{c.nfs}</td><td className="text-right">{kg(c.peso)}</td></tr>)}</tbody>
         </table></CardContent></Card>
     </div>
   );
@@ -242,7 +249,7 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
     <div className="space-y-1"><Label>{label}</Label>
       <Select value={f[k]} onValueChange={(v) => set(k, v)}>
         <SelectTrigger aria-label={label}><SelectValue placeholder={listas[k].length ? "Selecione" : "Adicione na aba Listas"} /></SelectTrigger>
-        <SelectContent>{[...new Set([...listas[k], ...(f[k] ? [f[k]] : [])])].map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
+        <SelectContent>{[...new Set([...listas[k], ...(f[k] ? [f[k]] : [])])].map((o) => <SelectItem key={o} value={o}>{k === "veiculo" ? <PlacaVeiculo texto={o} compacta /> : o}</SelectItem>)}</SelectContent>
       </Select></div>
   );
   const salvarForm = async () => {
@@ -315,7 +322,7 @@ function Lista({ vs, onDel }: { vs: Viagem[]; onDel: (id: string) => void }) {
         <Card key={v.id}><CardContent className="p-4">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="font-display text-lg font-bold">{v.veiculo} · {v.data.split("-").reverse().join("/")}</p>
+              <div className="flex flex-wrap items-center gap-2"><PlacaVeiculo texto={v.veiculo} /><span className="font-display text-sm font-bold">{v.data.split("-").reverse().join("/")}</span></div>
               <p className="text-sm text-muted-foreground">{v.motorista}{v.ajudante && ` / ${v.ajudante}`} · {v.nfs.length} NF(s)</p>
             </div>
             <p className="font-display text-xl font-bold text-primary">{kg(pesoViagem(v))}</p>
@@ -351,7 +358,7 @@ function Pesquisa({ vs }: { vs: Viagem[] }) {
       {rows.map(({ v, n }, i) => (
         <Card key={v.id + i}><CardContent className="flex justify-between gap-2 p-4 text-sm">
           <div><p className="font-display text-lg font-bold">NF {n.nf}</p>
-            <p className="text-muted-foreground">{v.data.split("-").reverse().join("/")} · {v.veiculo} · {v.motorista}</p>
+            <p className="flex flex-wrap items-center gap-2 text-muted-foreground">{v.data.split("-").reverse().join("/")} · <PlacaVeiculo texto={v.veiculo} compacta /> · {v.motorista}</p>
             <p>{n.local} · {n.tipo} {n.conferida && "✓ conferida"}</p></div>
           <div className="text-right"><p className="font-semibold">{kg(n.peso)}</p><p className="text-muted-foreground">Quantidade {n.qtde}</p></div>
         </CardContent></Card>))}
@@ -382,7 +389,7 @@ function Comentarios({ vs, onSave }: { vs: Viagem[]; onSave: (v: Viagem) => Prom
           <div className="space-y-1"><Label>Viagem</Label>
             <Select value={viagem?.id ?? ""} onValueChange={setSelecionada}>
               <SelectTrigger className="border-2"><SelectValue placeholder="Selecione uma viagem" /></SelectTrigger>
-              <SelectContent>{ordenadas.map((v) => <SelectItem key={v.id} value={v.id}>{v.veiculo} · {fmtDataCheio(v.data)} · {v.motorista || "Sem motorista"}</SelectItem>)}</SelectContent>
+              <SelectContent>{ordenadas.map((v) => <SelectItem key={v.id} value={v.id}><span className="flex items-center gap-2"><PlacaVeiculo texto={v.veiculo} compacta /> · {fmtDataCheio(v.data)} · {v.motorista || "Sem motorista"}</span></SelectItem>)}</SelectContent>
             </Select>
           </div>
           <Textarea rows={3} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Digite o comentário, ocorrência ou observação..." />
@@ -393,7 +400,7 @@ function Comentarios({ vs, onSave }: { vs: Viagem[]; onSave: (v: Viagem) => Prom
         const comentarios = v.comentarios ?? [];
         if (!comentarios.length && !v.obs) return null;
         return <Card key={v.id} className="border-2 border-border">
-          <CardHeader><CardTitle className="text-base">{v.veiculo} · {fmtDataCheio(v.data)}</CardTitle><p className="text-sm text-muted-foreground">{v.motorista}{v.viagemLonga ? " · Viagem longa" : ""}</p></CardHeader>
+          <CardHeader><CardTitle className="flex flex-wrap items-center gap-2 text-base"><PlacaVeiculo texto={v.veiculo} compacta /> · {fmtDataCheio(v.data)}</CardTitle><p className="text-sm text-muted-foreground">{v.motorista}{v.viagemLonga ? " · Viagem longa" : ""}</p></CardHeader>
           <CardContent className="space-y-3">
             {v.obs && <div className="rounded-md border-2 border-dashed p-3"><p className="mb-1 text-xs font-bold uppercase text-muted-foreground">Observações</p><p className="whitespace-pre-wrap text-sm">{v.obs}</p></div>}
             {comentarios.map((item) => <div key={item.id} className="rounded-md border-2 border-primary/25 bg-card p-3">
@@ -425,7 +432,7 @@ function GerenciarListas({ listas, onChange }: { listas: Listas; onChange: (l: L
               <Button size="icon" className="h-10 w-10 shrink-0" onClick={() => add(k)} aria-label={`Adicionar ${t}`}><Plus className="h-4 w-4" /></Button></div>
             {listas[k].length === 0 && <p className="text-sm text-muted-foreground">Nenhum item ainda.</p>}
             <ul className="space-y-1">{listas[k].map((o) => (
-              <li key={o} className="flex items-center justify-between rounded border px-3 py-1.5 text-sm">{o}
+              <li key={o} className="flex items-center justify-between rounded border px-3 py-1.5 text-sm">{k === "veiculo" ? <PlacaVeiculo texto={o} /> : <span>{o}</span>}
                 <Button variant="ghost" size="icon" onClick={() => onChange({ ...listas, [k]: listas[k].filter((x) => x !== o) })} aria-label={`Remover ${o}`}><Trash2 className="h-4 w-4" /></Button></li>))}</ul>
           </CardContent></Card>
       ))}
