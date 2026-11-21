@@ -136,7 +136,7 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
           <SelectTrigger aria-label="Filtrar produto" className="h-10 w-full bg-card sm:w-44"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="todos">Todos os produtos</SelectItem>{produtos.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
         </Select>
-        <p className="col-span-2 w-full text-xs text-muted-foreground sm:order-last">Só viagens concluídas. NFs reagendadas, canceladas e devolução não entram.</p>
+        <p className="col-span-2 w-full text-xs text-muted-foreground sm:order-last">Todas as viagens. NFs reagendadas, canceladas e devolução não entram.</p>
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
         {([["Peso total NFs", kg(total), Weight], ["Saída total", kg(filtrado.reduce((s, v) => s + (Number(v.saida) || 0), 0)), Truck], ["Notas fiscais", nfs, ClipboardList], ["Viagens", filtrado.length, Scale], ["Veículos que saíram", new Set(filtrado.map((v) => v.veiculo.toUpperCase().trim())).size, Truck], ["Peso líquido", kg(filtrado.reduce((s, v) => s + pesoLiquido(v), 0)), Scale]] as const).map(([l, v, Ic], i) => (
@@ -188,7 +188,7 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
           <tbody>{porProduto.map((p) => <tr key={p.produto} className="border-t"><td className="py-2"><Button variant="link" className="h-10 px-0" onClick={() => { setProduto(p.produto); setDia(null); }}>{p.produto}</Button></td><td>{p.viagens}</td><td>{p.nfs}</td><td className="text-right">{kg(p.saida)}</td><td className="text-right font-semibold">{kg(p.peso)}</td></tr>)}</tbody>
           <tfoot><tr className="border-t-2 font-bold"><td className="py-3">Total</td><td>{filtrado.length}</td><td>{nfs}</td><td className="text-right">{kg(saiDia)}</td><td className="text-right">{kg(total)}</td></tr></tfoot>
         </table></div>
-        {porProduto.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma viagem concluída neste período.</p>}
+        {porProduto.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma viagem neste período.</p>}
         {produto !== "todos" && <div className="divide-y">{filtrado.map((v) => <div key={v.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm"><span className="font-semibold">{fmtDataCheio(v.data)} · {v.veiculo} · {v.motorista}</span><span>{v.nfs.length} nota(s) · {kg(pesoViagem(v))}</span></div>)}</div>}
       </section>
       <Card><CardHeader><CardTitle className="font-display uppercase">Evolução acumulada</CardTitle></CardHeader>
@@ -232,7 +232,7 @@ const nfVazia = (): NF => ({ nf: "", qtde: 0, peso: 0, cliente: "", local: "", t
 
 function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) => Promise<void>; listas: Listas; inicial: Viagem | null; onCancel: () => void }) {
   const hoje = new Date().toISOString().slice(0, 10);
-  const vazio = (): Omit<Viagem, "id"> => ({ data: hoje, produto: "", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagemLonga: false, viagem: false, nfs: [nfVazia()], fotosCarga: [], romaneio: [] });
+  const vazio = (): Omit<Viagem, "id"> => ({ data: hoje, produto: "", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagemLonga: false, nfs: [nfVazia()], fotosCarga: [], romaneio: [] });
   const [f, setF] = useState<Omit<Viagem, "id">>(() => inicial ? { ...inicial, nfs: inicial.nfs.map((n) => ({ ...n })) } : vazio());
   const [salvando, setSalvando] = useState(false);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }));
@@ -267,7 +267,6 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
           {(["celular", "cartao", "rastreado", "viagemLonga"] as const).map((k) => (
             <label key={k} className="flex min-h-11 items-center justify-between gap-2 rounded-md border-2 border-primary/35 bg-card px-3 text-sm font-semibold">{({ celular: "Celular", cartao: "Cartão", rastreado: "Rastreado", viagemLonga: "Viagem longa" })[k]}<Switch checked={!!f[k]} onCheckedChange={(c) => set(k, c)} /></label>
           ))}
-          <div className="space-y-1 sm:col-span-2 lg:col-span-4"><Label htmlFor="obs">Observações</Label><Textarea id="obs" rows={3} placeholder="Anotações sobre a viagem..." value={f.obs ?? ""} onChange={(e) => set("obs", e.target.value)} /></div>
         </CardContent></Card>
       <Card><CardHeader><CardTitle className="font-display uppercase">Fotos e documentos</CardTitle></CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-2">
@@ -277,7 +276,7 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
       <Card><CardHeader className="flex-row flex-wrap items-center justify-between gap-3"><CardTitle className="font-display uppercase">Notas fiscais</CardTitle>
         <Button className="h-10" variant="outline" onClick={() => set("nfs", [...f.nfs, nfVazia()])}><Plus className="h-4 w-4" />Nota fiscal</Button></CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex justify-end"><label className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md border-2 border-primary/35 bg-card px-3 text-sm font-semibold sm:w-64">Viagem concluída<Switch checked={f.viagem} onCheckedChange={(c) => set("viagem", c)} /></label></div>
+          <div className="space-y-1"><Label htmlFor="obs">Observações</Label><Textarea id="obs" rows={3} placeholder="Anotações sobre as notas fiscais..." value={f.obs ?? ""} onChange={(e) => set("obs", e.target.value)} /></div>
           {f.nfs.map((n, i) => (
             <div key={i} className="grid grid-cols-2 items-end gap-3 border-t pt-4 sm:grid-cols-3 lg:grid-cols-6">
               <div className="space-y-1"><Label htmlFor={`nf-${i}`}>Nota fiscal</Label><Input id={`nf-${i}`} value={n.nf} onChange={(e) => setNf(i, "nf", e.target.value)} /></div>
@@ -348,12 +347,12 @@ function Pesquisa({ vs }: { vs: Viagem[] }) {
         <Button variant="outline" className="h-10 self-end" onClick={() => { setNota(""); setData(""); setVeic(""); }}>Limpar</Button>
       </CardContent></Card>
       <div className="flex justify-between rounded-lg bg-secondary p-3 text-secondary-foreground"><span>{rows.length} nota(s)</span><span className="font-display text-xl font-bold">{kg(total)}</span></div>
-      <p className="text-xs text-muted-foreground">Total de viagens concluídas, sem notas reagendadas, canceladas ou de devolução.</p>
+      <p className="text-xs text-muted-foreground">Todas as viagens cadastradas, sem notas reagendadas, canceladas ou de devolução.</p>
       {rows.map(({ v, n }, i) => (
         <Card key={v.id + i}><CardContent className="flex justify-between gap-2 p-4 text-sm">
           <div><p className="font-display text-lg font-bold">NF {n.nf}</p>
             <p className="text-muted-foreground">{v.data.split("-").reverse().join("/")} · {v.veiculo} · {v.motorista}</p>
-            <p>{n.local} · {n.tipo} {n.conferida && "✓ conferida"}</p><p className="text-muted-foreground">{v.viagem ? "Viagem concluída" : "Viagem em aberto"}</p></div>
+            <p>{n.local} · {n.tipo} {n.conferida && "✓ conferida"}</p></div>
           <div className="text-right"><p className="font-semibold">{kg(n.peso)}</p><p className="text-muted-foreground">Quantidade {n.qtde}</p></div>
         </CardContent></Card>))}
     </div>
@@ -394,9 +393,9 @@ function Comentarios({ vs, onSave }: { vs: Viagem[]; onSave: (v: Viagem) => Prom
         const comentarios = v.comentarios ?? [];
         if (!comentarios.length && !v.obs) return null;
         return <Card key={v.id} className="border-2 border-border">
-          <CardHeader><CardTitle className="text-base">{v.veiculo} · {fmtDataCheio(v.data)}</CardTitle><p className="text-sm text-muted-foreground">{v.motorista} · {v.viagem ? "Concluída" : "Em aberto"}{v.viagemLonga ? " · Viagem longa" : ""}</p></CardHeader>
+          <CardHeader><CardTitle className="text-base">{v.veiculo} · {fmtDataCheio(v.data)}</CardTitle><p className="text-sm text-muted-foreground">{v.motorista}{v.viagemLonga ? " · Viagem longa" : ""}</p></CardHeader>
           <CardContent className="space-y-3">
-            {v.obs && <div className="rounded-md border-2 border-dashed p-3"><p className="mb-1 text-xs font-bold uppercase text-muted-foreground">Observação do cadastro</p><p className="whitespace-pre-wrap text-sm">{v.obs}</p></div>}
+            {v.obs && <div className="rounded-md border-2 border-dashed p-3"><p className="mb-1 text-xs font-bold uppercase text-muted-foreground">Observações</p><p className="whitespace-pre-wrap text-sm">{v.obs}</p></div>}
             {comentarios.map((item) => <div key={item.id} className="rounded-md border-2 border-primary/25 bg-card p-3">
               <p className="whitespace-pre-wrap text-sm">{item.texto}</p>
               <p className="mt-2 text-xs text-muted-foreground">{new Date(item.criadoEm).toLocaleString("pt-BR")}</p>
@@ -443,7 +442,7 @@ function PorViagem({ vs, onEdit }: { vs: Viagem[]; onEdit: (v: Viagem) => void }
         <Card key={v.id}><CardContent className="space-y-2 p-4 text-sm">
           <div className="flex justify-between gap-2"><div>
             <p className="font-display text-lg font-bold">{v.veiculo} · {v.data.split("-").reverse().join("/")}</p>
-            <p className="text-muted-foreground">{v.motorista} · {v.viagem ? "Concluída" : "Em aberto"}</p></div>
+            <p className="text-muted-foreground">{v.motorista}</p></div>
             <div className="text-right"><p className="text-xs uppercase text-muted-foreground">Peso total NFs</p><p className="font-display text-xl font-bold text-primary">{kg(pesoViagem(v))}</p></div></div>
           {v.nfs.map((n, i) => <div key={i} className={`flex justify-between border-t pt-1 ${contaNf(n) ? "" : "text-muted-foreground line-through"}`}><span>NF {n.nf} · {n.tipo}</span><span>{kg(n.peso)}</span></div>)}
           <div className="grid grid-cols-3 gap-2 border-t pt-2 text-xs"><span>Entrada {kg(v.entrada)}</span><span>Saída {kg(v.saida)}</span><span className="text-right font-semibold">Diferença {kg(diferenca(v.entrada, v.saida, pesoViagem(v)))}</span></div>
