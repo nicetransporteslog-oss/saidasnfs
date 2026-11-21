@@ -271,6 +271,7 @@
   --sidebar-ring: oklch(0.84 0.16 90);
 }
 [role="tab"] { border-width: 3px !important; font-weight: 800 !important; }
-[data-slot="card"] { border-width: 2px; border-color: var(--color-border); }
-input, textarea, [role="combobox"] { border-width: 2px; }
+[data-slot="card"], .rounded-xl.border { border-width: 2px; border-color: var(--color-border); }
+input, textarea, [role="combobox"], button.border { border-width: 2px; }
 table th, table td { border-color: var(--color-border); }
+table tr { border-top-width: 2px; border-bottom-width: 2px; }
