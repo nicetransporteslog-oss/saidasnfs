@@ -19,9 +19,22 @@ describe("pesquisa, edição e produtos", () => {
     expect(pesquisarNotas([aberta], "nf-999", "", "")).toHaveLength(1);
     expect(pesquisarNotas([aberta], "outra", "", "")).toHaveLength(0);
   });
+  it("seleciona somente o número exato da nota fiscal", () => {
+    const viagem = v("exata", "2026-11-03", "AAA-1", [10, 20]);
+    viagem.nfs[0]!.nf = "NF-12";
+    viagem.nfs[1]!.nf = "NF-312";
+    expect(pesquisarNotas([viagem], " nf-12 ", "", "")).toHaveLength(1);
+    expect(pesquisarNotas([viagem], "NF-1", "", "")).toHaveLength(0);
+  });
+  it("filtra por veículo e motorista ignorando caixa e espaços extras", () => {
+    const viagem = { ...v("motorista", "2026-11-04", " aaa-1 ", [25]), motorista: "  João   Silva  " };
+    expect(pesquisarNotas([viagem], "", "", "AAA-1", " joão silva ")).toHaveLength(1);
+    expect(pesquisarNotas([viagem], "", "", "BBB-2", "João Silva")).toHaveLength(0);
+    expect(pesquisarNotas([viagem], "", "", "AAA-1", "Maria")).toHaveLength(0);
+  });
   it("pesquisa por data e veículo também encontra viagens abertas", () => {
-    expect(pesquisarNotas(vs, "", "2026-11-02", "aaa")).toHaveLength(1);
-    expect(pesquisarNotas(vs, "", "2026-11-02", "bbb")).toHaveLength(0);
+    expect(pesquisarNotas(vs, "", "2026-11-02", "AAA-1")).toHaveLength(1);
+    expect(pesquisarNotas(vs, "", "2026-11-02", "BBB-2")).toHaveLength(0);
   });
   it("total da pesquisa só soma notas válidas de viagens concluídas", () => {
     const fechada = { ...v("fechada", "2026-11-21", "AAA", [100]), viagem: true };

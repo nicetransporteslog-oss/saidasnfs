@@ -86,7 +86,7 @@ function App() {
           catch (e) { erro(e); throw e; }
         }} /></TabsContent>
         <TabsContent value="pesos"><PorViagem vs={concluidas(vs)} onEdit={(v) => { setEditando(v); setTab("novo"); window.scrollTo({ top: 0, behavior: "smooth" }); }} /></TabsContent>
-        <TabsContent value="busca"><Pesquisa vs={vs} /></TabsContent>
+        <TabsContent value="busca"><Pesquisa vs={vs} listas={listas} /></TabsContent>
         <TabsContent value="lista"><Lista vs={vs} onDel={(id) => apagarViagem(id).then(() => setVs((p) => p.filter((x) => x.id !== id))).catch(erro)} /></TabsContent>
         <TabsContent value="listas"><GerenciarListas listas={listas} onChange={mudarListas} /></TabsContent>
       </Tabs>
@@ -334,22 +334,87 @@ function Lista({ vs, onDel }: { vs: Viagem[]; onDel: (id: string) => void }) {
   );
 }
 
-function Pesquisa({ vs }: { vs: Viagem[] }) {
-  const [nota, setNota] = useState("");
-  const [data, setData] = useState("");
-  const [veic, setVeic] = useState("");
-  const rows = pesquisarNotas(vs, nota, data, veic);
+function Pesquisa({ vs, listas }: { vs: Viagem[]; listas: Listas }) {
+  const [nota, setNota] = useState("__todas__");
+  const [data, setData] = useState("__todos__");
+  const [veic, setVeic] = useState("__todos__");
+  const [motorista, setMotorista] = useState("__todos__");
+
+  const normalizarOpcao = (valor: string) => valor.trim().replace(/\\s+/g, " ").toLocaleUpperCase("pt-BR");
+  const opcoesUnicas = (valores: string[]) =>
+    [...new Set(valores.map(normalizarOpcao).filter(Boolean))].sort((a, b) =>
+      a.localeCompare(b, "pt-BR", { numeric: true, sensitivity: "base" }),
+    );
+
+  const notas = opcoesUnicas(vs.flatMap((v) => v.nfs.map((n) => n.nf)));
+  const dias = [...new Set(vs.map((v) => v.data).filter(Boolean))].sort((a, b) => b.localeCompare(a));
+  const veiculos = opcoesUnicas([...listas.veiculo, ...vs.map((v) => v.veiculo)]);
+  const motoristas = opcoesUnicas([...listas.motorista, ...vs.map((v) => v.motorista)]);
+
+  const rows = pesquisarNotas(
+    vs,
+    nota === "__todas__" ? "" : nota,
+    data === "__todos__" ? "" : data,
+    veic === "__todos__" ? "" : veic,
+    motorista === "__todos__" ? "" : motorista,
+  );
   const total = pesoNotasPesquisa(rows);
+
   return (
     <div className="space-y-3">
-      <Card><CardContent className="grid grid-cols-1 gap-3 p-4 md:grid-cols-4">
-        <div className="space-y-1"><Label htmlFor="pesquisa-nf">Nota fiscal</Label><Input id="pesquisa-nf" value={nota} onChange={(e) => setNota(e.target.value)} /></div>
-        <div className="space-y-1"><Label>Data</Label><Input type="date" value={data} onChange={(e) => setData(e.target.value)} /></div>
-        <div className="space-y-1"><Label>Veículo</Label><Input value={veic} onChange={(e) => setVeic(e.target.value)} /></div>
-        <Button variant="outline" className="h-10 self-end" onClick={() => { setNota(""); setData(""); setVeic(""); }}>Limpar</Button>
-      </CardContent></Card>
+      <Card>
+        <CardContent className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="min-w-0 space-y-1">
+            <Label>Nota fiscal</Label>
+            <Select value={nota} onValueChange={setNota}>
+              <SelectTrigger className="h-10 w-full"><SelectValue placeholder="Todas as notas" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__todas__">Todas as notas</SelectItem>
+                {notas.map((n) => <SelectItem key={n} value={n}>{n}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="min-w-0 space-y-1">
+            <Label>Data</Label>
+            <Select value={data} onValueChange={setData}>
+              <SelectTrigger className="h-10 w-full"><SelectValue placeholder="Todos os dias" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__todos__">Todos os dias</SelectItem>
+                {dias.map((dia) => <SelectItem key={dia} value={dia}>{dia.split("-").reverse().join("/")}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="min-w-0 space-y-1">
+            <Label>Veículo</Label>
+            <Select value={veic} onValueChange={setVeic}>
+              <SelectTrigger className="h-10 w-full"><SelectValue placeholder="Todos os veículos" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__todos__">Todos os veículos</SelectItem>
+                {veiculos.map((v) => <SelectItem key={v} value={v}>{v}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="min-w-0 space-y-1">
+            <Label>Motorista</Label>
+            <Select value={motorista} onValueChange={setMotorista}>
+              <SelectTrigger className="h-10 w-full"><SelectValue placeholder="Todos os motoristas" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__todos__">Todos os motoristas</SelectItem>
+                {motoristas.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <Button
+            variant="outline"
+            className="h-10 self-end"
+            onClick={() => { setNota("__todas__"); setData("__todos__"); setVeic("__todos__"); setMotorista("__todos__"); }}
+          >
+            Limpar filtros
+          </Button>
+        </CardContent>
+      </Card>
       <div className="flex justify-between rounded-lg bg-secondary p-3 text-secondary-foreground"><span>{rows.length} nota(s)</span><span className="font-display text-xl font-bold">{kg(total)}</span></div>
-      <p className="text-xs text-muted-foreground">Total de viagens concluídas, sem notas reagendadas, canceladas ou de devolução.</p>
+      <p className="text-xs text-muted-foreground">Total de viagens concluídas, sem notas reagendadas, canceladas ou de devolução. A pesquisa também encontra registros de viagens em aberto.</p>
       {rows.map(({ v, n }, i) => (
         <Card key={v.id + i}><CardContent className="flex justify-between gap-2 p-4 text-sm">
           <div><p className="font-display text-lg font-bold">NF {n.nf}</p>

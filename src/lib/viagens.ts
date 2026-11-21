@@ -52,9 +52,19 @@ export function pesoPorProduto(vs: Viagem[]) {
   return [...grupos.values()].sort((a, b) => b.peso - a.peso);
 }
 
-export function pesquisarNotas(vs: Viagem[], nota: string, data: string, veiculo: string) {
+const normalizarPesquisa = (valor: string) => valor.trim().replace(/\\s+/g, " ").toLocaleUpperCase("pt-BR");
+
+export function pesquisarNotas(vs: Viagem[], nota: string, data: string, veiculo: string, motorista = "") {
+  const nfFiltro = normalizarPesquisa(nota);
+  const veiculoFiltro = normalizarPesquisa(veiculo);
+  const motoristaFiltro = normalizarPesquisa(motorista);
   return vs.flatMap((v) => v.nfs.map((n) => ({ v, n })))
-    .filter(({ v, n }) => (!nota.trim() || n.nf.toUpperCase().includes(nota.trim().toUpperCase())) && (!data || v.data === data) && (!veiculo.trim() || v.veiculo.toUpperCase().includes(veiculo.toUpperCase().trim())))
+    .filter(({ v, n }) =>
+      (!nfFiltro || normalizarPesquisa(n.nf) === nfFiltro) &&
+      (!data || v.data === data) &&
+      (!veiculoFiltro || normalizarPesquisa(v.veiculo) === veiculoFiltro) &&
+      (!motoristaFiltro || normalizarPesquisa(v.motorista) === motoristaFiltro)
+    )
     .sort((a, b) => b.v.data.localeCompare(a.v.data));
 }
 
