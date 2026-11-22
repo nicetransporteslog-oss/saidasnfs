@@ -93,7 +93,22 @@ function CaminhaoAtego2425({
       </div>
 
       {/* SVG Ilustrativo do Atego 2425 6x2 com Baú Preenchido Dinamicamente */}
-      <div className="relative w-full overflow-hidden rounded-xl border-2 border-border bg-card p-2 shadow-inner">
+      <div className="relative w-full max-w-md mx-auto">
+  <img
+    src={plateImg}
+    alt="Mercedes Atego 2425"
+    className="w-full h-auto rounded-xl border-2 border-border"
+    onError={(e) => {
+      const target = e.currentTarget as HTMLImageElement;
+      target.src = "/caminhoes/atego_branco.jpg";
+    }}
+  />
+  {/* Simple overlay to indicate fill (semi‑transparent) */}
+  <div
+    className="absolute left-0 bottom-0 bg-primary/30"
+    style={{ height: `${pct}%`, width: "100%" }}
+  />
+</div>
         <svg viewBox="0 0 600 240" className="w-full h-auto select-none" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <linearGradient id={`cargoGrad-${veiculo.replace(/[^a-zA-Z0-9]/g, "")}`} x1="0" y1="0" x2="0" y2="1">
