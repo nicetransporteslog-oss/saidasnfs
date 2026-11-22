@@ -3,7 +3,7 @@ export type ComentarioViagem = { id: string; texto: string; criadoEm: string };
 export type Viagem = {
   id: string; data: string; produto: string; veiculo: string; motorista: string; ajudante: string;
   paletes: number; perfil: string; entrada: number; saida: number;
-  celular: boolean; cartao: boolean; rastreado: boolean; viagemLonga?: boolean; nfs: NF[]; obs?: string; comentarios?: ComentarioViagem[]; fotosCarga?: string[]; romaneio?: string[];
+  celular: boolean; cartao: boolean; rastreado: boolean; viagemLonga?: boolean; viagem?: boolean; nfAcompanhar?: string; nfs: NF[]; obs?: string; comentarios?: ComentarioViagem[]; fotosCarga?: string[]; romaneio?: string[];
 };
 
 export const NAO_CONTA = ["REAGENDADA", "CANCELADA", "DEVOLUÇÃO"];

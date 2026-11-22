@@ -4,29 +4,6 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 type Papel = "admin" | "membro";
 
-async function contarAdmins() {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { count } = await supabaseAdmin.from("user_roles").select("id", { count: "exact", head: true }).eq("role", "admin");
-  return count ?? 0;
-}
-
-/** Público: diz se ainda falta criar o primeiro administrador. */
-export const precisaPrimeiroAdmin = createServerFn({ method: "GET" }).handler(async () => ({ precisa: (await contarAdmins()) === 0 }));
-
-/** Público, mas só funciona enquanto não existe nenhum administrador. */
-export const criarPrimeiroAdmin = createServerFn({ method: "POST" })
-  .inputValidator((d: { email: string; senha: string }) => {
-    if (!normalizarUsuario(d.email) || d.senha.length < SENHA_MIN) throw new Error(`Informe o usuário e uma senha com pelo menos ${SENHA_MIN} caracteres`);
-    return d;
-  })
-  .handler(async ({ data }) => {
-    if ((await contarAdmins()) > 0) throw new Error("O administrador já foi criado");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: u, error } = await supabaseAdmin.auth.admin.createUser({ email: usuarioParaEmail(data.email), password: data.senha, email_confirm: true });
-    if (error || !u.user) throw new Error(error?.message ?? "Falha ao criar");
-    await supabaseAdmin.from("user_roles").insert({ user_id: u.user.id, role: "admin" });
-    return { ok: true };
-  });
 
 const exigirAdmin = requireSupabaseAuth;
 async function checarAdmin(ctx: { supabase: any; userId: string }) {
