@@ -16,6 +16,21 @@ export function FichaViagem({ v }: { v: Viagem }) {
       <p className={`truncate text-base ${destaque ? "font-display text-lg font-black text-primary" : "font-bold text-foreground"}`}>{valor || "—"}</p>
     </div>
   );
+  const simNao = (valor: boolean) => (valor ? "SIM" : "NÃO");
+  const detalhe = (rotulo: string, valor: string) => (
+    <div className="min-w-0">
+      <p className="text-[10px] font-black uppercase tracking-wide text-muted-foreground">{rotulo}</p>
+      <p className="break-words text-xs font-bold text-foreground">{valor || "—"}</p>
+    </div>
+  );
+  const reais = (n: number) => `R$ ${Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const abastecimento = ([
+    ["Litros", v.litrosCombustivel ? String(v.litrosCombustivel) : ""],
+    ["Valor", v.valorAbastecido ? reais(v.valorAbastecido) : ""],
+    ["KM", v.kmAbastecido ? String(v.kmAbastecido) : ""],
+    ["Local", v.localAbastecimento || ""],
+    ["Pagamento", v.formaPagamento || ""],
+  ] as const).filter(([, valor]) => !!valor);
 
   return (
     <div className="cartao-azul ficha-clara rounded-lg">
@@ -44,6 +59,25 @@ export function FichaViagem({ v }: { v: Viagem }) {
         {campo("Notas válidas", String(validas.length))}
         {campo("Situação", v.viagem ? "Concluída" : "Em aberto")}
       </div>
+
+      <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 border-b-2 pb-2 sm:grid-cols-4 lg:grid-cols-8">
+        {detalhe("Paletes", String(v.paletes || 0))}
+        {detalhe("Perfil", v.perfil || "")}
+        {detalhe("NF p/ acompanhar", v.nfAcompanhar || "")}
+        {detalhe("Faturada por", v.faturadaPor || "")}
+        {detalhe("Celular", simNao(!!v.celular))}
+        {detalhe("Cartão", simNao(!!v.cartao))}
+        {detalhe("Rastreado", simNao(!!v.rastreado))}
+        {detalhe("Viagem longa", simNao(!!v.viagemLonga))}
+      </div>
+
+      {abastecimento.length > 0 && (
+        <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 border-b-2 pb-2 sm:grid-cols-3 lg:grid-cols-5">
+          {abastecimento.map(([rotulo, valor]) => <div key={rotulo}>{detalhe(rotulo, valor)}</div>)}
+        </div>
+      )}
+
+      {v.obs && <p className="mt-2 break-words border-b-2 pb-2 text-xs"><strong className="uppercase">Obs.:</strong> {v.obs}</p>}
 
       <div className="overflow-x-auto">
         <table className="w-full min-w-[600px] text-left text-sm">

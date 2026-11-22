@@ -139,6 +139,20 @@ function CartaoViagemPainel({ v }: { v: Viagem }) {
       <p className="text-base font-bold text-foreground">{valor}</p>
     </div>
   );
+  const mini = (rotulo: string, valor: ReactNode) => (
+    <div className="min-w-0">
+      <p className="text-[10px] font-black uppercase tracking-wide text-muted-foreground">{rotulo}</p>
+      <p className="truncate text-xs font-bold text-foreground" title={String(valor)}>{valor}</p>
+    </div>
+  );
+  const simNao = (valor: boolean) => (valor ? "SIM" : "NÃO");
+  const abast = [
+    v.litrosCombustivel ? `${v.litrosCombustivel} L` : "",
+    v.valorAbastecido ? `R$ ${Number(v.valorAbastecido).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "",
+    v.kmAbastecido ? `${v.kmAbastecido} km` : "",
+    v.localAbastecimento || "",
+    v.formaPagamento || "",
+  ].filter(Boolean).join(" · ");
   return (
     <Card className="cartao-azul">
       <div className="cartao-azul-cabecalho">
@@ -165,6 +179,18 @@ function CartaoViagemPainel({ v }: { v: Viagem }) {
           {campo("Notas", `${nfsValidas(v).length}${naoContam ? ` (+${naoContam} não contam)` : ""}`)}
           {campo("Situação", v.viagem ? "Concluída" : "Em aberto")}
         </div>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-1 border-t pt-2 sm:grid-cols-4 lg:grid-cols-8">
+          {mini("Paletes", String(v.paletes || 0))}
+          {mini("Celular", simNao(!!v.celular))}
+          {mini("Cartão", simNao(!!v.cartao))}
+          {mini("Rastreado", simNao(!!v.rastreado))}
+          {mini("Viagem longa", simNao(!!v.viagemLonga))}
+          {mini("Perfil", v.perfil || "—")}
+          {mini("NF acomp.", v.nfAcompanhar || "—")}
+          {mini("Faturada por", v.faturadaPor || "—")}
+        </div>
+        {abast && <p className="truncate border-t pt-2 text-xs font-semibold text-muted-foreground" title={abast}>Abastecimento: {abast}</p>}
+        {v.obs && <p className="break-words text-xs text-muted-foreground"><strong>Obs.:</strong> {v.obs}</p>}
         <div className="divide-y rounded-md border">
           {v.nfs.map((n, i) => (
             <div key={i} className={`flex flex-wrap items-center justify-between gap-2 px-2 py-1.5 ${contaNf(n) ? "" : "text-muted-foreground line-through"}`}>

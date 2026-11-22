@@ -2,6 +2,15 @@ import { kg, pesoViagem, pesoLiquido, diferenca, contaNf, nfsValidas, formatarPl
 
 const dataBR = (d: string) => d.split("-").reverse().join("/");
 const numeroEntrega = (n: NF) => (n.tipo.match(/\d+/) ?? [])[0] ?? "—";
+const simNao = (valor: boolean) => (valor ? "SIM" : "NÃO");
+const reais = (n: number) => `R$ ${Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const resumoAbastecimento = (v: Viagem) => [
+  v.litrosCombustivel ? `${v.litrosCombustivel} L` : "",
+  v.valorAbastecido ? reais(v.valorAbastecido) : "",
+  v.kmAbastecido ? `${v.kmAbastecido} km` : "",
+  v.localAbastecimento || "",
+  v.formaPagamento || "",
+].filter(Boolean).join(" · ");
 
 function resumo(v: Viagem) {
   const validas = nfsValidas(v);
@@ -32,8 +41,10 @@ Entrada: ${kg(v.entrada)} | Saída: ${kg(v.saida)}
 Peso líquido: ${kg(r.liquido)}
 Diferença: ${kg(r.diferenca)}
 Entregas: ${r.entregas} | Quantidade nas notas: ${r.qtd}
-Paletes: ${v.paletes || 0}
-Situação: ${v.viagem ? "Concluída" : "Em aberto"}`;
+Paletes: ${v.paletes || 0} | Perfil: ${v.perfil || "—"} | NF p/ acompanhar: ${v.nfAcompanhar || "—"}
+Celular: ${simNao(!!v.celular)} | Cartão: ${simNao(!!v.cartao)} | Rastreado: ${simNao(!!v.rastreado)} | Viagem longa: ${simNao(!!v.viagemLonga)}
+Faturada por: ${v.faturadaPor || "—"}
+${resumoAbastecimento(v) ? `Abastecimento: ${resumoAbastecimento(v)}\n` : ""}${v.obs ? `Obs.: ${v.obs}\n` : ""}Situação: ${v.viagem ? "Concluída" : "Em aberto"}`;
 }
 
 function css(nome: string, fallback: string) {
@@ -104,7 +115,37 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   campo("Diferença", kg(r.diferenca), M + largura * 7, true);
   y += 34;
   g.fillStyle = linha; g.fillRect(M, y, W - M * 2, 2);
-  y += 20;
+  y += 16;
+
+  // Linha compacta com os dados da viagem que ficavam fora da ficha.
+  const chip = (rot: string, val: string, x: number, largura: number, yy: number) => {
+    g.fillStyle = cinza; g.font = "bold 9px Barlow, sans-serif";
+    const rotulo = `${rot}:`;
+    g.fillText(rotulo, x, yy);
+    const usado = g.measureText(rotulo).width + 3;
+    g.fillStyle = texto; g.font = "bold 11px Barlow, sans-serif";
+    let valor = String(val || "—");
+    while (g.measureText(valor).width > largura - usado && valor.length > 3) valor = valor.slice(0, -2);
+    g.fillText(valor, x + usado, yy);
+  };
+  const passo = (W - M * 2) / 8;
+  chip("PAL", String(v.paletes || 0), M, passo, y);
+  chip("PERFIL", v.perfil, M + passo, passo, y);
+  chip("NF AC.", v.nfAcompanhar || "", M + passo * 2, passo, y);
+  chip("CEL", simNao(!!v.celular), M + passo * 3, passo, y);
+  chip("CART", simNao(!!v.cartao), M + passo * 4, passo, y);
+  chip("RAST", simNao(!!v.rastreado), M + passo * 5, passo, y);
+  chip("V. LONGA", simNao(!!v.viagemLonga), M + passo * 6, passo, y);
+  chip("SITUAÇÃO", v.viagem ? "CONCLUÍDA" : "EM ABERTO", M + passo * 7, passo, y);
+
+  const linhaExtra = [
+    v.faturadaPor ? `FATURADA POR: ${v.faturadaPor}` : "",
+    resumoAbastecimento(v) ? `ABASTECIMENTO: ${resumoAbastecimento(v)}` : "",
+    v.obs ? `OBS: ${v.obs}` : "",
+  ].filter(Boolean).join("  |  ");
+  g.fillStyle = texto; g.font = "bold 11px Barlow, sans-serif";
+  g.fillText(linhaExtra.slice(0, 165), M, y + 17);
+  y += 34;
 
   g.fillStyle = texto; g.font = "bold 16px 'Barlow Condensed', sans-serif";
   g.fillText(`NOTAS FISCAIS (${v.nfs.length})`, M, y);
