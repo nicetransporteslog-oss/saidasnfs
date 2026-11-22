@@ -360,6 +360,24 @@ div.cartao-azul-corpo [role="combobox"] { background: oklch(0.13 0.01 250) !impo
 .tema-claro div.cartao-azul-corpo input,
 .tema-claro div.cartao-azul-corpo textarea,
 .tema-claro div.cartao-azul-corpo [role="combobox"] { background: var(--branco) !important; color: var(--texto) !important; border-color: var(--azul-escuro) !important; }
+
+/* Valores dentro do cabeçalho azul escuro: fundo branco com texto preto para ficarem visíveis. */
+.tema-claro div.cartao-azul-cabecalho [class*="bg-muted"] {
+  background: var(--branco) !important;
+  color: var(--texto) !important;
+  border-color: var(--branco) !important;
+}
+/* Ícone do cabeçalho: fundo branco com traço azul escuro. */
+.tema-claro div.cartao-azul-cabecalho [class*="bg-white/20"] {
+  background: var(--branco) !important;
+  color: var(--azul-escuro) !important;
+}
+/* Botões não selecionados do corpo: texto preto sobre fundo branco. */
+.tema-claro div.cartao-azul-corpo button.bg-card.text-white {
+  background: var(--branco) !important;
+  color: var(--texto) !important;
+  border-color: var(--azul-escuro) !important;
+}
 /* Faixa do caminhão no modo escuro: preto com halo azul e rosa neon */
 :root .banner-carga {
   background: radial-gradient(ellipse at 50% 45%, oklch(0.20 0.08 250) 0%, oklch(0.05 0.01 250) 72%) !important;
