@@ -18,7 +18,7 @@ export function FichaViagem({ v }: { v: Viagem }) {
   );
 
   return (
-    <div className="cartao-azul rounded-lg">
+    <div className="cartao-azul ficha-clara rounded-lg">
       <div className="cartao-azul-cabecalho">
         <div className="min-w-0">
           <p className="font-display text-sm font-black uppercase tracking-wide">Viagem {v.data.split("-").reverse().join("/")}</p>
@@ -55,6 +55,7 @@ export function FichaViagem({ v }: { v: Viagem }) {
               <th className="px-2 py-1.5">Local</th>
               <th className="px-2 py-1.5 text-right">Peso</th>
               <th className="px-2 py-1.5">Entrega</th>
+              <th className="px-2 py-1.5 text-center">OK</th>
             </tr>
           </thead>
           <tbody className="divide-y">
@@ -65,16 +66,26 @@ export function FichaViagem({ v }: { v: Viagem }) {
                 <td className="px-2 py-1.5">{n.faturadaPor || "—"}</td>
                 <td className="px-2 py-1.5"><span>{n.local || "—"}</span>{n.obs && <span className="mt-0.5 block text-[10px] italic text-muted-foreground" title={n.obs}>Obs.: {n.obs}</span>}</td>
                 <td className="px-2 py-1.5 text-right font-bold">{kg(Number(n.peso) || 0)}</td>
-                <td className="px-2 py-1.5 font-semibold">{numeroEntrega(n.tipo) !== "—" ? `Entrega ${numeroEntrega(n.tipo)}` : n.tipo || "—"}{n.parcial && <span className="ml-1 text-[9px] font-black uppercase">Parcial</span>}{n.concluida && <span className="ml-1 text-primary">✓</span>}</td>
+                <td className="px-2 py-1.5 font-semibold">{numeroEntrega(n.tipo) !== "—" ? `Entrega ${numeroEntrega(n.tipo)}` : n.tipo || "—"}{n.parcial && <span className="ml-1 text-[9px] font-black uppercase">Parcial</span>}{n.concluida && <span className="ml-1">✓</span>}</td>
+                <td className="px-2 py-1.5 text-center"><span className="inline-flex h-4 w-4 items-center justify-center rounded-sm border-2 border-current text-[10px] font-black leading-none">{n.conferida ? "✓" : ""}</span></td>
               </tr>
             ))}
-            {v.nfs.length === 0 && <tr><td colSpan={6} className="px-2 py-2 text-muted-foreground">Sem notas fiscais.</td></tr>}
+            {v.nfs.length === 0 && <tr><td colSpan={7} className="px-2 py-2 text-muted-foreground">Sem notas fiscais.</td></tr>}
           </tbody>
         </table>
       </div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 pt-2">
           <span className="text-xs font-black uppercase tracking-wide text-muted-foreground">Entregas · Qtde. nas notas</span>
           <span className="font-display text-base font-black text-primary">{entregas} · {qtdTotal}</span>
+        </div>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          {([["Motorista", v.motorista], ["Ajudante", v.ajudante]] as const).map(([rotulo, nome]) => (
+            <div key={rotulo}>
+              <div className="linha-assinatura border-b border-[#334155]" />
+              <p className="mt-1 text-[10px] font-bold uppercase">{rotulo}: {nome || "—"}</p>
+            </div>
+          ))}
         </div>
       </div>
     </div>
