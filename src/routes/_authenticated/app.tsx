@@ -39,7 +39,7 @@ const cfg = { peso: { label: "Peso NFs (kg)", color: "var(--chart-1)" } } satisf
 
 function PlacaVeiculo({ texto, compacta = false }: { texto: string; compacta?: boolean }) {
   return <span className={`inline-flex min-w-[112px] flex-col overflow-hidden rounded-md border-2 border-[#202020] bg-white align-middle text-center shadow-sm ${compacta ? "min-w-[96px]" : ""}`}>
-    <span className="flex h-4 items-center justify-between bg-[#0756a3] px-2 text-[8px] font-bold tracking-[0.18em] text-white"><span>BRASIL</span><span className="text-[7px] tracking-normal">🇧🇷</span></span>
+    <span className="flex h-4 items-center justify-between bg-primary px-2 text-[8px] font-bold tracking-[0.18em] text-primary-foreground"><span>BRASIL</span><span className="text-[7px] tracking-normal">🇧🇷</span></span>
     <span className={`px-2 font-mono font-black leading-tight tracking-[0.12em] text-[#111] ${compacta ? "text-sm" : "text-base"}`}>{texto}</span>
   </span>;
 }
@@ -244,7 +244,7 @@ function App() {
         <div className="hazard" />
       </header>
       <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); }} className="mx-auto max-w-6xl px-4 pt-4">
-        <TabsList className="fixed inset-x-0 bottom-0 z-20 grid h-16 w-full grid-cols-7 rounded-none border-t-2 bg-neutral-950 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:rounded-xl md:border-2 md:p-1.5 md:shadow-sm">
+        <TabsList className="fixed inset-x-0 bottom-0 z-20 grid h-16 w-full grid-cols-7 rounded-none border-t-2 bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:rounded-xl md:border-2 md:p-1.5 md:shadow-sm">
           <TabsTrigger value="dash" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-neutral-100 data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><LayoutDashboard className="h-4 w-4" />Painel</TabsTrigger>
           <TabsTrigger value="novo" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-neutral-100 data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Plus className="h-4 w-4" />Cadastro</TabsTrigger>
           <TabsTrigger value="busca" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-neutral-100 data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Search className="h-4 w-4" />Pesquisa</TabsTrigger>
