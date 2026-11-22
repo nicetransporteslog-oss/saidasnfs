@@ -546,6 +546,8 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
 }
 
 const nfVazia = (): NF => ({ id: crypto.randomUUID(), nf: "", qtde: 0, peso: 0, cliente: "", local: "", tipo: "ENTREGA 1", conferida: false, concluida: false, parcial: false, tipoDocumento: "NOTA", faturadaPor: "", obs: "" });
+/** Só descarta notas realmente vazias: qualquer dado preenchido deve ser salvo. */
+const notaVazia = (n: NF) => !n.nf.trim() && !n.qtde && !n.peso && !n.cliente?.trim() && !n.local?.trim() && !n.faturadaPor?.trim() && !n.obs?.trim() && !n.assinada && !n.conferida && !n.concluida && !n.parcial;
 
 function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista }: { onSave: (v: Viagem) => Promise<void>; listas: Listas; inicial: Viagem | null; onCancel: () => void; onAdicionarLista: (chave: keyof Listas, valor: string) => void }) {
   const hoje = new Date().toISOString().slice(0, 10);
@@ -593,7 +595,7 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista }: { onS
   const salvarForm = async () => {
     if (!f.data || !f.veiculo) { toast.error("Informe data e veículo"); return; }
     setSalvando(true);
-    try { await onSave({ ...f, id: inicial?.id ?? crypto.randomUUID(), nfs: f.nfs.filter((n) => n.nf || n.peso) }); }
+    try { await onSave({ ...f, id: inicial?.id ?? crypto.randomUUID(), nfs: f.nfs.filter((n) => !notaVazia(n)) }); }
     catch { /* Preserve form so the user can retry. */ }
     finally { setSalvando(false); }
   };
