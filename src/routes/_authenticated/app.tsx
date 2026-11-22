@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel } from "@/lib/viagens-db";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
-import { Pencil, Save, X, Share2, LogOut, UserCog, Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Scale, Weight, Printer, Download, Sun, Moon, CalendarDays, ListChecks } from "lucide-react";
+import { Pencil, Save, X, Share2, LogOut, UserCog, Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Scale, Weight, Printer, Download, Sun, Moon, ListChecks } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { ListaSuspensa, LocalPicker, Upload } from "@/components/campos";
 import { Ajudante, Motorista, PlacaVeiculo } from "@/components/Identificacao";
-import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferenca, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, pesoPorMes, abastecimentoAcumulado, pesoProdutoMesVeiculo, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, ID_PROGRAMACAO, TIPOS_VIAGEM_PROGRAMACAO, SITUACOES_NOTA, situacoesNota, aplicarSituacoesNota, type Listas, type Viagem, type NF, type ProgramacaoLinha } from "@/lib/viagens";
+import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferenca, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, pesoPorMes, abastecimentoAcumulado, pesoProdutoMesVeiculo, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, situacoesNota, aplicarSituacoesNota, type Listas, type Viagem, type NF } from "@/lib/viagens";
 
 export const Route = createFileRoute("/_authenticated/app")({
   head: () => ({
@@ -199,18 +199,11 @@ function App() {
     localStorage.setItem("nc-tema", modoClaro ? "claro" : "escuro");
   }, [modoClaro]);
   const mudarListas = (l0: Listas) => { const l = comPadroes(l0); setListas(l); gravarListas(l).catch(erro); };
-  /** As viagens reais alimentam o Painel e os Registros; a programação fica isolada. */
+  /** Ignores registros antigos da aba de programação, que foi removida. */
   const viagens = useMemo(() => vs.filter((v) => !v.ehProgramacao), [vs]);
-  const salvarProgramacao = async (linhas: ProgramacaoLinha[]) => {
-    const atual = vs.find((v) => v.id === ID_PROGRAMACAO);
-    const registro: Viagem = {
-      ...(atual ?? {}), id: ID_PROGRAMACAO, ehProgramacao: true, programacao: linhas,
-      data: linhas[0]?.data ?? atual?.data ?? new Date().toISOString().slice(0, 10),
-      produto: "", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0,
-      celular: false, cartao: false, rastreado: false, nfs: [],
-    };
-    try { await gravarViagem(registro); setVs((p) => atualizarViagens(p, registro)); toast.success("Programação salva com sucesso"); }
-    catch (e) { erro(e); }
+  const adicionarSituacao = (s: string) => {
+    if (listas.situacao.some((x) => x.toLocaleUpperCase("pt-BR") === s.toLocaleUpperCase("pt-BR"))) return;
+    mudarListas({ ...listas, situacao: ordenarAlfabetico([...listas.situacao, s]) });
   };
   const alterarSituacao = async (v: Viagem, n: NF, sit: string[]) => {
     const nova: Viagem = { ...v, nfs: v.nfs.map((x) => (x.id === n.id ? aplicarSituacoesNota(x, sit) : x)) };
@@ -241,17 +234,15 @@ function App() {
         <div className="hazard" />
       </header>
       <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); }} className="mx-auto max-w-6xl px-4 pt-4">
-        <TabsList className="fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-3 rounded-none border-t-2 border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:grid-cols-6 md:rounded-xl md:border-2 md:p-1.5 md:shadow-sm">
+        <TabsList className="fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-3 rounded-none border-t-2 border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:grid-cols-5 md:rounded-xl md:border-2 md:p-1.5 md:shadow-sm">
           <TabsTrigger value="dash" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><LayoutDashboard className="h-4 w-4" />Painel</TabsTrigger>
-          <TabsTrigger value="prog" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><CalendarDays className="h-4 w-4" />Programação</TabsTrigger>
           <TabsTrigger value="notas" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ListChecks className="h-4 w-4" />Notas</TabsTrigger>
           <TabsTrigger value="novo" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Plus className="h-4 w-4" />Cadastro</TabsTrigger>
           <TabsTrigger value="lista" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ClipboardList className="h-4 w-4" />Registros</TabsTrigger>
           <TabsTrigger value="listas" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Users className="h-4 w-4" />Listas</TabsTrigger>
         </TabsList>
         <TabsContent value="dash"><Dashboard vs={viagens} /></TabsContent>
-        <TabsContent value="prog"><Programacao vs={vs} listas={listas} onSave={salvarProgramacao} /></TabsContent>
-        <TabsContent value="notas"><Notas vs={viagens} onAlterarSituacao={alterarSituacao} /></TabsContent>
+        <TabsContent value="notas"><Notas vs={viagens} listas={listas} onAlterarSituacao={alterarSituacao} onAdicionarSituacao={adicionarSituacao} /></TabsContent>
         <TabsContent value="novo"><Cadastro key={editando?.id ?? "nova"} listas={listas} inicial={editando} onCancel={() => { setEditando(null); setTab("lista"); }}
           onAdicionarLista={(chave, valor) => {
             if (listas[chave].some((x) => x.toLocaleUpperCase("pt-BR") === valor.toLocaleUpperCase("pt-BR"))) return;
@@ -779,107 +770,12 @@ function Lista({ vs, onEdit, onDel }: { vs: Viagem[]; onEdit: (v: Viagem) => voi
   );
 }
 
-const linhaProgramacaoVazia = (): ProgramacaoLinha => ({
-  id: crypto.randomUUID(), data: new Date().toISOString().slice(0, 10),
-  veiculo: "", motorista: "", ajudante: "", entrega: "", peso: 0, tipoLocal: "", viagem: "DIRETA",
-});
-
-/** Programação de entregas no modelo da imagem: data, motorista, ajudante, placa, entrega, peso e tipo. */
-function Programacao({ vs, listas, onSave }: { vs: Viagem[]; listas: Listas; onSave: (linhas: ProgramacaoLinha[]) => Promise<void> }) {
-  const salvas = vs.find((v) => v.id === ID_PROGRAMACAO)?.programacao ?? [];
-  const [linhas, setLinhas] = useState<ProgramacaoLinha[]>(salvas.length ? salvas : [linhaProgramacaoVazia()]);
-  const [nota, setNota] = useState("");
-  const [veic, setVeic] = useState("");
-  const [salvando, setSalvando] = useState(false);
-  const setLinha = (i: number, k: keyof ProgramacaoLinha, v: string | number) => setLinhas((p) => p.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
-  const sugestoesNotas = ordenarAlfabetico([...new Set(vs.flatMap((v) => v.nfs.map((n) => n.nf)).filter(Boolean))]);
-  const sugestoesVeiculos = ordenarAlfabetico([...new Set(vs.map((v) => v.veiculo).filter(Boolean))]);
-  const tiposLocal = ordenarAlfabetico([...new Set([...listas.local, ...TIPOS])]);
-  const filtradas = linhas.filter((l) =>
-    (!nota.trim() || l.entrega.toUpperCase().includes(nota.trim().toUpperCase())) &&
-    (!veic.trim() || l.veiculo.toUpperCase().includes(veic.trim().toUpperCase())));
-  const pesoTotal = linhas.reduce((s, l) => s + (Number(l.peso) || 0), 0);
-  const salvar = async () => {
-    setSalvando(true);
-    try { await onSave(linhas.filter((l) => l.entrega.trim() || l.veiculo.trim() || l.data)); }
-    finally { setSalvando(false); }
-  };
-  return (
-    <div className="space-y-3">
-      <Card className="cartao-azul">
-        <div className="cartao-azul-cabecalho"><p className="font-display text-sm font-black uppercase tracking-wide">Pesquisa da programação</p><span className="text-xs opacity-80">Número da nota · Veículo</span></div>
-        <CardContent className="cartao-azul-corpo grid grid-cols-1 gap-3 md:grid-cols-3">
-          <div className="space-y-1"><Label>Número da nota / entrega</Label>
-            <ListaSuspensa ariaLabel="Número da nota da programação" valor={nota} opcoes={sugestoesNotas} aoMudar={setNota}
-              placeholder="Pesquisar número..." rotuloBusca="Pesquisar número..." permitirNovo rotuloNovo="Número" mensagemSucesso="Pesquisa aplicada" />
-          </div>
-          <div className="space-y-1"><Label>Veículo (placa)</Label>
-            <ListaSuspensa ariaLabel="Veículo da programação" valor={veic} opcoes={sugestoesVeiculos} aoMudar={setVeic}
-              placeholder="Pesquisar placa..." rotuloBusca="Pesquisar placa..." permitirNovo rotuloNovo="Nova placa" mensagemSucesso="Pesquisa aplicada"
-              renderizar={(o) => <PlacaVeiculo texto={o} compacta />} formatarNovo={formatarPlaca} />
-          </div>
-          <Button variant="outline" className="h-10 self-end" onClick={() => { setNota(""); setVeic(""); }}>Limpar pesquisa</Button>
-        </CardContent>
-      </Card>
-      <Card className="cartao-azul">
-        <CardHeader className="cartao-azul-cabecalho">
-          <CardTitle className="font-display uppercase">Programação de entregas <span className="ml-1 text-sm">({linhas.length})</span></CardTitle>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button className="h-9" variant="outline" onClick={() => setLinhas((p) => [...p, linhaProgramacaoVazia()])}><Plus className="h-4 w-4" />Adicionar linha</Button>
-            <Button className="h-9" variant="ghost" onClick={() => setLinhas((p) => (p.length > 1 ? p.slice(0, -1) : [linhaProgramacaoVazia()]))} title="Limpar última linha"><X className="h-4 w-4" />Limpar linha</Button>
-            <Button className="h-9" disabled={salvando} onClick={salvar}><Save className="h-4 w-4" />{salvando ? "Salvando..." : "Salvar programação"}</Button>
-          </div>
-        </CardHeader>
-        <CardContent className="cartao-azul-corpo space-y-3">
-          {filtradas.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">Nenhuma linha encontrada para a pesquisa.</p>}
-          {filtradas.map((l) => {
-            const i = linhas.indexOf(l);
-            return (
-              <div key={l.id} className="grid grid-cols-2 items-end gap-3 rounded-lg border-2 bg-card p-3 shadow-sm sm:grid-cols-3 lg:grid-cols-6">
-                <div className="space-y-1"><Label>Data</Label><Input type="date" value={l.data} onChange={(e) => setLinha(i, "data", e.target.value)} /></div>
-                <div className="space-y-1"><Label>Motorista</Label>
-                  <ListaSuspensa ariaLabel={`Motorista da linha ${i + 1}`} valor={l.motorista} opcoes={listas.motorista} aoMudar={(v) => setLinha(i, "motorista", v)}
-                    placeholder="Selecione o motorista" rotuloBusca="Pesquisar motorista..." permitirNovo rotuloNovo="Novo motorista" mensagemSucesso="Adicionado com sucesso"
-                    renderizar={(o) => <Motorista nome={o} />} />
-                </div>
-                <div className="space-y-1"><Label>Ajudante</Label>
-                  <ListaSuspensa ariaLabel={`Ajudante da linha ${i + 1}`} valor={l.ajudante} opcoes={listas.ajudante} aoMudar={(v) => setLinha(i, "ajudante", v)}
-                    placeholder="Selecione o ajudante" rotuloBusca="Pesquisar ajudante..." permitirNovo rotuloNovo="Novo ajudante" mensagemSucesso="Adicionado com sucesso"
-                    renderizar={(o) => <Ajudante nome={o} />} />
-                </div>
-                <div className="space-y-1"><Label>Veículo (placa)</Label>
-                  <ListaSuspensa ariaLabel={`Placa da linha ${i + 1}`} valor={l.veiculo} opcoes={listas.veiculo.map(formatarPlaca)} aoMudar={(v) => setLinha(i, "veiculo", formatarPlaca(v))}
-                    placeholder="ABC-1D23" rotuloBusca="Pesquisar placa..." permitirNovo rotuloNovo="Nova placa" mensagemSucesso="Placa adicionada com sucesso"
-                    renderizar={(o) => <PlacaVeiculo texto={o} compacta />} formatarNovo={formatarPlaca} />
-                </div>
-                <div className="col-span-2 space-y-1 sm:col-span-3 lg:col-span-2"><Label>Programação de entregas</Label>
-                  <Input className="uppercase" placeholder="Cliente / NF" value={l.entrega} onChange={(e) => setLinha(i, "entrega", e.target.value.toUpperCase())} />
-                </div>
-                <div className="space-y-1"><Label>Peso (kg)</Label><Input type="number" inputMode="decimal" value={l.peso || ""} onChange={(e) => setLinha(i, "peso", Number(e.target.value))} /></div>
-                <div className="space-y-1"><Label>Tipo / Local</Label>
-                  <ListaSuspensa ariaLabel={`Tipo ou local da linha ${i + 1}`} valor={l.tipoLocal} opcoes={tiposLocal} aoMudar={(v) => setLinha(i, "tipoLocal", v)}
-                    placeholder="Selecione" rotuloBusca="Pesquisar tipo ou local..." permitirNovo rotuloNovo="Novo tipo/local" mensagemSucesso="Adicionado com sucesso" />
-                </div>
-                <div className="space-y-1"><Label>Viagem</Label>
-                  <ListaSuspensa ariaLabel={`Viagem da linha ${i + 1}`} valor={l.viagem} opcoes={TIPOS_VIAGEM_PROGRAMACAO} aoMudar={(v) => setLinha(i, "viagem", v)}
-                    placeholder="Selecione" rotuloBusca="Pesquisar viagem..." />
-                </div>
-                <Button size="icon" variant="outline" className="h-10 w-10" onClick={() => setLinhas((p) => p.filter((_, j) => j !== i))} aria-label={`Remover linha ${i + 1}`}><Trash2 className="h-4 w-4" /></Button>
-              </div>
-            );
-          })}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-secondary p-4 text-secondary-foreground">
-            <span className="flex items-center gap-2"><Scale className="h-5 w-5" />Peso total da programação</span>
-            <span className="font-display text-2xl font-bold">{kg(pesoTotal)}</span>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
 /** Todas as notas inseridas, com pesquisa no topo e situação editável na última coluna. */
-function Notas({ vs, onAlterarSituacao }: { vs: Viagem[]; onAlterarSituacao: (v: Viagem, n: NF, sit: string[]) => void }) {
+function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao }: {
+  vs: Viagem[]; listas: Listas;
+  onAlterarSituacao: (v: Viagem, n: NF, sit: string[]) => void;
+  onAdicionarSituacao: (s: string) => void;
+}) {
   const [nota, setNota] = useState("");
   const [veic, setVeic] = useState("");
   const [data, setData] = useState("");
@@ -891,6 +787,8 @@ function Notas({ vs, onAlterarSituacao }: { vs: Viagem[]; onAlterarSituacao: (v:
       && (!data || v.data === data))
     .sort((a, b) => b.v.data.localeCompare(a.v.data)), [vs, nota, veic, data]);
   const pesoTotal = linhas.filter(({ n }) => contaNf(n)).reduce((s, { n }) => s + (Number(n.peso) || 0), 0);
+  const cab = "px-1.5 py-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground";
+  const cel = "px-1.5 py-1 align-middle";
   return (
     <div className="space-y-3">
       <Card className="cartao-azul">
@@ -915,25 +813,52 @@ function Notas({ vs, onAlterarSituacao }: { vs: Viagem[]; onAlterarSituacao: (v:
           <span className="text-sm font-black">{kg(pesoTotal)}</span>
         </CardHeader>
         <CardContent className="cartao-azul-corpo overflow-x-auto">
-          <table className="w-full min-w-[900px] text-sm">
-            <thead className="text-left text-muted-foreground">
-              <tr><th className="py-2">Data</th><th>Veículo</th><th>Motorista</th><th>Nota</th><th>Cliente / Local</th><th className="text-right">Qtde</th><th className="text-right">Peso</th><th>Tipo</th><th>Situação</th></tr>
+          <table className="w-full min-w-[700px] table-fixed text-[11px] leading-tight">
+            <colgroup>
+              <col style={{ width: 78 }} />
+              <col style={{ width: 104 }} />
+              <col style={{ width: 92 }} />
+              <col style={{ width: 52 }} />
+              <col />
+              <col style={{ width: 42 }} />
+              <col style={{ width: 72 }} />
+              <col style={{ width: 46 }} />
+              <col style={{ width: 140 }} />
+            </colgroup>
+            <thead className="text-left">
+              <tr>
+                <th className={cab}>Data</th>
+                <th className={cab}>Veículo</th>
+                <th className={cab}>Motorista</th>
+                <th className={cab}>Nota</th>
+                <th className={cab}>Cliente / Local</th>
+                <th className={`${cab} text-right`}>Qtde</th>
+                <th className={`${cab} text-right`}>Peso</th>
+                <th className={cab}>Tipo</th>
+                <th className={cab}>Situação</th>
+              </tr>
             </thead>
             <tbody>
               {linhas.map(({ v, n }) => (
                 <tr key={`${v.id}-${n.id}`} className="border-t">
-                  <td className="py-2 font-semibold">{fmtDataCheio(v.data)}</td>
-                  <td><PlacaVeiculo texto={v.veiculo} compacta /></td>
-                  <td><Motorista nome={v.motorista || "—"} /></td>
-                  <td className="font-bold">{n.nf || "—"}</td>
-                  <td>{n.cliente || "—"}<span className="block text-xs text-muted-foreground">{n.local || n.tipo}</span></td>
-                  <td className="text-right">{n.qtde || 0}</td>
-                  <td className="text-right font-semibold">{kg(Number(n.peso) || 0)}</td>
-                  <td>{n.tipoDocumento === "ORÇAMENTO" ? "ORÇ." : "NF"}</td>
-                  <td className="min-w-44">
-                    <ListaSuspensa ariaLabel={`Situação da nota ${n.nf}`} valor={situacoesNota(n).join(" / ")} opcoes={[...SITUACOES_NOTA]}
+                  <td className={cel}>{fmtDataCheio(v.data)}</td>
+                  <td className={cel}><PlacaVeiculo texto={v.veiculo} mini /></td>
+                  <td className={cel}><span className="block truncate" title={v.motorista}>{v.motorista || "—"}</span></td>
+                  <td className={`${cel} font-bold`}>{n.nf || "—"}</td>
+                  <td className={cel}>
+                    <span className="line-clamp-2 break-words font-semibold" title={n.cliente}>{n.cliente || "—"}</span>
+                    <span className="block truncate text-[10px] text-muted-foreground" title={n.local || n.tipo}>{n.local || n.tipo}</span>
+                  </td>
+                  <td className={`${cel} text-right`}>{n.qtde || 0}</td>
+                  <td className={`${cel} text-right font-bold`}>{kg(Number(n.peso) || 0)}</td>
+                  <td className={cel}>{n.tipoDocumento === "ORÇAMENTO" ? "ORÇ." : "NF"}</td>
+                  <td className={cel}>
+                    <ListaSuspensa compacto ariaLabel={`Situação da nota ${n.nf}`}
+                      valor={situacoesNota(n).join(" / ")} opcoes={listas.situacao}
                       aoMudar={(sel) => onAlterarSituacao(v, n, sel.split(" / ").filter(Boolean))}
-                      placeholder="Pendente" rotuloBusca="Pesquisar situação..." multiplo className="min-w-40" />
+                      aoAdicionar={onAdicionarSituacao}
+                      placeholder="Pendente" rotuloBusca="Pesquisar situação..." rotuloNovo="Nova situação"
+                      permitirNovo multiplo mensagemSucesso="Adicionado com sucesso" />
                   </td>
                 </tr>
               ))}
@@ -948,7 +873,7 @@ function Notas({ vs, onAlterarSituacao }: { vs: Viagem[]; onAlterarSituacao: (v:
 
 function GerenciarListas({ listas, onChange }: { listas: Listas; onChange: (l: Listas) => void }) {
   const [txt, setTxt] = useState<Record<string, string>>({});
-  const grupos: [keyof Listas, string][] = [["veiculo", "Veículos (placa)"], ["motorista", "Motoristas"], ["ajudante", "Ajudantes"], ["faturadaPor", "Faturada por"], ["produto", "Produtos"], ["local", "Locais de entrega"], ["abastecimento", "Locais de abastecimento"], ["formaPagamento", "Formas de pagamento"]];
+  const grupos: [keyof Listas, string][] = [["veiculo", "Veículos (placa)"], ["motorista", "Motoristas"], ["ajudante", "Ajudantes"], ["faturadaPor", "Faturada por"], ["produto", "Produtos"], ["local", "Locais de entrega"], ["abastecimento", "Locais de abastecimento"], ["formaPagamento", "Formas de pagamento"], ["situacao", "Situações de conferência"]];
   const add = (k: keyof Listas) => {
     const v = (txt[k] || "").trim().replace(/\s+/g, " ").toUpperCase();
     if (!v) return; if (listas[k].includes(v)) { toast.error("Já existe na lista"); return; }

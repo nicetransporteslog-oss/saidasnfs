@@ -2,13 +2,13 @@ import { CarFront, HardHat, UserRound } from "lucide-react";
 import { formatarPlaca } from "@/lib/viagens";
 
 /** Placa do veículo com ícone, usada em todas as abas. */
-export function PlacaVeiculo({ texto, compacta = false }: { texto: string; compacta?: boolean }) {
+export function PlacaVeiculo({ texto, compacta = false, mini = false }: { texto: string; compacta?: boolean; mini?: boolean }) {
   return (
     <span className="inline-flex items-center gap-1 align-middle">
-      <CarFront className="h-4 w-4 shrink-0 opacity-80" aria-label="Placa do veículo" />
-      <span className={`inline-flex min-w-[112px] flex-col overflow-hidden rounded-md border-2 border-[#202020] bg-white text-center shadow-sm ${compacta ? "min-w-[96px]" : ""}`}>
-        <span className="flex h-4 items-center justify-between bg-primary px-2 text-[8px] font-bold tracking-[0.18em] text-primary-foreground"><span>FROTA</span><span className="text-[7px] tracking-normal">🇧🇷</span></span>
-        <span className={`px-2 font-mono font-black leading-tight tracking-[0.12em] text-[#111] ${compacta ? "text-sm" : "text-base"}`}>{formatarPlaca(texto)}</span>
+      <CarFront className={`shrink-0 opacity-80 ${mini ? "h-3 w-3" : "h-4 w-4"}`} aria-label="Placa do veículo" />
+      <span className={`inline-flex flex-col overflow-hidden rounded-md border-2 border-[#202020] bg-white text-center shadow-sm ${mini ? "min-w-[78px]" : compacta ? "min-w-[96px]" : "min-w-[112px]"}`}>
+        <span className={`flex items-center justify-between bg-primary text-primary-foreground ${mini ? "h-3 px-1 text-[7px] tracking-[0.1em]" : "h-4 px-2 text-[8px] tracking-[0.18em]"}`}><span>FROTA</span><span className={mini ? "text-[6px]" : "text-[7px] tracking-normal"}>🇧🇷</span></span>
+        <span className={`px-1 font-mono font-black leading-tight text-[#111] ${mini ? "text-[11px] tracking-[0.06em]" : compacta ? "px-2 text-sm tracking-[0.12em]" : "px-2 text-base tracking-[0.12em]"}`}>{formatarPlaca(texto)}</span>
       </span>
     </span>
   );
