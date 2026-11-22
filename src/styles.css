@@ -175,59 +175,61 @@
   --stripe: linear-gradient(90deg, var(--neon-blue) 0 50%, var(--neon-pink) 50% 100%);
 }
 
-/* Tema claro com a paleta da imagem: cinza oliva, azul marinho e roso/vinho. */
+/* Tema claro: fundo oliva, fontes pretas e selecionados em azul claro. */
 .tema-claro {
-  /* Cores extraídas da referência */
   --neon-blue: #243048;
   --neon-pink: #782430;
-  --marinho: #243048;
+  /* Texto preto em todo o tema claro */
+  --marinho: #000000;
   --pedra: #d8d8cc;
   --creme: #f0f0e4;
   --vinho: #782430;
-  --pessego: #f0c4b4;
+  --azul-claro: #dbeafe;
+  --azul-borda: #3b82f6;
 
   --background: var(--pedra);
-  --foreground: var(--marinho);
+  --foreground: #000000;
   --card: var(--creme);
-  --card-foreground: var(--marinho);
+  --card-foreground: #000000;
   --popover: var(--creme);
-  --popover-foreground: var(--marinho);
+  --popover-foreground: #000000;
 
-  --primary: var(--marinho);
-  --primary-foreground: var(--creme);
+  /* Primário azul claro com fonte preta: abas, checkboxes, chips e botões */
+  --primary: var(--azul-claro);
+  --primary-foreground: #000000;
 
   --secondary: #c0c0b4;
-  --secondary-foreground: var(--marinho);
+  --secondary-foreground: #000000;
 
   --muted: #ccccc0;
-  --muted-foreground: #48483c;
+  --muted-foreground: #000000;
 
-  --accent: #d89c90;
-  --accent-foreground: var(--marinho);
+  --accent: var(--azul-claro);
+  --accent-foreground: #000000;
 
   --destructive: var(--vinho);
-  --destructive-foreground: var(--creme);
+  --destructive-foreground: #ffffff;
 
   --border: #909084;
   --input: #c0c0b4;
-  --ring: var(--vinho);
+  --ring: var(--azul-borda);
 
-  --chart-1: var(--marinho);
+  --chart-1: #000000;
   --chart-2: var(--vinho);
   --chart-3: #6c6c60;
   --chart-4: #d89c90;
   --chart-5: #909084;
 
   --sidebar: #c0c0b4;
-  --sidebar-foreground: var(--marinho);
-  --sidebar-primary: var(--marinho);
-  --sidebar-primary-foreground: var(--creme);
-  --sidebar-accent: #d89c90;
-  --sidebar-accent-foreground: var(--marinho);
+  --sidebar-foreground: #000000;
+  --sidebar-primary: var(--azul-claro);
+  --sidebar-primary-foreground: #000000;
+  --sidebar-accent: var(--azul-claro);
+  --sidebar-accent-foreground: #000000;
   --sidebar-border: #909084;
-  --sidebar-ring: var(--vinho);
+  --sidebar-ring: var(--azul-borda);
 
-  --stripe: linear-gradient(90deg, var(--marinho) 0 33%, var(--vinho) 33% 100%);
+  --stripe: linear-gradient(90deg, #243048 0 33%, var(--vinho) 33% 100%);
 }
 
 @layer base {
@@ -373,35 +375,35 @@ div.cartao-azul-corpo [role="combobox"] { background: oklch(0.13 0.01 250) !impo
   box-shadow: none;
 }
 
-.tema-claro header h1 { color: var(--marinho) !important; }
+.tema-claro header h1 { color: #000000 !important; }
 .tema-claro [role="tablist"] { background: #c0c0b4 !important; border-color: var(--vinho) !important; }
-.tema-claro [role="tablist"] [role="tab"] { color: var(--marinho) !important; }
+.tema-claro [role="tablist"] [role="tab"] { color: #000000 !important; }
 .tema-claro [role="tablist"] [role="tab"][data-state="active"] {
-  background: var(--pessego) !important;
-  color: var(--marinho) !important;
-  border-color: var(--vinho) !important;
+  background: var(--azul-claro) !important;
+  color: #000000 !important;
+  border-color: var(--azul-borda) !important;
   border-width: 2px !important;
   box-shadow: none;
 }
 .tema-claro div.cartao-azul-corpo button.cartao-selecionado {
-  background: var(--pessego) !important;
-  border-color: var(--vinho) !important;
+  background: var(--azul-claro) !important;
+  border-color: var(--azul-borda) !important;
   border-width: 2px !important;
-  color: var(--marinho) !important;
+  color: #000000 !important;
 }
 
-/* Ficha compartilhada nos Registros: mesma paleta clara da imagem para leitura/impressão. */
-div.cartao-azul.ficha-clara { background: #f0f0e4 !important; color: #243048 !important; border-color: #782430 !important; }
-div.cartao-azul.ficha-clara .cartao-azul-cabecalho { background: #e4e4d8 !important; color: #243048 !important; border-bottom-color: #782430 !important; }
+/* Ficha compartilhada nos Registros: fundo claro e fontes pretas para leitura/impressão. */
+div.cartao-azul.ficha-clara { background: #f0f0e4 !important; color: #000000 !important; border-color: #782430 !important; }
+div.cartao-azul.ficha-clara .cartao-azul-cabecalho { background: #e4e4d8 !important; color: #000000 !important; border-bottom-color: #782430 !important; }
 div.cartao-azul.ficha-clara .cartao-azul-cabecalho .text-primary,
-div.cartao-azul.ficha-clara .cartao-azul-cabecalho .text-muted-foreground { color: #243048 !important; opacity: 1 !important; }
-div.cartao-azul.ficha-clara .cartao-azul-corpo { background: #f0f0e4 !important; color: #243048 !important; }
+div.cartao-azul.ficha-clara .cartao-azul-cabecalho .text-muted-foreground { color: #000000 !important; opacity: 1 !important; }
+div.cartao-azul.ficha-clara .cartao-azul-corpo { background: #f0f0e4 !important; color: #000000 !important; }
 div.cartao-azul.ficha-clara .cartao-azul-corpo .text-foreground,
 div.cartao-azul.ficha-clara .cartao-azul-corpo .text-muted-foreground,
-div.cartao-azul.ficha-clara .cartao-azul-corpo .text-primary { color: #243048 !important; }
+div.cartao-azul.ficha-clara .cartao-azul-corpo .text-primary { color: #000000 !important; }
 div.cartao-azul.ficha-clara .cartao-azul-corpo [class*="border-"] { border-color: #909084 !important; }
-div.cartao-azul.ficha-clara .cartao-azul-corpo [class*="bg-muted"] { background: #c0c0b4 !important; color: #243048 !important; }
-div.cartao-azul.ficha-clara .linha-assinatura { border-color: #243048 !important; }
+div.cartao-azul.ficha-clara .cartao-azul-corpo [class*="bg-muted"] { background: #c0c0b4 !important; color: #000000 !important; }
+div.cartao-azul.ficha-clara .linha-assinatura { border-color: #000000 !important; }
 
 /* Estado de escolha: azul neon com contorno rosa neon e fonte escura. */
 div.cartao-azul-corpo button.cartao-selecionado {
