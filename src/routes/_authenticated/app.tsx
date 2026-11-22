@@ -69,7 +69,6 @@ function CaminhaoAtego2425({
       {/* Indicadores do Caminhão */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
         <div className="flex items-center gap-2">
-          <PlacaVeiculo texto={veiculo} compacta />
           <div>
             <p className="text-xs font-black uppercase text-foreground">Mercedes-Benz Atego 2425 (6x2)</p>
             <p className="text-[11px] font-bold text-muted-foreground">
