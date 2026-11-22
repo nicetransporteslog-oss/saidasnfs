@@ -257,7 +257,6 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
   const dias = [...new Set(base.map((v) => v.data))].sort().reverse();
   const filtrado = dia ? base.filter((v) => v.data === dia) : base;
   const porCam = pesoPorCaminhao(filtrado);
-  const porProduto = pesoPorProduto(filtrado);
   const todosCam = pesoPorCaminhao(conc).map((c) => c.veiculo);
   const total = filtrado.reduce((s, v) => s + pesoViagem(v), 0);
   const nfs = filtrado.reduce((s, v) => s + nfsValidas(v).length, 0);
@@ -425,51 +424,6 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
         </CardContent>
       </Card>
 
-      {/* Seção: Viagens e totais por produto — ao final da página */}
-      <section className="space-y-3 border-t py-4">
-        <h2 className="font-display text-xl font-semibold uppercase">Viagens e totais por produto</h2>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[520px] text-sm">
-            <thead className="text-left text-muted-foreground">
-              <tr>
-                <th className="py-2">Produto</th>
-                <th>Viagens</th>
-                <th>Notas fiscais</th>
-                <th className="text-right">Peso NFs</th>
-              </tr>
-            </thead>
-            <tbody>
-              {porProduto.map((p) => (
-                <tr key={p.produto} className="border-t">
-                  <td className="py-2"><Button variant="link" className="h-10 px-0" onClick={() => { setProduto(p.produto); setDia(null); }}>{p.produto}</Button></td>
-                  <td>{p.viagens}</td>
-                  <td>{p.nfs}</td>
-                  <td className="text-right font-semibold">{kg(p.peso)}</td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr className="border-t-2 font-bold">
-                <td className="py-3">Total</td>
-                <td>{filtrado.length}</td>
-                <td>{nfs}</td>
-                <td className="text-right">{kg(total)}</td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-        {porProduto.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma viagem neste período.</p>}
-        {produto !== "todos" && (
-          <div className="divide-y">
-            {filtrado.map((v) => (
-              <div key={v.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
-                <span className="font-semibold">{fmtDataCheio(v.data)} · {v.veiculo} · {v.motorista}</span>
-                <span>{v.nfs.length} nota(s) · {kg(pesoViagem(v))}</span>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
     </div>
   );
 }
