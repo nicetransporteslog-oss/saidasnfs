@@ -285,6 +285,15 @@ div.cartao-azul.ficha-clara .cartao-azul-corpo [class*="border-"] { border-color
 div.cartao-azul.ficha-clara .cartao-azul-corpo [class*="bg-muted"] { background: #e2e8f0 !important; color: #111827 !important; }
 div.cartao-azul.ficha-clara .linha-assinatura { border-color: #334155 !important; }
 
+/* Estado de escolha: só o card selecionado fica azul claro com fonte preta. */
+div.cartao-azul-corpo button.cartao-selecionado {
+  background: #4ba3f7 !important;
+  border-color: #2d6fb8 !important;
+  color: #111 !important;
+}
+div.cartao-azul-corpo button.cartao-selecionado:hover { background: #4ba3f7 !important; }
+div.cartao-azul-corpo button.cartao-selecionado > span:last-child { color: #111 !important; }
+
 @media print {
   header,
   [role="tablist"],

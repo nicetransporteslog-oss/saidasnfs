@@ -332,13 +332,13 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
                     type="button"
                     onClick={() => setCam(c.veiculo === cam ? "todos" : c.veiculo)}
                     className={`flex items-center gap-2 rounded-xl border-2 px-3 py-1.5 transition ${
-                      veiculoFoco?.veiculo === c.veiculo
-                        ? "border-primary bg-transparent"
+                      cam === c.veiculo
+                        ? "cartao-selecionado"
                         : "border-border bg-card hover:bg-muted"
                     }`}
                   >
                     <PlacaVeiculo texto={c.veiculo} compacta />
-                    <span className="text-xs font-bold text-foreground">{kg(c.peso)}</span>
+                    <span className={`text-xs font-bold ${cam === c.veiculo ? "text-[#111]" : "text-foreground"}`}>{kg(c.peso)}</span>
                   </button>
                 ))}
                 {cam !== "todos" && (
@@ -492,7 +492,7 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
                 <div className="inline-flex overflow-hidden rounded-md border-2">
                   {(["NOTA", "ORÇAMENTO"] as const).map((d) => (
                     <button key={d} type="button" aria-label={`Documento ${d === "NOTA" ? "nota" : "orçamento"} ${i + 1}`} onClick={() => setNf(i, "tipoDocumento", d)}
-                      className={`px-3 py-1 text-xs font-black uppercase transition ${(n.tipoDocumento ?? "NOTA") === d ? "bg-primary text-primary-foreground" : "bg-card text-white hover:bg-muted"}`}>
+                      className={`px-3 py-1 text-xs font-black uppercase transition ${(n.tipoDocumento ?? "NOTA") === d ? "cartao-selecionado" : "bg-card text-white hover:bg-muted"}`}>
                       {d === "NOTA" ? "Nota" : "Orçamento"}
                     </button>
                   ))}
