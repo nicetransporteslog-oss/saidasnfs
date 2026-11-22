@@ -128,6 +128,77 @@ function CaminhaoAtego2425({
   );
 }
 
+function TabelaAcumulado({ titulo, linhas }: { titulo: string; linhas: [string, string, string][] }) {
+  return (
+    <div className="overflow-hidden rounded-lg border">
+      <p className="bg-muted/60 px-3 py-1.5 text-[11px] font-black uppercase tracking-wide text-muted-foreground">{titulo}</p>
+      <div className="max-h-64 divide-y overflow-y-auto">
+        {linhas.length === 0 ? (
+          <p className="p-3 text-xs text-muted-foreground">Sem dados no mês.</p>
+        ) : linhas.map(([nome, detalhe, peso]) => (
+          <div key={nome} className="flex items-center justify-between gap-2 px-3 py-1.5 text-xs">
+            <div className="min-w-0">
+              <p className="truncate font-bold">{nome}</p>
+              <p className="text-[10px] text-muted-foreground">{detalhe}</p>
+            </div>
+            <span className="shrink-0 font-display text-sm font-black text-primary">{peso}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function CartaoViagemPainel({ v }: { v: Viagem }) {
+  const peso = pesoViagem(v);
+  const naoContam = v.nfs.filter((n) => !contaNf(n)).length;
+  const campo = (rotulo: string, valor: string) => (
+    <div>
+      <p className="text-[9px] font-bold uppercase tracking-wide text-muted-foreground">{rotulo}</p>
+      <p className="font-semibold text-foreground">{valor}</p>
+    </div>
+  );
+  return (
+    <Card className="overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-secondary px-3 py-2 text-secondary-foreground">
+        <div className="flex items-center gap-2">
+          <PlacaVeiculo texto={v.veiculo} compacta />
+          <div>
+            <p className="font-display text-sm font-black uppercase">{fmtDataCheio(v.data)}</p>
+            <p className="text-[11px] opacity-80">{v.produto || "SEM PRODUTO"} · {v.motorista || "—"}</p>
+          </div>
+        </div>
+        <div className="text-right">
+          <p className="text-[10px] font-black uppercase tracking-wider opacity-75">Peso total NFs</p>
+          <p className="font-display text-xl font-black text-accent">{kg(peso)}</p>
+        </div>
+      </div>
+      <CardContent className="space-y-2 p-3 text-xs">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-4">
+          {campo("Ajudante", v.ajudante || "—")}
+          {campo("Paletes", String(v.paletes || 0))}
+          {campo("Entrada", kg(v.entrada))}
+          {campo("Saída", kg(v.saida))}
+          {campo("Peso líquido", kg(pesoLiquido(v)))}
+          {campo("Diferença", kg(diferenca(v.entrada, v.saida, peso)))}
+          {campo("Notas", `${nfsValidas(v).length}${naoContam ? ` (+${naoContam} não contam)` : ""}`)}
+          {campo("Situação", v.viagem ? "Concluída" : "Em aberto")}
+        </div>
+        <div className="divide-y rounded-md border">
+          {v.nfs.map((n, i) => (
+            <div key={i} className={`flex flex-wrap items-center justify-between gap-2 px-2 py-1.5 ${contaNf(n) ? "" : "text-muted-foreground line-through"}`}>
+              <span className="font-semibold">NF {n.nf || "—"} <span className="font-normal text-muted-foreground">· Qtd {n.qtde || 0} · {n.local || n.tipo}</span></span>
+              <span className="font-bold">{kg(Number(n.peso) || 0)}</span>
+            </div>
+          ))}
+          {v.nfs.length === 0 && <p className="px-2 py-1.5 text-muted-foreground">Sem notas fiscais.</p>}
+        </div>
+        {v.obs && <p className="rounded-md bg-muted p-2 italic">Obs.: {v.obs}</p>}
+      </CardContent>
+    </Card>
+  );
+}
+
 function App() {
   const [vs, setVs] = useState<Viagem[]>([]);
   const [tab, setTab] = useState("dash");
@@ -205,6 +276,13 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
   const total = filtrado.reduce((s, v) => s + pesoViagem(v), 0);
   const nfs = filtrado.reduce((s, v) => s + nfsValidas(v).length, 0);
 
+  const mesFoco = mes === "todos" ? (meses[meses.length - 1] ?? "") : mes;
+  const acumulado = conc.filter((v) => v.data.startsWith(mesFoco));
+  const acumProdutos = pesoPorProduto(acumulado);
+  const acumCaminhoes = pesoPorCaminhao(acumulado);
+  const acumDias = pesoPorDia(acumulado).slice().reverse();
+  const totalMes = acumulado.reduce((s, v) => s + pesoViagem(v), 0);
+
   const veiculoFoco = (cam !== "todos" ? porCam.find((c) => c.veiculo === cam) : null) ?? porCam[0];
   const pesoExibido = veiculoFoco?.peso ?? 0;
 
@@ -229,6 +307,35 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
         </Select>
         <p className="col-span-2 w-full text-xs text-muted-foreground sm:order-last">Todas as viagens. NFs reagendadas, canceladas e devolução não entram.</p>
       </div>
+
+      {/* Acumulado mensal: produto, caminhão e dia */}
+      <Card>
+        <CardHeader className="pb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="font-display uppercase">Acumulado mensal</CardTitle>
+              <p className="text-xs text-muted-foreground">
+                {mesFoco ? mesFoco.split("-").reverse().join("/") : "Sem dados"} · use o filtro de mês acima para trocar
+              </p>
+            </div>
+            <span className="rounded-md border bg-muted px-2 py-0.5 text-sm font-black text-foreground">{kg(totalMes)}</span>
+          </div>
+        </CardHeader>
+        <CardContent className="grid gap-3 lg:grid-cols-3">
+          <TabelaAcumulado
+            titulo="Por produto"
+            linhas={acumProdutos.map((p) => [p.produto, `${p.viagens} viag. · ${p.nfs} NF`, kg(p.peso)])}
+          />
+          <TabelaAcumulado
+            titulo="Por caminhão"
+            linhas={acumCaminhoes.map((c) => [c.veiculo, `${c.viagens} viag. · ${c.nfs} NF`, kg(c.peso)])}
+          />
+          <TabelaAcumulado
+            titulo="Por dia"
+            linhas={acumDias.map((d) => [fmtDataCheio(d.data), `${d.viagens} viag. · ${d.nfs} NF`, kg(d.peso)])}
+          />
+        </CardContent>
+      </Card>
 
       {/* Cards de resumo: Peso NFs, Viagens, Notas e Veículos */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -307,50 +414,61 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
                 />
               )}
 
-              {/* Resumo detalhado por caminhão — estilo aba Pesquisa */}
-              <div className="overflow-x-auto rounded-lg border">
-                <table className="w-full min-w-[600px] text-sm">
-                  <thead className="bg-muted/50 text-left text-muted-foreground">
-                    <tr>
-                      <th className="px-3 py-2">Placa</th>
-                      <th className="px-3 py-2">Data</th>
-                      <th className="px-3 py-2">Motorista</th>
-                      <th className="px-3 py-2">Produto</th>
-                      <th className="px-3 py-2 text-center">NFs</th>
-                      <th className="px-3 py-2 text-right">Peso NFs</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filtrado
-                      .filter((v) => cam === "todos" || v.veiculo.toUpperCase().trim() === cam)
-                      .sort((a, b) => b.data.localeCompare(a.data))
-                      .map((v) => (
-                        <tr key={v.id} className="border-t hover:bg-muted/30 transition-colors">
-                          <td className="px-3 py-2"><PlacaVeiculo texto={v.veiculo} compacta /></td>
-                          <td className="px-3 py-2 font-mono text-xs">{fmtDataCheio(v.data)}</td>
-                          <td className="px-3 py-2">{v.motorista}</td>
-                          <td className="px-3 py-2 text-xs text-muted-foreground">{v.produto || "—"}</td>
-                          <td className="px-3 py-2 text-center">{nfsValidas(v).length}</td>
-                          <td className="px-3 py-2 text-right font-semibold">{kg(pesoViagem(v))}</td>
-                        </tr>
-                      ))}
-                  </tbody>
-                  <tfoot>
-                    <tr className="border-t-2 bg-muted/40 font-bold">
-                      <td className="px-3 py-2" colSpan={4}>Total</td>
-                      <td className="px-3 py-2 text-center">{filtrado.filter((v) => cam === "todos" || v.veiculo.toUpperCase().trim() === cam).reduce((s, v) => s + nfsValidas(v).length, 0)}</td>
-                      <td className="px-3 py-2 text-right">{kg(filtrado.filter((v) => cam === "todos" || v.veiculo.toUpperCase().trim() === cam).reduce((s, v) => s + pesoViagem(v), 0))}</td>
-                    </tr>
-                  </tfoot>
-                </table>
+              {/* Viagens por veículo — todas as informações da viagem */}
+              <div className="space-y-4">
+                <h3 className="font-display text-sm font-black uppercase text-muted-foreground">Viagens por veículo</h3>
+                {porCam.map((c) => {
+                  const viagensCam = filtrado
+                    .filter((v) => v.veiculo.toUpperCase().trim() === c.veiculo)
+                    .sort((a, b) => b.data.localeCompare(a.data));
+                  return (
+                    <div key={c.veiculo} className="space-y-2">
+                      <div className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/50 px-2 py-1.5">
+                        <PlacaVeiculo texto={c.veiculo} compacta />
+                        <span className="text-xs font-bold text-foreground">{c.viagens} viagem(s) · {c.nfs} NFs</span>
+                        <span className="ml-auto font-display text-base font-black text-primary">{kg(c.peso)}</span>
+                      </div>
+                      {viagensCam.map((v) => <CartaoViagemPainel key={v.id} v={v} />)}
+                    </div>
+                  );
+                })}
               </div>
             </>
           )}
         </CardContent>
       </Card>
 
-      {/* Seção: Pesos por produtos */}
-      <section className="space-y-3 border-y py-4">
+      {/* Resumo por caminhão */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="font-display uppercase">Resumo por caminhão</CardTitle>
+        </CardHeader>
+        <CardContent className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-left text-muted-foreground">
+              <tr>
+                <th className="py-2">Caminhão</th>
+                <th>Viagens</th>
+                <th>NFs</th>
+                <th className="text-right">Peso NFs</th>
+              </tr>
+            </thead>
+            <tbody>
+              {porCam.map((c) => (
+                <tr key={c.veiculo} className="border-t">
+                  <td className="py-2"><PlacaVeiculo texto={c.veiculo} compacta /></td>
+                  <td>{c.viagens}</td>
+                  <td>{c.nfs}</td>
+                  <td className="text-right font-semibold">{kg(c.peso)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </CardContent>
+      </Card>
+
+      {/* Seção: Viagens e totais por produto — ao final da página */}
+      <section className="space-y-3 border-t py-4">
         <h2 className="font-display text-xl font-semibold uppercase">Viagens e totais por produto</h2>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[520px] text-sm">
@@ -394,35 +512,6 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
           </div>
         )}
       </section>
-
-      {/* Resumo por caminhão */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-display uppercase">Resumo por caminhão</CardTitle>
-        </CardHeader>
-        <CardContent className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-left text-muted-foreground">
-              <tr>
-                <th className="py-2">Caminhão</th>
-                <th>Viagens</th>
-                <th>NFs</th>
-                <th className="text-right">Peso NFs</th>
-              </tr>
-            </thead>
-            <tbody>
-              {porCam.map((c) => (
-                <tr key={c.veiculo} className="border-t">
-                  <td className="py-2"><PlacaVeiculo texto={c.veiculo} compacta /></td>
-                  <td>{c.viagens}</td>
-                  <td>{c.nfs}</td>
-                  <td className="text-right font-semibold">{kg(c.peso)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </CardContent>
-      </Card>
     </div>
   );
 }
