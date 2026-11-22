@@ -64,13 +64,6 @@ function CaminhaoAtego2425({
   const sobrecarga = peso > capacidade;
   const saldo = Math.max(0, capacidade - peso);
 
-  const bauY = 32;
-  const bauH = 138;
-  const bauW = 385;
-  const bauX = 180;
-  const fillH = (pct / 100) * bauH;
-  const fillY = bauY + bauH - fillH;
-
   return (
     <div className="space-y-3">
       {/* Indicadores do Caminhão */}
@@ -84,209 +77,33 @@ function CaminhaoAtego2425({
             </p>
           </div>
         </div>
-        <div className="text-right">
-          <p className="font-display text-xl font-black leading-tight text-foreground">{kg(peso)}</p>
-          <span className={`inline-block rounded px-2 py-0.5 text-[10px] font-extrabold uppercase ${sobrecarga ? "bg-red-500 text-white" : "bg-primary text-primary-foreground"}`}>
-            {sobrecarga ? `⚠️ Sobrecarga (+${kg(peso - capacidade)})` : `${pctReal}% do baú · Saldo: ${kg(saldo)}`}
-          </span>
-        </div>
       </div>
 
-      {/* SVG Ilustrativo do Atego 2425 6x2 com Baú Preenchido Dinamicamente */}
-      <div className="relative w-full max-w-md mx-auto">
-  <img
-    src={plateImg}
-    alt="Mercedes Atego 2425"
-    className="w-full h-auto rounded-xl border-2 border-border"
-    onError={(e) => {
-      const target = e.currentTarget as HTMLImageElement;
-      target.src = "/caminhoes/atego_branco.jpg";
-    }}
-  />
-  {/* Simple overlay to indicate fill (semi‑transparent) */}
-  <div
-    className="absolute left-0 bottom-0 bg-primary/30"
-    style={{ height: `${pct}%`, width: "100%" }}
-  />
-</div>
-        <svg viewBox="0 0 600 240" className="w-full h-auto select-none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id={`cargoGrad-${veiculo.replace(/[^a-zA-Z0-9]/g, "")}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={sobrecarga ? "#ef4444" : "var(--primary)"} stopOpacity="0.95" />
-              <stop offset="100%" stopColor={sobrecarga ? "#991b1b" : "var(--secondary)"} stopOpacity="0.90" />
-            </linearGradient>
-
-            <pattern id="faixaRefletiva" width="20" height="6" patternUnits="userSpaceOnUse">
-              <rect x="0" y="0" width="10" height="6" fill="#dc2626" />
-              <rect x="10" y="0" width="10" height="6" fill="#ffffff" />
-            </pattern>
-
-            <pattern id="frisosBau" width="12" height="138" patternUnits="userSpaceOnUse">
-              <line x1="12" y1="0" x2="12" y2="138" stroke="currentColor" strokeOpacity="0.08" strokeWidth="1" />
-            </pattern>
-          </defs>
-
-          {/* Sombra no Solo */}
-          <ellipse cx="300" cy="226" rx="275" ry="8" fill="currentColor" fillOpacity="0.12" />
-
-          {/* CHASSI & COMPONENTES SOB O BAÚ */}
-          <rect x="50" y="174" width="515" height="10" rx="2" fill="#262626" stroke="#171717" strokeWidth="1.5" />
-          
-          {/* Tanque de Combustível de Alumínio */}
-          <rect x="195" y="178" width="80" height="22" rx="4" fill="#a3a3a3" stroke="#525252" strokeWidth="1.5" />
-          <line x1="220" y1="178" x2="220" y2="200" stroke="#525252" strokeWidth="1" />
-          <line x1="250" y1="178" x2="250" y2="200" stroke="#525252" strokeWidth="1" />
-
-          {/* Caixa de Baterias / Ferramentas */}
-          <rect x="290" y="180" width="55" height="20" rx="2" fill="#171717" stroke="#404040" strokeWidth="1.5" />
-
-          {/* Para-choque Traseiro */}
-          <rect x="555" y="184" width="10" height="24" rx="1" fill="#dc2626" />
-
-          {/* ============================================================== */}
-          {/* BAÚ DE CARGA (CAPACIDADE 16 TONELADAS) */}
-          {/* ============================================================== */}
-          <rect x={bauX} y={bauY} width={bauW} height={bauH} rx="5" fill="#f8fafc" stroke="#334155" strokeWidth="3" />
-          <rect x={bauX} y={bauY} width={bauW} height={bauH} fill="url(#frisosBau)" />
-
-          {/* Carga Dinâmica Preenchendo o Baú */}
-          {fillH > 0 && (
-            <rect
-              x={bauX + 3}
-              y={fillY}
-              width={bauW - 6}
-              height={fillH}
-              rx="3"
-              fill={`url(#cargoGrad-${veiculo.replace(/[^a-zA-Z0-9]/g, "")})`}
-              className="transition-all duration-700 ease-out"
-            />
-          )}
-
-          {/* Linhas de Marcação de Capacidade (Régua de 16 Toneladas) */}
-          {/* 16t (100% Carga Máxima) */}
-          <line x1={bauX} y1={bauY + 6} x2={bauX + bauW} y2={bauY + 6} stroke="#ef4444" strokeWidth="1.5" strokeDasharray="4 3" strokeOpacity="0.85" />
-          <text x={bauX + 8} y={bauY + 16} fontSize="10" fontWeight="900" fill="#dc2626">16t (100% Carga Máxima)</text>
-
-          {/* 12t (75%) */}
-          <line x1={bauX} y1={bauY + bauH * 0.25} x2={bauX + bauW} y2={bauY + bauH * 0.25} stroke="#64748b" strokeWidth="1" strokeDasharray="3 3" strokeOpacity="0.65" />
-          <text x={bauX + 8} y={bauY + bauH * 0.25 - 4} fontSize="9" fontWeight="700" fill="#64748b">12t (75%)</text>
-
-          {/* 8t (50%) */}
-          <line x1={bauX} y1={bauY + bauH * 0.50} x2={bauX + bauW} y2={bauY + bauH * 0.50} stroke="#64748b" strokeWidth="1" strokeDasharray="3 3" strokeOpacity="0.65" />
-          <text x={bauX + 8} y={bauY + bauH * 0.50 - 4} fontSize="9" fontWeight="700" fill="#64748b">8t (50%)</text>
-
-          {/* 4t (25%) */}
-          <line x1={bauX} y1={bauY + bauH * 0.75} x2={bauX + bauW} y2={bauY + bauH * 0.75} stroke="#64748b" strokeWidth="1" strokeDasharray="3 3" strokeOpacity="0.65" />
-          <text x={bauX + 8} y={bauY + bauH * 0.75 - 4} fontSize="9" fontWeight="700" fill="#64748b">4t (25%)</text>
-
-          {/* Placa com Peso no Centro do Baú */}
-          <g className="filter drop-shadow-md">
-            <rect x={bauX + bauW / 2 - 85} y={bauY + bauH / 2 - 20} width="170" height="40" rx="6" fill="#000000" fillOpacity="0.80" />
-            <text x={bauX + bauW / 2} y={bauY + bauH / 2 - 2} textAnchor="middle" fontSize="16" fontWeight="900" fill="#ffffff" letterSpacing="0.05em">
-              {kg(peso)}
-            </text>
-            <text x={bauX + bauW / 2} y={bauY + bauH / 2 + 14} textAnchor="middle" fontSize="10" fontWeight="800" fill={sobrecarga ? "#f87171" : "#fef08a"}>
-              {sobrecarga ? "⚠️ SOBRECARGA" : `${pctReal}% PREENCHIDO`}
-            </text>
-          </g>
-
-          {/* Faixa Refletiva no Baú */}
-          <rect x={bauX + 2} y={bauY + bauH - 8} width={bauW - 4} height="6" fill="url(#faixaRefletiva)" />
-
-          {/* Moldura e Cantoneiras de Alumínio do Baú */}
-          <rect x={bauX} y={bauY} width={bauW} height={bauH} rx="5" fill="none" stroke="#1e293b" strokeWidth="2.5" />
-          <rect x={bauX} y={bauY} width="10" height={bauH} fill="#94a3b8" stroke="#334155" strokeWidth="1" />
-          <rect x={bauX + bauW - 10} y={bauY} width="10" height={bauH} fill="#94a3b8" stroke="#334155" strokeWidth="1" />
-
-          {/* ============================================================== */}
-          {/* CABINE MERCEDES-BENZ ATEGO 2425 */}
-          {/* ============================================================== */}
-          <path
-            d="M 52 174 L 52 145 L 42 145 C 38 145 36 140 38 135 L 56 68 C 58 60 66 54 75 54 L 165 54 C 172 54 175 58 175 65 L 175 174 Z"
-            fill="var(--secondary)"
-            stroke="#171717"
-            strokeWidth="2.5"
-          />
-
-          {/* Quebra-Sol / Spoilers Superiores do Atego */}
-          <path d="M 46 64 L 75 50 L 176 50 L 176 56 L 68 56 Z" fill="#0f172a" stroke="#000" strokeWidth="1" />
-
-          {/* Para-brisa Dianteiro */}
-          <path d="M 58 72 L 72 72 L 64 116 L 46 116 Z" fill="#0284c7" fillOpacity="0.45" stroke="#1e293b" strokeWidth="1.5" />
-
-          {/* Vidro Lateral com recorte característico do Atego */}
-          <path
-            d="M 78 72 L 152 72 C 156 72 158 75 158 80 L 158 116 C 158 122 154 126 148 126 L 70 126 L 78 72 Z"
-            fill="#0284c7"
-            fillOpacity="0.35"
-            stroke="#1e293b"
-            strokeWidth="2"
-          />
-
-          {/* Retrovisores Verticais */}
-          <rect x="36" y="78" width="6" height="34" rx="2" fill="#0f172a" stroke="#000" strokeWidth="1" />
-          <line x1="42" y1="84" x2="52" y2="88" stroke="#0f172a" strokeWidth="2" />
-          <line x1="42" y1="106" x2="52" y2="108" stroke="#0f172a" strokeWidth="2" />
-
-          {/* Grade Frontal do Radiador Atego */}
-          <rect x="37" y="126" width="14" height="24" rx="2" fill="#1e293b" stroke="#000" strokeWidth="1.5" />
-          <line x1="39" y1="131" x2="49" y2="131" stroke="#cbd5e1" strokeWidth="1.5" />
-          <line x1="39" y1="137" x2="49" y2="137" stroke="#cbd5e1" strokeWidth="1.5" />
-          <line x1="39" y1="143" x2="49" y2="143" stroke="#cbd5e1" strokeWidth="1.5" />
-
-          {/* Emblema Atego 2425 */}
-          <rect x="80" y="136" width="48" height="12" rx="2" fill="#0f172a" />
-          <text x="104" y="145" fontSize="8" fontWeight="900" fill="#f8fafc" textAnchor="middle" letterSpacing="0.05em">ATEGO 2425</text>
-
-          {/* Maçaneta da Porta */}
-          <rect x="156" y="134" width="8" height="4" rx="1" fill="#000" />
-
-          {/* Para-choque e Farol */}
-          <path d="M 33 150 L 52 150 L 52 176 L 36 176 C 33 176 31 172 32 168 L 33 150 Z" fill="#334155" stroke="#0f172a" strokeWidth="2" />
-          <polygon points="34,154 44,154 44,166 35,166" fill="#fef08a" stroke="#eab308" strokeWidth="1" />
-
-          {/* ============================================================== */}
-          {/* 3 EIXOS (ATEGO 2425 6x2 TRUCADO) */}
-          {/* ============================================================== */}
-          {/* Para-lamas Dianteiro */}
-          <path d="M 66 182 A 28 28 0 0 1 126 182" fill="none" stroke="#171717" strokeWidth="5" />
-          
-          {/* Eixo 1: Roda Dianteira Direcional */}
-          <g>
-            <circle cx="96" cy="196" r="23" fill="#171717" stroke="#000" strokeWidth="2" />
-            <circle cx="96" cy="196" r="14" fill="#94a3b8" stroke="#475569" strokeWidth="2" />
-            <circle cx="96" cy="196" r="6" fill="#171717" />
-            <circle cx="96" cy="188" r="1.5" fill="#f8fafc" />
-            <circle cx="104" cy="196" r="1.5" fill="#f8fafc" />
-            <circle cx="96" cy="204" r="1.5" fill="#f8fafc" />
-            <circle cx="88" cy="196" r="1.5" fill="#f8fafc" />
-          </g>
-
-          {/* Para-lamas Traseiro Duplo */}
-          <path d="M 405 182 A 28 28 0 0 1 465 182 A 5 5 0 0 1 475 182 A 28 28 0 0 1 535 182" fill="none" stroke="#171717" strokeWidth="5" />
-
-          {/* Eixo 2: Roda Traseira de Tração */}
-          <g>
-            <circle cx="435" cy="196" r="23" fill="#171717" stroke="#000" strokeWidth="2" />
-            <circle cx="435" cy="196" r="14" fill="#94a3b8" stroke="#475569" strokeWidth="2" />
-            <circle cx="435" cy="196" r="7" fill="#475569" stroke="#171717" strokeWidth="1" />
-            <circle cx="435" cy="188" r="1.5" fill="#f8fafc" />
-            <circle cx="443" cy="196" r="1.5" fill="#f8fafc" />
-            <circle cx="435" cy="204" r="1.5" fill="#f8fafc" />
-            <circle cx="427" cy="196" r="1.5" fill="#f8fafc" />
-          </g>
-
-          {/* Eixo 3: Roda Traseira Truck / Auxiliar */}
-          <g>
-            <circle cx="505" cy="196" r="23" fill="#171717" stroke="#000" strokeWidth="2" />
-            <circle cx="505" cy="196" r="14" fill="#94a3b8" stroke="#475569" strokeWidth="2" />
-            <circle cx="505" cy="196" r="7" fill="#475569" stroke="#171717" strokeWidth="1" />
-            <circle cx="505" cy="188" r="1.5" fill="#f8fafc" />
-            <circle cx="513" cy="196" r="1.5" fill="#f8fafc" />
-            <circle cx="505" cy="204" r="1.5" fill="#f8fafc" />
-            <circle cx="497" cy="196" r="1.5" fill="#f8fafc" />
-          </g>
-        </svg>
+      {/* Imagem Realista do Atego 2425 com Overlay de Carga */}
+      <div className="relative w-full overflow-hidden rounded-xl border-2 border-border">
+        <img
+          src={`/caminhoes/${veiculo.replace(/[^a-zA-Z0-9]/g, "_").toLowerCase()}.jpg`}
+          alt="Mercedes Atego 2425"
+          className="w-full h-auto"
+          onError={(e) => {
+            const target = e.currentTarget as HTMLImageElement;
+            target.src = "/caminhoes/atego_branco.jpg";
+          }}
+        />
+        {/* Overlay de preenchimento proporcional ao peso */}
+        <div
+          className="absolute left-0 bottom-0 bg-primary/40 transition-all duration-700 ease-out"
+          style={{ height: `${pct}%`, width: "100%" }}
+        />
+        {/* Badge de peso centralizado */}
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="rounded-lg bg-black/70 px-4 py-2 text-center backdrop-blur-sm">
+            <p className="font-display text-2xl font-black text-white leading-tight">{kg(peso)}</p>
+            <p className={`text-xs font-bold ${sobrecarga ? "text-red-400" : "text-yellow-300"}`}>
+              {sobrecarga ? `⚠️ SOBRECARGA (+${kg(peso - capacidade)})` : `${pctReal}% do baú · saldo ${kg(saldo)}`}
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* Métricas do Veículo */}
@@ -373,7 +190,6 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
   const [cam, setCam] = useState("todos");
   const [produto, setProduto] = useState("todos");
   const [dia, setDia] = useState<string | null>(null);
-  const [viagemSelId, setViagemSelId] = useState<string | null>(null);
   const conc = concluidas(vs);
   const produtos = pesoPorProduto(conc).map((p) => p.produto);
   const base = conc.filter((v) => (mes === "todos" || v.data.startsWith(mes)) && (cam === "todos" || v.veiculo.toUpperCase().trim() === cam) && (produto === "todos" || (v.produto.trim().toUpperCase() || "SEM PRODUTO") === produto));
@@ -387,12 +203,7 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
   const nfs = filtrado.reduce((s, v) => s + nfsValidas(v).length, 0);
 
   const veiculoFoco = (cam !== "todos" ? porCam.find((c) => c.veiculo === cam) : null) ?? porCam[0];
-  const viagensDoVeiculo = veiculoFoco
-    ? filtrado.filter((v) => v.veiculo.toUpperCase().trim() === veiculoFoco.veiculo.toUpperCase().trim())
-    : [];
-  const viagemAtiva = viagensDoVeiculo.find((v) => v.id === viagemSelId) ?? null;
-  const pesoExibido = viagemAtiva ? pesoViagem(viagemAtiva) : (veiculoFoco?.peso ?? 0);
-  const nfsExibidas = viagemAtiva ? nfsValidas(viagemAtiva).length : (veiculoFoco?.nfs ?? 0);
+  const pesoExibido = veiculoFoco?.peso ?? 0;
 
   return (
     <div className="space-y-4">
@@ -436,113 +247,104 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
         ))}
       </div>
 
-      {/* Gráficos: Peso NFs por dia acumulado e Peso por caminhão */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0">
-
-
-        <Card className="flex flex-col justify-between">
-          <CardHeader className="pb-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <CardTitle className="font-display uppercase">Peso por caminhão — Atego 2425 (16t)</CardTitle>
-                <p className="text-xs text-muted-foreground">Ocupação do baú proporcional à capacidade de 16 toneladas</p>
-              </div>
-              {dia && <span className="rounded-md border bg-muted px-2 py-0.5 text-xs font-bold text-foreground">Dia: {fmtDataCheio(dia)}</span>}
+      {/* Peso por caminhão */}
+      <Card>
+        <CardHeader className="pb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="font-display uppercase">Peso por caminhão — Atego 2425 (16t)</CardTitle>
+              <p className="text-xs text-muted-foreground">Ocupação do baú proporcional à capacidade de 16 toneladas</p>
             </div>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {porCam.length === 0 ? (
-              <div className="py-12 text-center text-sm text-muted-foreground">
-                Nenhum caminhão registrado com viagens neste período.
+            {dia && <span className="rounded-md border bg-muted px-2 py-0.5 text-xs font-bold text-foreground">Dia: {fmtDataCheio(dia)}</span>}
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {porCam.length === 0 ? (
+            <div className="py-12 text-center text-sm text-muted-foreground">
+              Nenhum caminhão registrado com viagens neste período.
+            </div>
+          ) : (
+            <>
+              {/* Lista de placas clicáveis */}
+              <div className="flex flex-wrap items-center gap-2 pb-1">
+                {porCam.map((c) => (
+                  <button
+                    key={c.veiculo}
+                    type="button"
+                    onClick={() => setCam(c.veiculo === cam ? "todos" : c.veiculo)}
+                    className={`flex items-center gap-2 rounded-xl border-2 px-3 py-1.5 transition ${
+                      veiculoFoco?.veiculo === c.veiculo
+                        ? "border-primary bg-primary/10 shadow-sm"
+                        : "border-border bg-card hover:bg-muted"
+                    }`}
+                  >
+                    <PlacaVeiculo texto={c.veiculo} compacta />
+                    <span className="text-xs font-bold text-foreground">{kg(c.peso)}</span>
+                  </button>
+                ))}
+                {cam !== "todos" && (
+                  <Button size="sm" variant="ghost" className="h-8 text-xs font-bold" onClick={() => setCam("todos")}>
+                    Ver todos
+                  </Button>
+                )}
               </div>
-            ) : (
-              <>
-                {/* Seletor de Caminhões se houver mais de um */}
-                {porCam.length > 1 && (
-                  <div className="flex flex-wrap items-center gap-1.5 pb-1">
-                    <span className="text-[11px] font-black uppercase text-muted-foreground pr-1">Veículo:</span>
-                    {porCam.map((c) => (
-                      <button
-                        key={c.veiculo}
-                        type="button"
-                        onClick={() => {
-                          setCam(c.veiculo);
-                          setViagemSelId(null);
-                        }}
-                        className={`rounded-lg border-2 px-2 py-1 text-xs transition ${
-                          (veiculoFoco?.veiculo === c.veiculo)
-                            ? "border-primary bg-primary text-primary-foreground shadow-sm"
-                            : "border-border bg-card text-foreground hover:bg-muted"
-                        }`}
-                      >
-                        <span className="font-black">{c.veiculo}</span> · <span className="font-bold">{kg(c.peso)}</span>
-                      </button>
-                    ))}
-                    {cam !== "todos" && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-7 text-xs font-bold"
-                        onClick={() => {
-                          setCam("todos");
-                          setViagemSelId(null);
-                        }}
-                      >
-                        Ver todos
-                      </Button>
-                    )}
-                  </div>
-                )}
 
-                {/* Seletor de Viagem no dia (se o veículo tiver mais de 1 viagem) */}
-                {viagensDoVeiculo.length > 1 && (
-                  <div className="flex flex-wrap items-center gap-1.5 rounded-lg border bg-muted/40 p-2">
-                    <span className="text-[11px] font-bold text-muted-foreground">Viagens no período:</span>
-                    <button
-                      type="button"
-                      onClick={() => setViagemSelId(null)}
-                      className={`rounded px-2 py-1 text-xs font-black transition ${
-                        !viagemSelId ? "bg-secondary text-secondary-foreground shadow-sm" : "bg-card text-foreground hover:bg-muted"
-                      }`}
-                    >
-                      Total ({kg(veiculoFoco?.peso ?? 0)})
-                    </button>
-                    {viagensDoVeiculo.map((v, idx) => (
-                      <button
-                        key={v.id}
-                        type="button"
-                        onClick={() => setViagemSelId(v.id)}
-                        className={`rounded px-2 py-1 text-xs font-bold transition ${
-                          viagemSelId === v.id ? "bg-secondary text-secondary-foreground shadow-sm" : "bg-card text-foreground hover:bg-muted"
-                        }`}
-                      >
-                        Viagem {idx + 1} ({kg(pesoViagem(v))})
-                      </button>
-                    ))}
-                  </div>
-                )}
+              {/* Visualização do caminhão com imagem realista */}
+              {veiculoFoco && (
+                <CaminhaoAtego2425
+                  veiculo={veiculoFoco.veiculo}
+                  peso={pesoExibido}
+                  viagens={veiculoFoco.viagens}
+                  nfs={veiculoFoco.nfs}
+                  subtitulo={
+                    dia
+                      ? `Total de notas no dia ${fmtDataCheio(dia)}`
+                      : "Total de notas no período"
+                  }
+                />
+              )}
 
-                {/* Ilustração e Gráfico do Baú do Atego 2425 */}
-                {veiculoFoco && (
-                  <CaminhaoAtego2425
-                    veiculo={veiculoFoco.veiculo}
-                    peso={pesoExibido}
-                    viagens={viagemAtiva ? 1 : veiculoFoco.viagens}
-                    nfs={nfsExibidas}
-                    subtitulo={
-                      viagemAtiva
-                        ? `Carga desta viagem em ${fmtDataCheio(viagemAtiva.data)}`
-                        : dia
-                        ? `Total de notas no dia ${fmtDataCheio(dia)}`
-                        : "Total de notas no período"
-                    }
-                  />
-                )}
-              </>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+              {/* Resumo detalhado por caminhão — estilo aba Pesquisa */}
+              <div className="overflow-x-auto rounded-lg border">
+                <table className="w-full min-w-[600px] text-sm">
+                  <thead className="bg-muted/50 text-left text-muted-foreground">
+                    <tr>
+                      <th className="px-3 py-2">Placa</th>
+                      <th className="px-3 py-2">Data</th>
+                      <th className="px-3 py-2">Motorista</th>
+                      <th className="px-3 py-2">Produto</th>
+                      <th className="px-3 py-2 text-center">NFs</th>
+                      <th className="px-3 py-2 text-right">Peso NFs</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtrado
+                      .filter((v) => cam === "todos" || v.veiculo.toUpperCase().trim() === cam)
+                      .sort((a, b) => b.data.localeCompare(a.data))
+                      .map((v) => (
+                        <tr key={v.id} className="border-t hover:bg-muted/30 transition-colors">
+                          <td className="px-3 py-2"><PlacaVeiculo texto={v.veiculo} compacta /></td>
+                          <td className="px-3 py-2 font-mono text-xs">{fmtDataCheio(v.data)}</td>
+                          <td className="px-3 py-2">{v.motorista}</td>
+                          <td className="px-3 py-2 text-xs text-muted-foreground">{v.produto || "—"}</td>
+                          <td className="px-3 py-2 text-center">{nfsValidas(v).length}</td>
+                          <td className="px-3 py-2 text-right font-semibold">{kg(pesoViagem(v))}</td>
+                        </tr>
+                      ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="border-t-2 bg-muted/40 font-bold">
+                      <td className="px-3 py-2" colSpan={4}>Total</td>
+                      <td className="px-3 py-2 text-center">{filtrado.filter((v) => cam === "todos" || v.veiculo.toUpperCase().trim() === cam).reduce((s, v) => s + nfsValidas(v).length, 0)}</td>
+                      <td className="px-3 py-2 text-right">{kg(filtrado.filter((v) => cam === "todos" || v.veiculo.toUpperCase().trim() === cam).reduce((s, v) => s + pesoViagem(v), 0))}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Seção: Pesos por produtos */}
       <section className="space-y-3 border-y py-4">
