@@ -154,38 +154,48 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
-    font-weight: 600;
+    font-weight: 700;
+  }
+
+  /* Texto em negrito para dar destaque no painel */
+  p,
+  span,
+  label,
+  td,
+  th,
+  button {
+    font-weight: 700;
   }
 
   /* Bordas espessas */
   .border {
-    border-width: 2.5px;
+    border-width: 3px;
   }
 
   .border-t {
-    border-top-width: 2.5px;
+    border-top-width: 3px;
   }
 
   .border-b {
-    border-bottom-width: 2.5px;
+    border-bottom-width: 3px;
   }
 
   .border-l {
-    border-left-width: 2.5px;
+    border-left-width: 3px;
   }
 
   .border-r {
-    border-right-width: 2.5px;
+    border-right-width: 3px;
   }
 
   .border-y {
-    border-top-width: 2.5px;
-    border-bottom-width: 2.5px;
+    border-top-width: 3px;
+    border-bottom-width: 3px;
   }
 
   .border-x {
-    border-left-width: 2.5px;
-    border-right-width: 2.5px;
+    border-left-width: 3px;
+    border-right-width: 3px;
   }
 
   input,
@@ -193,7 +203,7 @@
   textarea,
   select,
   [role="tab"] {
-    font-weight: 600;
+    font-weight: 700;
   }
 }
 
