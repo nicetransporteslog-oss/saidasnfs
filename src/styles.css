@@ -227,3 +227,16 @@
 }
 
 .hazard { background: var(--stripe); height: 6px; }
+
+@media print {
+  header,
+  [role="tablist"],
+  .hazard {
+    display: none !important;
+  }
+
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+}

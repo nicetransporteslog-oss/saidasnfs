@@ -4,14 +4,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel } from "@/lib/viagens-db";
 import { useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
-import { Pencil, Save, X, Share2, LogOut, UserCog, Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Scale, Search, Weight, MessageSquare } from "lucide-react";
+import { Pencil, Save, X, Share2, LogOut, UserCog, Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Scale, Search, Weight, MessageSquare, Printer, Download } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { compartilharViagem } from "@/lib/compartilhar";
+import { baixarImagemViagem, compartilharViagem, imprimirViagem } from "@/lib/compartilhar";
+import { FichaViagem } from "@/components/FichaViagem";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -244,14 +245,14 @@ function App() {
         <div className="hazard" />
       </header>
       <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); }} className="mx-auto max-w-6xl px-4 pt-4">
-        <TabsList className="fixed inset-x-0 bottom-0 z-20 grid h-16 w-full grid-cols-7 rounded-none border-t-[5px] border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:rounded-xl md:border-[5px] md:p-1.5 md:shadow-sm">
-          <TabsTrigger value="dash" className="h-full flex-col gap-0.5 text-[11px] border-[5px] border-white text-white data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><LayoutDashboard className="h-4 w-4" />Painel</TabsTrigger>
-          <TabsTrigger value="novo" className="h-full flex-col gap-0.5 text-[11px] border-[5px] border-white text-white data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Plus className="h-4 w-4" />Cadastro</TabsTrigger>
-          <TabsTrigger value="busca" className="h-full flex-col gap-0.5 text-[11px] border-[5px] border-white text-white data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Search className="h-4 w-4" />Pesquisa</TabsTrigger>
-          <TabsTrigger value="pesos" className="h-full flex-col gap-0.5 text-[11px] border-[5px] border-white text-white data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Weight className="h-4 w-4" />Por viagem</TabsTrigger>
-          <TabsTrigger value="lista" className="h-full flex-col gap-0.5 text-[11px] border-[5px] border-white text-white data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><ClipboardList className="h-4 w-4" />Registros</TabsTrigger>
-          <TabsTrigger value="listas" className="h-full flex-col gap-0.5 text-[11px] border-[5px] border-white text-white data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Users className="h-4 w-4" />Listas</TabsTrigger>
-          <TabsTrigger value="comentarios" className="h-full flex-col gap-0.5 text-[10px] border-[5px] border-white text-white data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><MessageSquare className="h-4 w-4" />Comentários</TabsTrigger>
+        <TabsList className="fixed inset-x-0 bottom-0 z-20 grid h-16 w-full grid-cols-7 rounded-none border-t-2 border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:rounded-xl md:border-2 md:p-1.5 md:shadow-sm">
+          <TabsTrigger value="dash" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><LayoutDashboard className="h-4 w-4" />Painel</TabsTrigger>
+          <TabsTrigger value="novo" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Plus className="h-4 w-4" />Cadastro</TabsTrigger>
+          <TabsTrigger value="busca" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Search className="h-4 w-4" />Pesquisa</TabsTrigger>
+          <TabsTrigger value="pesos" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Weight className="h-4 w-4" />Por viagem</TabsTrigger>
+          <TabsTrigger value="lista" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ClipboardList className="h-4 w-4" />Registros</TabsTrigger>
+          <TabsTrigger value="listas" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Users className="h-4 w-4" />Listas</TabsTrigger>
+          <TabsTrigger value="comentarios" className="h-full flex-col gap-0.5 text-[10px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><MessageSquare className="h-4 w-4" />Comentários</TabsTrigger>
         </TabsList>
         <TabsContent value="dash"><Dashboard vs={vs} /></TabsContent>
         <TabsContent value="novo"><Cadastro key={editando?.id ?? "nova"} listas={listas} inicial={editando} onCancel={() => { setEditando(null); setTab("pesos"); }} onSave={async (v) => {
@@ -613,18 +614,12 @@ function Lista({ vs, onDel }: { vs: Viagem[]; onDel: (id: string) => void }) {
       <Input placeholder="Buscar placa, motorista, NF, cliente..." value={q} onChange={(e) => setQ(e.target.value)} className="bg-card" />
       {l.length === 0 && <p className="py-8 text-center text-muted-foreground">Nenhum registro.</p>}
       {l.map((v) => (
-        <Card key={v.id}><CardContent className="p-4">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="flex flex-wrap items-center gap-2"><PlacaVeiculo texto={v.veiculo} /><span className="font-display text-sm font-bold">{v.data.split("-").reverse().join("/")}</span></div>
-              <p className="text-sm text-muted-foreground">{v.motorista}{v.ajudante && ` / ${v.ajudante}`} · {v.nfs.length} NF(s)</p>
-            </div>
-            <p className="font-display text-xl font-bold text-primary">{kg(pesoViagem(v))}</p>
-          </div>
-          {v.obs && <p className="mt-2 rounded-md bg-muted p-2 text-sm">{v.obs}</p>}
-          <div className="mt-2 space-y-1 text-sm">{v.nfs.map((n, i) => <div key={i} className="flex justify-between border-t pt-1"><span>NF {n.nf} · {n.local || n.tipo} {n.conferida && "✓"}</span><span>{kg(n.peso)}</span></div>)}</div>
-          <div className="mt-3 flex gap-2 border-t pt-3">
-            <Button size="sm" className="h-10 flex-1" onClick={() => compartilharViagem(v).catch(() => toast.error("Não foi possível compartilhar"))}><Share2 className="h-4 w-4" />Compartilhar no WhatsApp</Button>
+        <Card key={v.id}><CardContent className="space-y-3 p-3">
+          <FichaViagem v={v} />
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <Button size="sm" className="h-10" onClick={() => baixarImagemViagem(v).catch(() => toast.error("Não foi possível gerar a imagem"))}><Download className="h-4 w-4" />Imagem</Button>
+            <Button size="sm" variant="outline" className="h-10" onClick={() => { try { imprimirViagem(v); } catch { toast.error("Não foi possível abrir a impressão"); } }}><Printer className="h-4 w-4" />PDF / Imprimir</Button>
+            <Button size="sm" className="h-10" onClick={() => compartilharViagem(v).catch(() => toast.error("Não foi possível compartilhar"))}><Share2 className="h-4 w-4" />WhatsApp</Button>
             <Button size="icon" variant="outline" className="h-10 w-10" onClick={() => confirm("Excluir viagem?") && onDel(v.id)} aria-label="Excluir viagem"><Trash2 className="h-4 w-4" /></Button>
           </div>
         </CardContent></Card>
@@ -740,15 +735,14 @@ function PorViagem({ vs, onEdit }: { vs: Viagem[]; onEdit: (v: Viagem) => void }
     <div className="space-y-3">
       {l.length === 0 && <p className="py-8 text-center text-muted-foreground">Nenhuma viagem.</p>}
       {l.map((v) => (
-        <Card key={v.id}><CardContent className="space-y-2 p-4 text-sm">
-          <div className="flex justify-between gap-2"><div>
-            <p className="font-display text-lg font-bold">{v.veiculo} · {v.data.split("-").reverse().join("/")}</p>
-            <p className="text-muted-foreground">{v.motorista}</p></div>
-            <div className="text-right"><p className="text-xs uppercase text-muted-foreground">Peso total NFs</p><p className="font-display text-xl font-bold text-primary">{kg(pesoViagem(v))}</p></div></div>
-          {v.nfs.map((n, i) => <div key={i} className={`flex justify-between border-t pt-1 ${contaNf(n) ? "" : "text-muted-foreground line-through"}`}><span>NF {n.nf} · {n.tipo}</span><span>{kg(n.peso)}</span></div>)}
-          <div className="grid grid-cols-3 gap-2 border-t pt-2 text-xs"><span>Entrada {kg(v.entrada)}</span><span>Saída {kg(v.saida)}</span><span className="text-right font-semibold">Diferença {kg(diferenca(v.entrada, v.saida, pesoViagem(v)))}</span></div>
-          <div className="grid gap-2 sm:grid-cols-2"><Button variant="outline" className="h-10 w-full" onClick={() => onEdit(v)}><Pencil />Editar viagem</Button>
-          <Button className="h-10 w-full" onClick={() => compartilharViagem(v).catch(() => toast.error("Não foi possível compartilhar"))}><Share2 className="h-4 w-4" />Imagem no WhatsApp</Button></div>
+        <Card key={v.id}><CardContent className="space-y-3 p-3">
+          <FichaViagem v={v} />
+          <div className="grid gap-2 sm:grid-cols-4">
+            <Button variant="outline" className="h-10 w-full" onClick={() => onEdit(v)}><Pencil className="h-4 w-4" />Editar</Button>
+            <Button variant="outline" className="h-10 w-full" onClick={() => baixarImagemViagem(v).catch(() => toast.error("Não foi possível gerar a imagem"))}><Download className="h-4 w-4" />Imagem</Button>
+            <Button variant="outline" className="h-10 w-full" onClick={() => { try { imprimirViagem(v); } catch { toast.error("Não foi possível abrir a impressão"); } }}><Printer className="h-4 w-4" />PDF / Imprimir</Button>
+            <Button className="h-10 w-full" onClick={() => compartilharViagem(v).catch(() => toast.error("Não foi possível compartilhar"))}><Share2 className="h-4 w-4" />WhatsApp</Button>
+          </div>
         </CardContent></Card>))}
     </div>
   );

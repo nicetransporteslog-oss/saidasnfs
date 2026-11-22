@@ -1,0 +1,71 @@
+import { contaNf, diferenca, kg, nfsValidas, pesoLiquido, pesoViagem, type Viagem } from "@/lib/viagens";
+
+const numeroEntrega = (tipo: string) => (tipo.match(/\d+/) ?? [])[0] ?? "—";
+
+/** Mesmo layout usado nas abas Registros e Por viagem e na ficha de impressão. */
+export function FichaViagem({ v }: { v: Viagem }) {
+  const validas = nfsValidas(v);
+  const entregas = [...new Set(validas.map((n) => numeroEntrega(n.tipo)).filter((n) => n !== "—"))].join(" · ") || "—";
+  const qtdTotal = validas.reduce((s, n) => s + (Number(n.qtde) || 0), 0);
+  const peso = pesoViagem(v);
+
+  const campo = (rotulo: string, valor: string, destaque = false) => (
+    <div className="min-w-0">
+      <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{rotulo}</p>
+      <p className={`truncate text-sm ${destaque ? "font-display text-base font-black text-primary" : "font-bold text-foreground"}`}>{valor || "—"}</p>
+    </div>
+  );
+
+  return (
+    <div className="overflow-hidden rounded-lg border-2 border-border bg-card">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-secondary px-3 py-2 text-secondary-foreground">
+        <div className="min-w-0">
+          <p className="font-display text-sm font-black uppercase tracking-wide">Viagem {v.data.split("-").reverse().join("/")}</p>
+          <p className="truncate text-xs opacity-80">{v.veiculo || "—"} · {v.produto || "SEM PRODUTO"} · {v.motorista || "—"}</p>
+        </div>
+        <div className="text-right">
+          <p className="text-[10px] font-bold uppercase tracking-widest opacity-75">Peso total NFs</p>
+          <p className="font-display text-lg font-black text-primary">{kg(peso)}</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-x-3 gap-y-2 border-b-2 px-3 py-2 sm:grid-cols-4">
+        {campo("Entregas", entregas)}
+        {campo("Qtde. nas notas", String(qtdTotal))}
+        {campo("Peso entrada", kg(v.entrada), true)}
+        {campo("Peso saída", kg(v.saida), true)}
+        {campo("Peso líquido", kg(pesoLiquido(v)), true)}
+        {campo("Diferença", kg(diferenca(v.entrada, v.saida, peso)), true)}
+        {campo("Notas válidas", String(validas.length))}
+        {campo("Situação", v.viagem ? "Concluída" : "Em aberto")}
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[440px] text-left text-xs">
+          <thead className="bg-muted/60 text-[10px] font-black uppercase tracking-wide text-foreground">
+            <tr>
+              <th className="px-2 py-1.5">NF</th>
+              <th className="px-2 py-1.5">Entrega</th>
+              <th className="px-2 py-1.5">Qtd</th>
+              <th className="px-2 py-1.5">Local</th>
+              <th className="px-2 py-1.5 text-right">Peso</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {v.nfs.map((n, i) => (
+              <tr key={i} className={contaNf(n) ? "" : "text-muted-foreground line-through"}>
+                <td className="px-2 py-1.5 font-bold">{n.nf || "—"}</td>
+                <td className="px-2 py-1.5 font-semibold">{numeroEntrega(n.tipo) !== "—" ? `Entrega ${numeroEntrega(n.tipo)}` : n.tipo || "—"}</td>
+                <td className="px-2 py-1.5 font-bold">{Number(n.qtde) || 0}</td>
+                <td className="px-2 py-1.5">{n.local || "—"}</td>
+                <td className="px-2 py-1.5 text-right font-bold">{kg(Number(n.peso) || 0)}</td>
+              </tr>
+            ))}
+            {v.nfs.length === 0 && <tr><td colSpan={5} className="px-2 py-2 text-muted-foreground">Sem notas fiscais.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      {v.obs && <p className="border-t px-3 py-2 text-xs italic">Obs.: {v.obs}</p>}
+    </div>
+  );
+}
