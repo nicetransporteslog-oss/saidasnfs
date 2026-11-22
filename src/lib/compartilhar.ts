@@ -45,7 +45,7 @@ function desenharPlaca(g: CanvasRenderingContext2D, x: number, y: number, cor: s
   g.fillStyle = "#ffffff"; g.fillRect(x, y, 26, 16);
   g.strokeStyle = "#202020"; g.lineWidth = 1.5; g.strokeRect(x, y, 26, 16);
   g.fillStyle = cor; g.fillRect(x + 1.5, y + 1.5, 23, 5);
-  g.fillStyle = "#ffffff"; g.font = "bold 5px Barlow, sans-serif"; g.fillText("BRASIL", x + 3, y + 5.5);
+  g.fillStyle = "#ffffff"; g.font = "bold 5px Barlow, sans-serif"; g.fillText("FROTA", x + 3, y + 5.5);
 }
 
 /** Ícone de motorista (pessoa) ou ajudante (capacete) desenhado no canvas. */
