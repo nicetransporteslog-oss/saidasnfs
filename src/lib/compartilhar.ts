@@ -17,7 +17,7 @@ function resumo(v: Viagem) {
 
 export function textoViagem(v: Viagem) {
   const r = resumo(v);
-  const notas = v.nfs.map((n) => `• NF ${n.nf} — Entrega ${numeroEntrega(n)} — Qtd ${n.qtde || 0} — ${kg(Number(n.peso) || 0)}${n.local ? ` — ${n.local}` : ""} (${n.tipo})${contaNf(n) ? "" : " [não conta]"}`).join("\n");
+  const notas = v.nfs.map((n) => `• NF ${n.nf} — Entrega ${numeroEntrega(n)} — Qtd ${n.qtde || 0} — ${kg(Number(n.peso) || 0)}${n.local ? ` — ${n.local}` : ""} (${n.tipo})${n.concluida ? " ✓ concluída" : ""}${n.obs ? ` — Obs.: ${n.obs}` : ""}${contaNf(n) ? "" : " [não conta]"}`).join("\n");
   return `*NC Service — Viagem ${dataBR(v.data)}*
 Veículo: ${v.veiculo}
 Motorista: ${v.motorista || "—"}
@@ -97,9 +97,9 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
     g.fillStyle = texto; g.font = `${tamFonte}px Barlow, sans-serif`;
     const baseLinha = y + Math.max(8, Math.min(altLinha - 1, Math.round(altLinha * 0.75)));
     g.fillText((n.nf || "—").slice(0, 14), 62, baseLinha);
-    g.fillText(`Entrega ${numeroEntrega(n)}`.slice(0, 18), 220, baseLinha);
+    g.fillText(`Entrega ${numeroEntrega(n)}${n.concluida ? " ✓" : ""}`.slice(0, 20), 220, baseLinha);
     g.fillText(String(Number(n.qtde) || 0), 390, baseLinha);
-    g.fillText((n.local || n.tipo || "—").slice(0, 30), 500, baseLinha);
+    g.fillText(`${n.local || n.tipo || "—"}${n.obs ? ` · Obs: ${n.obs}` : ""}`.slice(0, 42), 500, baseLinha);
     g.font = `bold ${tamFonte}px Barlow, sans-serif`;
     const p = kg(Number(n.peso) || 0); g.fillText(p, W - 70 - g.measureText(p).width, baseLinha);
     g.globalAlpha = 1;
