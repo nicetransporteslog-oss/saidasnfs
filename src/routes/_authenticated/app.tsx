@@ -94,14 +94,18 @@ function CaminhaoAtego2425({
           className="absolute left-0 bottom-0 bg-primary/40 transition-all duration-700 ease-out"
           style={{ height: `${pct}%`, width: "100%" }}
         />
-        {/* Informações centralizadas no baú — sem caixa de botão */}
+        {/* Informações centralizadas no meio do baú — sem caixa de botão */}
         <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0"
-          style={{ background: "radial-gradient(ellipse at center, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.25) 45%, transparent 72%)" }}
-        />
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="flex w-full max-w-xl flex-col items-center px-3 text-center drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
+          className="pointer-events-none absolute flex items-center justify-center"
+          style={{
+            left: "25%",
+            top: "20%",
+            width: "57%",
+            height: "43%",
+            background: "radial-gradient(ellipse at center, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.25) 45%, transparent 72%)",
+          }}
+        >
+          <div className="flex w-full flex-col items-center px-2 text-center drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
             <p className="text-[10px] font-black uppercase tracking-[0.35em] text-white/85">Carga no baú</p>
             <p className="font-display text-4xl font-black leading-none text-white sm:text-5xl">{kg(peso)}</p>
             <p className={`mt-1 text-sm font-black uppercase tracking-wide sm:text-base ${sobrecarga ? "text-red-300" : "text-yellow-300"}`}>
