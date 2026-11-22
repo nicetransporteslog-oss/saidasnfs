@@ -165,6 +165,52 @@
   --sidebar-ring: oklch(0.78 0.13 250);
 }
 
+/* Tema claro: usado quando o usuário alterna pelo botão no cabeçalho. */
+.tema-claro {
+  --background: oklch(0.97 0 0);
+  --foreground: oklch(0.15 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.15 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.15 0 0);
+
+  --primary: oklch(0.70 0.15 250);
+  --primary-foreground: oklch(0.12 0 0);
+
+  --secondary: oklch(0.92 0.02 250);
+  --secondary-foreground: oklch(0.15 0 0);
+
+  --muted: oklch(0.94 0 0);
+  --muted-foreground: oklch(0.35 0 0);
+
+  --accent: oklch(0.85 0.08 250);
+  --accent-foreground: oklch(0.15 0 0);
+
+  --destructive: oklch(0.62 0.20 25);
+  --destructive-foreground: oklch(0.99 0 0);
+
+  --border: oklch(0.78 0 0);
+  --input: oklch(0.88 0 0);
+  --ring: oklch(0.70 0.15 250);
+
+  --chart-1: oklch(0.70 0.15 250);
+  --chart-2: oklch(0.72 0.12 85);
+  --chart-3: oklch(0.62 0.10 230);
+  --chart-4: oklch(0.82 0.05 250);
+  --chart-5: oklch(0.45 0 0);
+
+  --sidebar: oklch(0.95 0 0);
+  --sidebar-foreground: oklch(0.15 0 0);
+  --sidebar-primary: oklch(0.70 0.15 250);
+  --sidebar-primary-foreground: oklch(0.12 0 0);
+  --sidebar-accent: oklch(0.86 0.06 250);
+  --sidebar-accent-foreground: oklch(0.15 0 0);
+  --sidebar-border: oklch(0.80 0 0);
+  --sidebar-ring: oklch(0.70 0.15 250);
+
+  --stripe: linear-gradient(90deg, var(--primary) 0 33%, var(--secondary) 33% 100%);
+}
+
 @layer base {
   * {
     border-color: var(--color-border);
@@ -271,6 +317,26 @@ div.cartao-azul-corpo [class*="border-"] { border-color: rgba(255, 255, 255, 0.3
 div.cartao-azul-corpo input,
 div.cartao-azul-corpo textarea,
 div.cartao-azul-corpo [role="combobox"] { background: #3a3a3a !important; color: #fff !important; border-color: rgba(255, 255, 255, 0.35) !important; }
+
+/* Cards no modo claro: azul claro com textos escuros e negrito. */
+.tema-claro div.cartao-azul { background: #eaf5ff !important; color: #111 !important; border-color: #2d6fb8 !important; }
+.tema-claro div.cartao-azul-cabecalho { background: #d9ecff !important; color: #111 !important; border-bottom-color: #2d6fb8 !important; }
+.tema-claro div.cartao-azul-cabecalho .text-primary,
+.tema-claro div.cartao-azul-cabecalho .text-muted-foreground { color: #111 !important; opacity: 1 !important; }
+.tema-claro div.cartao-azul-corpo { background: #eaf5ff !important; color: #111 !important; }
+.tema-claro div.cartao-azul-corpo .text-foreground,
+.tema-claro div.cartao-azul-corpo .text-muted-foreground,
+.tema-claro div.cartao-azul-corpo .text-primary { color: #111 !important; }
+.tema-claro div.cartao-azul-corpo .bg-card { background: #fff !important; }
+.tema-claro div.cartao-azul-corpo [class*="bg-muted"] { background: #dceeff !important; }
+.tema-claro div.cartao-azul-corpo [class*="border-"] { border-color: #b9cde5 !important; }
+.tema-claro div.cartao-azul-corpo input,
+.tema-claro div.cartao-azul-corpo textarea,
+.tema-claro div.cartao-azul-corpo [role="combobox"] { background: #fff !important; color: #111 !important; border-color: #b9cde5 !important; }
+.tema-claro [role="tablist"] { background: #eaf5ff !important; border-color: #2d6fb8 !important; }
+.tema-claro [role="tablist"] [role="tab"] { color: #111 !important; }
+.tema-claro [role="tablist"] [role="tab"][data-state="active"] { background: #4ba3f7 !important; color: #111 !important; border-color: #2d6fb8 !important; }
+.tema-claro div.cartao-azul-corpo button.cartao-selecionado { background: #4ba3f7 !important; border-color: #2d6fb8 !important; color: #111 !important; }
 
 /* Ficha compartilhada nos Registros: fundo claro e textos escuros para leitura/impressão. */
 div.cartao-azul.ficha-clara { background: #fff !important; color: #111827 !important; border-color: #2d6fb8 !important; }

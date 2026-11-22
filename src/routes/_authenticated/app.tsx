@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel } from "@/lib/viagens-db";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
-import { Pencil, Save, X, Share2, LogOut, UserCog, Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Scale, Weight, Printer, Download, CarFront } from "lucide-react";
+import { Pencil, Save, X, Share2, LogOut, UserCog, Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Scale, Weight, Printer, Download, CarFront, Sun, Moon } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -185,6 +185,7 @@ function App() {
   const [listas, setListas] = useState<Listas>(listasPadrao);
   const [admin, setAdmin] = useState(false);
   const [semAcesso, setSemAcesso] = useState(false);
+  const [modoClaro, setModoClaro] = useState(() => localStorage.getItem("nc-tema") === "claro");
   const nav = useNavigate(); const qc = useQueryClient();
   const erro = (e: unknown) => toast.error("Não foi possível salvar: " + (e instanceof Error ? e.message : "erro"));
   useEffect(() => {
@@ -192,6 +193,10 @@ function App() {
     carregarViagens().then(setVs).catch(() => {});
     carregarListasNuvem().then(setListas).catch(() => {});
   }, []);
+  useEffect(() => {
+    document.documentElement.classList.toggle("tema-claro", modoClaro);
+    localStorage.setItem("nc-tema", modoClaro ? "claro" : "escuro");
+  }, [modoClaro]);
   const mudarListas = (l0: Listas) => { const l = comPadroes(l0); setListas(l); gravarListas(l).catch(erro); };
   const sair = async () => { await qc.cancelQueries(); qc.clear(); await supabase.auth.signOut(); nav({ to: "/auth", replace: true }); };
   if (semAcesso) return <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-4 text-center"><p>Seu acesso ao app foi desativado. Fale com o administrador.</p><Button onClick={sair}>Sair</Button></div>;
@@ -206,6 +211,10 @@ function App() {
             <p className="truncate text-xs opacity-70">Transportes · Controle de cargas</p>
           </div>
           <div className="ml-auto flex items-center gap-1">
+            <Button size="sm" variant="ghost" onClick={() => setModoClaro((v) => !v)} aria-label={modoClaro ? "Ativar modo escuro" : "Ativar modo claro"} title={modoClaro ? "Modo escuro" : "Modo claro"} className="hover:bg-sidebar-accent hover:text-secondary-foreground">
+              {modoClaro ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+              <span className="hidden sm:inline">{modoClaro ? "Escuro" : "Claro"}</span>
+            </Button>
             {admin && <Button asChild size="sm" variant="ghost" className="hover:bg-sidebar-accent hover:text-secondary-foreground"><Link to="/equipe"><UserCog className="h-4 w-4" /><span className="hidden sm:inline">Equipe</span></Link></Button>}
             <Button size="sm" variant="ghost" onClick={sair} className="hover:bg-sidebar-accent hover:text-secondary-foreground"><LogOut className="h-4 w-4" /><span className="hidden sm:inline">Sair</span></Button>
           </div>
@@ -338,7 +347,7 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
                     }`}
                   >
                     <PlacaVeiculo texto={c.veiculo} compacta />
-                    <span className={`text-xs font-bold ${cam === c.veiculo ? "text-[#111]" : "text-foreground"}`}>{kg(c.peso)}</span>
+                    <span className={`${cam === c.veiculo ? "text-sm font-black text-[#111]" : "text-xs font-bold text-foreground"}`}>{kg(c.peso)}</span>
                   </button>
                 ))}
                 {cam !== "todos" && (
@@ -492,7 +501,7 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
                 <div className="inline-flex overflow-hidden rounded-md border-2">
                   {(["NOTA", "ORÇAMENTO"] as const).map((d) => (
                     <button key={d} type="button" aria-label={`Documento ${d === "NOTA" ? "nota" : "orçamento"} ${i + 1}`} onClick={() => setNf(i, "tipoDocumento", d)}
-                      className={`px-3 py-1 text-xs font-black uppercase transition ${(n.tipoDocumento ?? "NOTA") === d ? "cartao-selecionado" : "bg-card text-white hover:bg-muted"}`}>
+                      className={`px-3 py-1 font-black uppercase transition ${(n.tipoDocumento ?? "NOTA") === d ? "cartao-selecionado text-sm" : "bg-card text-xs text-white hover:bg-muted"}`}>
                       {d === "NOTA" ? "Nota" : "Orçamento"}
                     </button>
                   ))}
