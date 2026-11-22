@@ -563,10 +563,20 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista }: { onS
     if (!v || listas[chave].some((x) => x.toLocaleUpperCase("pt-BR") === v.toLocaleUpperCase("pt-BR"))) return;
     onAdicionarLista(chave, chave === "veiculo" ? formatarPlaca(v) : v.toUpperCase());
   };
+  /** Acrescenta a nova nota sempre no fim, sem alterar os dados já digitados na nota atual. */
   const adicionarNota = () => {
     setF((p) => ({ ...p, nfs: [...p.nfs, nfVazia()] }));
     toast.success("Nota adicionada com sucesso");
     requestAnimationFrame(() => notasRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }));
+  };
+  /** Limpa somente os dados da última nota (a atual), mantendo a nota na lista e as demais intactas. */
+  const limparNotaAtual = () => {
+    setF((p) => {
+      if (p.nfs.length === 0) return p;
+      const i = p.nfs.length - 1;
+      return { ...p, nfs: p.nfs.map((n, j) => (j === i ? { ...nfVazia(), id: n.id ?? crypto.randomUUID() } : n)) };
+    });
+    toast.success("Dados da nota limpos");
   };
   const peso = f.nfs.filter(contaNf).reduce((s, n) => s + (Number(n.peso) || 0), 0);
   const suspensa = (label: string, k: "veiculo" | "motorista" | "ajudante" | "produto") => (
@@ -637,7 +647,11 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista }: { onS
           {suspensaLista("Forma de pagamento", "formaPagamento", f.formaPagamento ?? "", (v) => set("formaPagamento", v))}
         </CardContent></Card>
       <Card className="cartao-azul"><CardHeader className="cartao-azul-cabecalho"><CardTitle className="font-display uppercase">Notas e orçamentos <span className="ml-1 text-sm">({f.nfs.length})</span></CardTitle>
-        <Button className="h-9" variant="outline" onClick={adicionarNota}><Plus className="h-4 w-4" />Adicionar</Button></CardHeader>
+        <div className="flex items-center gap-2">
+          <Button className="h-9" variant="ghost" onClick={limparNotaAtual} title="Limpar dados da nota atual"><X className="h-4 w-4" />Limpar dados</Button>
+          <Button className="h-9" variant="outline" onClick={adicionarNota}><Plus className="h-4 w-4" />Adicionar</Button>
+        </div>
+      </CardHeader>
         <CardContent className="cartao-azul-corpo space-y-4" ref={notasRef}>
           {f.nfs.map((n, i) => (
             <div key={n.id ?? i} className="grid grid-cols-2 items-end gap-3 rounded-lg border-2 bg-card p-3 shadow-sm sm:grid-cols-3 lg:grid-cols-6">
