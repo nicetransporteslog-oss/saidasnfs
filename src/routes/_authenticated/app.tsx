@@ -627,7 +627,7 @@ function Lista({ vs, onDel }: { vs: Viagem[]; onDel: (id: string) => void }) {
           <FichaViagem v={v} />
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Button size="sm" className="h-10" onClick={() => baixarImagemViagem(v).catch(() => toast.error("Não foi possível gerar a imagem"))}><Download className="h-4 w-4" />Imagem</Button>
-            <Button size="sm" variant="outline" className="h-10" onClick={() => { try { imprimirViagem(v); } catch { toast.error("Não foi possível abrir a impressão"); } }}><Printer className="h-4 w-4" />PDF / Imprimir</Button>
+            <Button size="sm" variant="outline" className="h-10" onClick={() => imprimirViagem(v).catch(() => toast.error("Não foi possível abrir a impressão"))}><Printer className="h-4 w-4" />PDF / Imprimir</Button>
             <Button size="sm" className="h-10" onClick={() => compartilharViagem(v).catch(() => toast.error("Não foi possível compartilhar"))}><Share2 className="h-4 w-4" />WhatsApp</Button>
             <Button size="icon" variant="outline" className="h-10 w-10" onClick={() => confirm("Excluir viagem?") && onDel(v.id)} aria-label="Excluir viagem"><Trash2 className="h-4 w-4" /></Button>
           </div>
@@ -751,7 +751,7 @@ function PorViagem({ vs, onEdit }: { vs: Viagem[]; onEdit: (v: Viagem) => void }
           <div className="grid gap-2 sm:grid-cols-4">
             <Button variant="outline" className="h-10 w-full" onClick={() => onEdit(v)}><Pencil className="h-4 w-4" />Editar</Button>
             <Button variant="outline" className="h-10 w-full" onClick={() => baixarImagemViagem(v).catch(() => toast.error("Não foi possível gerar a imagem"))}><Download className="h-4 w-4" />Imagem</Button>
-            <Button variant="outline" className="h-10 w-full" onClick={() => { try { imprimirViagem(v); } catch { toast.error("Não foi possível abrir a impressão"); } }}><Printer className="h-4 w-4" />PDF / Imprimir</Button>
+            <Button variant="outline" className="h-10 w-full" onClick={() => imprimirViagem(v).catch(() => toast.error("Não foi possível abrir a impressão"))}><Printer className="h-4 w-4" />PDF / Imprimir</Button>
             <Button className="h-10 w-full" onClick={() => compartilharViagem(v).catch(() => toast.error("Não foi possível compartilhar"))}><Share2 className="h-4 w-4" />WhatsApp</Button>
           </div>
         </CardContent></Card>))}
