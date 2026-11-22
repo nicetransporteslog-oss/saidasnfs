@@ -4,6 +4,15 @@ export type Viagem = {
   id: string; data: string; produto: string; veiculo: string; motorista: string; ajudante: string;
   paletes: number; perfil: string; entrada: number; saida: number;
   celular: boolean; cartao: boolean; rastreado: boolean; viagemLonga?: boolean; viagem?: boolean; nfAcompanhar?: string; nfs: NF[]; obs?: string; faturadaPor?: string; comentarios?: ComentarioViagem[]; fotosCarga?: string[]; romaneio?: string[];
+  litrosCombustivel?: number; valorAbastecido?: number; kmAbastecido?: number; localAbastecimento?: string; formaPagamento?: string;
+};
+
+/** Placa com traço após as 3 primeiras letras (ex.: ABC-1D23). Preserva "—" e vazios. */
+export const formatarPlaca = (texto: string) => {
+  const s = String(texto ?? "").trim();
+  if (s === "" || s === "—") return s;
+  const limpo = s.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 7);
+  return limpo.length > 3 ? `${limpo.slice(0, 3)}-${limpo.slice(3)}` : limpo;
 };
 
 export const NAO_CONTA = ["REAGENDADA", "CANCELADA", "DEVOLUÇÃO"];

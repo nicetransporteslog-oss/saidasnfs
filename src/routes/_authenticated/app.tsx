@@ -19,7 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { InputComSugestoes, LocalPicker, Upload } from "@/components/campos";
 import { Ajudante, Motorista, PlacaVeiculo } from "@/components/Identificacao";
-import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferenca, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, pesoPorMes, kg, listasPadrao, comPadroes, type Listas, type Viagem, type NF } from "@/lib/viagens";
+import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferenca, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, pesoPorMes, kg, listasPadrao, comPadroes, formatarPlaca, type Listas, type Viagem, type NF } from "@/lib/viagens";
 
 export const Route = createFileRoute("/_authenticated/app")({
   head: () => ({
@@ -202,7 +202,7 @@ function App() {
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           <div className="rounded-lg bg-accent p-2 text-accent-foreground"><Truck className="h-6 w-6" /></div>
           <div className="min-w-0">
-            <h1 className="font-display text-2xl font-bold uppercase leading-none tracking-wide">NC Service</h1>
+            <h1 className="font-display text-2xl font-bold uppercase leading-none tracking-wide text-black">NC Service</h1>
             <p className="truncate text-xs opacity-70">Transportes · Controle de cargas</p>
           </div>
           <div className="ml-auto flex items-center gap-1">
@@ -424,7 +424,7 @@ const nfVazia = (): NF => ({ nf: "", qtde: 0, peso: 0, cliente: "", local: "", t
 
 function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) => Promise<void>; listas: Listas; inicial: Viagem | null; onCancel: () => void }) {
   const hoje = new Date().toISOString().slice(0, 10);
-  const vazio = (): Omit<Viagem, "id"> => ({ data: hoje, produto: "", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagemLonga: false, nfs: [nfVazia()], fotosCarga: [], romaneio: [] });
+  const vazio = (): Omit<Viagem, "id"> => ({ data: hoje, produto: "", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagemLonga: false, nfs: [nfVazia()], fotosCarga: [], romaneio: [], litrosCombustivel: 0, valorAbastecido: 0, kmAbastecido: 0, localAbastecimento: "", formaPagamento: "" });
   const [f, setF] = useState<Omit<Viagem, "id">>(() => inicial ? { ...inicial, nfs: inicial.nfs.map((n) => ({ ...n })) } : vazio());
   const [salvando, setSalvando] = useState(false);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }));
@@ -449,7 +449,8 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
       <Card><CardHeader><CardTitle className="font-display uppercase">{inicial ? "Editar viagem" : "Dados da viagem"}</CardTitle></CardHeader>
         <CardContent className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-1"><Label>Data</Label><Input type="date" value={f.data} onChange={(e) => set("data", e.target.value)} /></div>
-          {suspensa("Veículo (placa)", "veiculo")}{suspensa("Motorista", "motorista")}{suspensa("Ajudante", "ajudante")}
+          <div className="space-y-1"><Label>Veículo (placa)</Label><div className="relative"><CarFront className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-label="Placa do veículo" /><InputComSugestoes className="pl-9 font-mono uppercase tracking-wider" value={f.veiculo} onChange={(e) => set("veiculo", formatarPlaca(e.target.value))} sugestoes={listas.veiculo.map(formatarPlaca)} placeholder="ABC-1D23" /></div></div>
+          {suspensa("Motorista", "motorista")}{suspensa("Ajudante", "ajudante")}
           {suspensa("Produto", "produto")}
           <div className="space-y-1"><Label>Paletes</Label><Input type="number" inputMode="numeric" value={f.paletes || ""} onChange={(e) => set("paletes", Number(e.target.value))} /></div>
           <div className="space-y-1"><Label>Peso entrada (kg)</Label><Input type="number" inputMode="decimal" value={f.entrada || ""} onChange={(e) => set("entrada", Number(e.target.value))} /></div>
@@ -464,6 +465,14 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
         <CardContent className="grid gap-3 md:grid-cols-2">
           <Upload label="Fotos da carga" value={f.fotosCarga ?? []} onChange={(a) => set("fotosCarga", a)} />
           <Upload label="Romaneio de embarque" value={f.romaneio ?? []} onChange={(a) => set("romaneio", a)} />
+        </CardContent></Card>
+      <Card><CardHeader><CardTitle className="font-display uppercase">Abastecimento</CardTitle></CardHeader>
+        <CardContent className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="space-y-1"><Label>Litros de combustível abastecidos</Label><Input type="number" inputMode="decimal" value={f.litrosCombustivel || ""} onChange={(e) => set("litrosCombustivel", Number(e.target.value))} placeholder="0" /></div>
+          <div className="space-y-1"><Label>Valor abastecido (R$)</Label><Input type="number" inputMode="decimal" value={f.valorAbastecido || ""} onChange={(e) => set("valorAbastecido", Number(e.target.value))} placeholder="0,00" /></div>
+          <div className="space-y-1"><Label>KM abastecido</Label><Input type="number" inputMode="decimal" value={f.kmAbastecido || ""} onChange={(e) => set("kmAbastecido", Number(e.target.value))} placeholder="0" /></div>
+          <div className="space-y-1"><Label>Local de abastecimento</Label><InputComSugestoes value={f.localAbastecimento ?? ""} onChange={(e) => set("localAbastecimento", e.target.value)} sugestoes={listas.local} placeholder="Posto / local" /></div>
+          <div className="space-y-1"><Label>Forma de pagamento</Label><InputComSugestoes value={f.formaPagamento ?? ""} onChange={(e) => set("formaPagamento", e.target.value)} sugestoes={["PIX", "DINHEIRO", "CARTÃO", "CARTÃO DE CRÉDITO", "CARTÃO DE DÉBITO", "BOLETO", "VALE"]} placeholder="PIX, dinheiro..." /></div>
         </CardContent></Card>
       <Card><CardHeader className="flex-row flex-wrap items-center justify-between gap-3"><CardTitle className="font-display uppercase">Notas fiscais</CardTitle>
         <Button className="h-10" variant="outline" onClick={() => set("nfs", [...f.nfs, nfVazia()])}><Plus className="h-4 w-4" />Nota fiscal</Button></CardHeader>

@@ -1,4 +1,4 @@
-import { kg, pesoViagem, pesoLiquido, diferenca, contaNf, nfsValidas, type Viagem, type NF } from "./viagens";
+import { kg, pesoViagem, pesoLiquido, diferenca, contaNf, nfsValidas, formatarPlaca, type Viagem, type NF } from "./viagens";
 
 const dataBR = (d: string) => d.split("-").reverse().join("/");
 const numeroEntrega = (n: NF) => (n.tipo.match(/\d+/) ?? [])[0] ?? "—";
@@ -19,7 +19,7 @@ export function textoViagem(v: Viagem) {
   const r = resumo(v);
   const notas = v.nfs.map((n) => `• NF ${n.nf} — Qtd ${n.qtde || 0} — ${kg(Number(n.peso) || 0)}${n.local ? ` — ${n.local}` : ""} (${n.tipo})${n.faturadaPor ? ` — Faturada por: ${n.faturadaPor}` : ""}${n.concluida ? " ✓ concluída" : ""}${n.obs ? ` — Obs.: ${n.obs}` : ""}${contaNf(n) ? "" : " [não conta]"} — Entrega ${numeroEntrega(n)}`).join("\n");
   return `*NC Service — Viagem ${dataBR(v.data)}*
-🚚 Veículo: ${v.veiculo}
+🚚 Veículo: ${formatarPlaca(v.veiculo)}
 👤 Motorista: ${v.motorista || "—"}
 👷 Ajudante: ${v.ajudante || "—"}
 Produto: ${v.produto || "—"}
@@ -70,7 +70,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   c.width = W; c.height = H;
   const g = c.getContext("2d")!;
 
-  const verde = css("--primary", "#0d4d2c");
+  const azul = css("--primary", "#1e40af");
   const dourado = css("--chart-2", "#b8860b");
   const cinzaEscuro = css("--secondary", "#1f2937");
   const texto = "#111827";
@@ -80,9 +80,9 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   const dir = (s: string, x: number, y: number) => g.fillText(s, x - g.measureText(s).width, y);
 
   g.fillStyle = "#ffffff"; g.fillRect(0, 0, W, H);
-  g.fillStyle = verde; g.fillRect(0, 0, W, 54);
+  g.fillStyle = azul; g.fillRect(0, 0, W, 54);
   g.fillStyle = dourado; g.fillRect(0, 54, W * 0.35, 5); g.fillStyle = cinzaEscuro; g.fillRect(W * 0.35, 54, W, 5);
-  g.fillStyle = "#ffffff"; g.font = "bold 32px 'Barlow Condensed', sans-serif"; g.fillText("NC SERVICE", M, 38);
+  g.fillStyle = "#000000"; g.font = "bold 32px 'Barlow Condensed', sans-serif"; g.fillText("NC SERVICE", M, 38);
   g.font = "bold 15px Barlow, sans-serif"; dir(`FICHA DE VIAGEM · ${dataBR(v.data)}`, W - M, 37);
 
   // Uma única linha com os oito campos principais.
@@ -90,11 +90,11 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   const campo = (rot: string, val: string, x: number, destaque = false, icone?: (ix: number, iy: number) => void) => {
     g.fillStyle = cinza; g.font = "bold 10px Barlow, sans-serif"; g.fillText(rot.toUpperCase(), x, y);
     if (icone) icone(x, y + 3);
-    g.fillStyle = destaque ? verde : texto; g.font = `bold ${destaque ? 16 : 15}px Barlow, sans-serif`;
+    g.fillStyle = destaque ? azul : texto; g.font = `bold ${destaque ? 16 : 15}px Barlow, sans-serif`;
     g.fillText((val || "—").slice(0, icone ? 10 : 14), x + (icone ? 31 : 0), y + 17);
   };
   const largura = (W - M * 2) / 8;
-  campo("Veículo", v.veiculo, M, false, (ix, iy) => desenharPlaca(g, ix, iy, verde));
+  campo("Veículo", formatarPlaca(v.veiculo), M, false, (ix, iy) => desenharPlaca(g, ix, iy, azul));
   campo("Produto", v.produto, M + largura);
   campo("Motorista", v.motorista, M + largura * 2, false, (ix, iy) => desenharPessoa(g, ix, iy, cinzaEscuro));
   campo("Ajudante", v.ajudante, M + largura * 3, false, (ix, iy) => desenharPessoa(g, ix, iy, cinzaEscuro, dourado));
@@ -149,7 +149,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   }
 
   // Faixa de totais fixa no rodapé.
-  g.fillStyle = verde; g.fillRect(M, H - 52, W - M * 2, 34);
+  g.fillStyle = azul; g.fillRect(M, H - 52, W - M * 2, 34);
   g.fillStyle = "#ffffff"; g.font = "bold 18px Barlow, sans-serif";
   g.fillText(`PESO TOTAL DAS NFs: ${kg(r.peso)}`, M + 12, H - 29);
   g.font = "bold 14px Barlow, sans-serif";
