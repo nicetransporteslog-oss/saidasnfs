@@ -17,12 +17,13 @@ function resumo(v: Viagem) {
 
 export function textoViagem(v: Viagem) {
   const r = resumo(v);
-  const notas = v.nfs.map((n) => `• NF ${n.nf} — Entrega ${numeroEntrega(n)} — Qtd ${n.qtde || 0} — ${kg(Number(n.peso) || 0)}${n.local ? ` — ${n.local}` : ""} (${n.tipo})${n.concluida ? " ✓ concluída" : ""}${n.obs ? ` — Obs.: ${n.obs}` : ""}${contaNf(n) ? "" : " [não conta]"}`).join("\n");
+  const notas = v.nfs.map((n) => `• NF ${n.nf} — Entrega ${numeroEntrega(n)} — Qtd ${n.qtde || 0} — ${kg(Number(n.peso) || 0)}${n.local ? ` — ${n.local}` : ""} (${n.tipo})${n.concluida ? " ✓ concluída" : ""}${contaNf(n) ? "" : " [não conta]"}`).join("\n");
   return `*NC Service — Viagem ${dataBR(v.data)}*
 Veículo: ${v.veiculo}
 Motorista: ${v.motorista || "—"}
 Ajudante: ${v.ajudante || "—"}
 Produto: ${v.produto || "—"}
+Faturada por: ${v.faturadaPor || "—"}
 
 *Notas fiscais*
 ${notas || "—"}
@@ -33,7 +34,7 @@ Peso líquido: ${kg(r.liquido)}
 Diferença: ${kg(r.diferenca)}
 Entregas: ${r.entregas} | Quantidade nas notas: ${r.qtd}
 Paletes: ${v.paletes || 0}
-Situação: ${v.viagem ? "Concluída" : "Em aberto"}${v.obs ? `\n\nObs.: ${v.obs}` : ""}`;
+Situação: ${v.viagem ? "Concluída" : "Em aberto"}`;
 }
 
 function css(nome: string, fallback: string) {
@@ -60,7 +61,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   g.fillStyle = verde; g.fillRect(0, 0, W, 110);
   g.fillStyle = dourado; g.fillRect(0, 110, W * 0.35, 8); g.fillStyle = cinzaEscuro; g.fillRect(W * 0.35, 110, W, 8);
   g.fillStyle = "#ffffff"; g.font = "bold 46px 'Barlow Condensed', sans-serif"; g.fillText("NC SERVICE", 50, 60);
-  g.font = "bold 22px Barlow, sans-serif"; g.fillText(`FICHA DE VIAGEM · ${dataBR(v.data)}`, 50, 94);
+  g.font = "bold 22px Barlow, sans-serif"; g.fillText(`FICHA DE VIAGEM · ${dataBR(v.data)} · FATURADA POR: ${(v.faturadaPor || "—").slice(0, 40)}`, 50, 94);
 
   let y = 160;
   const campo = (rot: string, val: string, x: number, destaque = false) => {
@@ -99,7 +100,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
     g.fillText((n.nf || "—").slice(0, 14), 62, baseLinha);
     g.fillText(`Entrega ${numeroEntrega(n)}${n.concluida ? " ✓" : ""}`.slice(0, 20), 220, baseLinha);
     g.fillText(String(Number(n.qtde) || 0), 390, baseLinha);
-    g.fillText(`${n.local || n.tipo || "—"}${n.obs ? ` · Obs: ${n.obs}` : ""}`.slice(0, 42), 500, baseLinha);
+    g.fillText((n.local || n.tipo || "—").slice(0, 42), 500, baseLinha);
     g.font = `bold ${tamFonte}px Barlow, sans-serif`;
     const p = kg(Number(n.peso) || 0); g.fillText(p, W - 70 - g.measureText(p).width, baseLinha);
     g.globalAlpha = 1;
@@ -118,10 +119,6 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   y += 30;
   g.fillStyle = verde; g.font = "bold 21px Barlow, sans-serif";
   g.fillText(`ENTREGAS: ${r.entregas}    ·    QUANTIDADE NAS NOTAS: ${r.qtd}`, 50, y);
-
-  if (v.obs) {
-    y += 30; g.fillStyle = cinza; g.font = "17px Barlow, sans-serif"; g.fillText(`Obs.: ${v.obs}`.slice(0, 130), 50, y);
-  }
 
   g.fillStyle = cinza; g.font = "15px Barlow, sans-serif"; g.fillText("NC Service · Ficha de viagem · Página 1/1", 50, H - 18);
   return new Promise((resolve) => c.toBlob((b) => resolve(b!), "image/png"));

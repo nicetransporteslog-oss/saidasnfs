@@ -179,7 +179,6 @@ function CartaoViagemPainel({ v }: { v: Viagem }) {
           ))}
           {v.nfs.length === 0 && <p className="px-2 py-1.5 text-muted-foreground">Sem notas fiscais.</p>}
         </div>
-        {v.obs && <p className="rounded-md bg-muted p-2 italic">Obs.: {v.obs}</p>}
       </CardContent>
     </Card>
   );
@@ -428,19 +427,19 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
   );
 }
 
-const nfVazia = (): NF => ({ nf: "", qtde: 0, peso: 0, cliente: "", local: "", tipo: "ENTREGA 1", conferida: false, concluida: false, obs: "" });
+const nfVazia = (): NF => ({ nf: "", qtde: 0, peso: 0, cliente: "", local: "", tipo: "ENTREGA 1", conferida: false, concluida: false });
 
 function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) => Promise<void>; listas: Listas; inicial: Viagem | null; onCancel: () => void }) {
   const hoje = new Date().toISOString().slice(0, 10);
-  const vazio = (): Omit<Viagem, "id"> => ({ data: hoje, produto: "", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagemLonga: false, nfs: [nfVazia()], fotosCarga: [], romaneio: [] });
+  const vazio = (): Omit<Viagem, "id"> => ({ data: hoje, produto: "", veiculo: "", motorista: "", ajudante: "", faturadaPor: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagemLonga: false, nfs: [nfVazia()], fotosCarga: [], romaneio: [] });
   const [f, setF] = useState<Omit<Viagem, "id">>(() => inicial ? { ...inicial, nfs: inicial.nfs.map((n) => ({ ...n })) } : vazio());
   const [salvando, setSalvando] = useState(false);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }));
   const setNf = (i: number, k: keyof NF, v: string | number | boolean) => setF((p) => ({ ...p, nfs: p.nfs.map((n, j) => (j === i ? { ...n, [k]: v } : n)) }));
   const peso = f.nfs.filter(contaNf).reduce((s, n) => s + (Number(n.peso) || 0), 0);
-  const suspensa = (label: string, k: "veiculo" | "motorista" | "ajudante" | "produto") => (
+  const suspensa = (label: string, k: "veiculo" | "motorista" | "ajudante" | "produto" | "faturadaPor") => (
     <div className="space-y-1"><Label>{label}</Label>
-      <Select value={f[k]} onValueChange={(v) => set(k, v)}>
+      <Select value={f[k] ?? ""} onValueChange={(v) => set(k, v)}>
         <SelectTrigger aria-label={label}><SelectValue placeholder={listas[k].length ? "Selecione" : "Adicione na aba Listas"} /></SelectTrigger>
         <SelectContent>{[...new Set([...listas[k], ...(f[k] ? [f[k]] : [])])].map((o) => <SelectItem key={o} value={o}>{k === "veiculo" ? <PlacaVeiculo texto={o} compacta /> : o}</SelectItem>)}</SelectContent>
       </Select></div>
@@ -459,6 +458,7 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
           <div className="space-y-1"><Label>Data</Label><Input type="date" value={f.data} onChange={(e) => set("data", e.target.value)} /></div>
           {suspensa("Veículo (placa)", "veiculo")}{suspensa("Motorista", "motorista")}{suspensa("Ajudante", "ajudante")}
           {suspensa("Produto", "produto")}
+          {suspensa("Faturada por", "faturadaPor")}
           <div className="space-y-1"><Label>Paletes</Label><Input type="number" inputMode="numeric" value={f.paletes || ""} onChange={(e) => set("paletes", Number(e.target.value))} /></div>
           <div className="space-y-1"><Label>Peso entrada (kg)</Label><Input type="number" inputMode="decimal" value={f.entrada || ""} onChange={(e) => set("entrada", Number(e.target.value))} /></div>
           <div className="space-y-1"><Label>Peso saída (kg)</Label><Input type="number" inputMode="decimal" value={f.saida || ""} onChange={(e) => set("saida", Number(e.target.value))} /></div>
@@ -476,7 +476,6 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
       <Card><CardHeader className="flex-row flex-wrap items-center justify-between gap-3"><CardTitle className="font-display uppercase">Notas fiscais</CardTitle>
         <Button className="h-10" variant="outline" onClick={() => set("nfs", [...f.nfs, nfVazia()])}><Plus className="h-4 w-4" />Nota fiscal</Button></CardHeader>
         <CardContent className="space-y-4">
-          <div className="space-y-1"><Label htmlFor="obs">Observações</Label><Textarea id="obs" rows={3} placeholder="Anotações sobre as notas fiscais..." value={f.obs ?? ""} onChange={(e) => set("obs", e.target.value)} /></div>
           {f.nfs.map((n, i) => (
             <div key={i} className="grid grid-cols-2 items-end gap-3 border-t pt-4 sm:grid-cols-3 lg:grid-cols-6">
               <div className="space-y-1"><Label htmlFor={`nf-${i}`}>Nota fiscal</Label><Input id={`nf-${i}`} value={n.nf} onChange={(e) => setNf(i, "nf", e.target.value)} /></div>
@@ -492,10 +491,6 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
                 <Button size="icon" variant="outline" className="h-10 w-10 shrink-0" title="Remover nota" aria-label={`Remover nota ${i + 1}`} onClick={() => set("nfs", f.nfs.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
               </div>
               <div className="col-span-2 sm:col-span-3 lg:col-span-6"><Upload label="NF assinada" multiplo={false} value={n.assinada ? [n.assinada] : []} onChange={(a) => setNf(i, "assinada", a[0] ?? "")} /></div>
-              <div className="col-span-2 space-y-1 sm:col-span-3 lg:col-span-6">
-                <Label htmlFor={`nf-obs-${i}`}>Observações da nota</Label>
-                <Textarea id={`nf-obs-${i}`} rows={2} placeholder="Observações desta nota..." value={n.obs ?? ""} onChange={(e) => setNf(i, "obs", e.target.value)} />
-              </div>
             </div>
           ))}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-secondary p-4 text-secondary-foreground">
@@ -614,7 +609,7 @@ function Comentarios({ vs, onSave }: { vs: Viagem[]; onSave: (v: Viagem) => Prom
 
 function GerenciarListas({ listas, onChange }: { listas: Listas; onChange: (l: Listas) => void }) {
   const [txt, setTxt] = useState<Record<string, string>>({});
-  const grupos: [keyof Listas, string][] = [["veiculo", "Veículos (placa)"], ["motorista", "Motoristas"], ["ajudante", "Ajudantes"], ["produto", "Produtos"], ["local", "Locais de entrega"]];
+  const grupos: [keyof Listas, string][] = [["veiculo", "Veículos (placa)"], ["motorista", "Motoristas"], ["ajudante", "Ajudantes"], ["faturadaPor", "Faturada por"], ["produto", "Produtos"], ["local", "Locais de entrega"]];
   const add = (k: keyof Listas) => {
     const v = (txt[k] || "").trim().replace(/\s+/g, " ").toUpperCase();
     if (!v) return; if (listas[k].includes(v)) { toast.error("Já existe na lista"); return; }

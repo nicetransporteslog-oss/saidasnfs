@@ -3,7 +3,7 @@ export type ComentarioViagem = { id: string; texto: string; criadoEm: string };
 export type Viagem = {
   id: string; data: string; produto: string; veiculo: string; motorista: string; ajudante: string;
   paletes: number; perfil: string; entrada: number; saida: number;
-  celular: boolean; cartao: boolean; rastreado: boolean; viagemLonga?: boolean; viagem?: boolean; nfAcompanhar?: string; nfs: NF[]; obs?: string; comentarios?: ComentarioViagem[]; fotosCarga?: string[]; romaneio?: string[];
+  celular: boolean; cartao: boolean; rastreado: boolean; viagemLonga?: boolean; viagem?: boolean; nfAcompanhar?: string; nfs: NF[]; obs?: string; faturadaPor?: string; comentarios?: ComentarioViagem[]; fotosCarga?: string[]; romaneio?: string[];
 };
 
 export const NAO_CONTA = ["REAGENDADA", "CANCELADA", "DEVOLUÇÃO"];
@@ -74,16 +74,16 @@ export function carregar(): Viagem[] {
 }
 export function salvar(vs: Viagem[]) { localStorage.setItem(KEY, JSON.stringify(vs)); }
 export const kg = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " kg";
-export type Listas = { veiculo: string[]; motorista: string[]; ajudante: string[]; produto: string[]; local: string[] };
+export type Listas = { veiculo: string[]; motorista: string[]; ajudante: string[]; produto: string[]; local: string[]; faturadaPor: string[] };
 const LKEY = "saidas-listas-v1";
 export const PRODUTOS_PADRAO = ["PERFIL", "SUCATA", "TARUGO", "LINGOTE", "RETIRA PARA COMPRAS", "MANUTENÇÃO", "REFUSÃO"];
-export const listasPadrao: Listas = { veiculo: [], motorista: [], ajudante: [], produto: PRODUTOS_PADRAO, local: [] };
+export const listasPadrao: Listas = { veiculo: [], motorista: [], ajudante: [], produto: PRODUTOS_PADRAO, local: [], faturadaPor: [] };
 /** Junta os produtos padrão com os que a equipe adicionou. */
 /** Caixa alta, sem espaços sobrando e sem itens repetidos. */
 export const normalizarLista = (xs: string[]) => [...new Set(xs.map((x) => x.trim().replace(/\s+/g, " ").toUpperCase()).filter(Boolean))].sort();
 export const comPadroes = (l: Listas): Listas => ({
   veiculo: normalizarLista(l.veiculo ?? []), motorista: normalizarLista(l.motorista ?? []), ajudante: normalizarLista(l.ajudante ?? []),
-  local: normalizarLista(l.local ?? []), produto: normalizarLista([...PRODUTOS_PADRAO, ...(l.produto ?? [])]),
+  local: normalizarLista(l.local ?? []), faturadaPor: normalizarLista(l.faturadaPor ?? []), produto: normalizarLista([...PRODUTOS_PADRAO, ...(l.produto ?? [])]),
 });
 export function carregarListas(): Listas {
   try { const r = localStorage.getItem(LKEY); return r ? { ...listasPadrao, ...JSON.parse(r) } : listasPadrao; } catch { return listasPadrao; }

@@ -36,6 +36,7 @@ export function FichaViagem({ v }: { v: Viagem }) {
         {campo("Diferença", kg(diferenca(v.entrada, v.saida, peso)), true)}
         {campo("Notas válidas", String(validas.length))}
         {campo("Situação", v.viagem ? "Concluída" : "Em aberto")}
+        {campo("Faturada por", v.faturadaPor || "—")}
       </div>
 
       <div className="overflow-x-auto">
@@ -55,7 +56,7 @@ export function FichaViagem({ v }: { v: Viagem }) {
                 <td className="px-2 py-1.5 font-bold">{n.nf || "—"}</td>
                 <td className="px-2 py-1.5 font-semibold">{numeroEntrega(n.tipo) !== "—" ? `Entrega ${numeroEntrega(n.tipo)}` : n.tipo || "—"}{n.concluida && <span className="ml-1 text-primary">✓</span>}</td>
                 <td className="px-2 py-1.5 font-bold">{Number(n.qtde) || 0}</td>
-                <td className="px-2 py-1.5"><span>{n.local || "—"}</span>{n.obs && <span className="mt-0.5 block text-[10px] italic text-muted-foreground" title={n.obs}>Obs.: {n.obs}</span>}</td>
+                <td className="px-2 py-1.5">{n.local || "—"}</td>
                 <td className="px-2 py-1.5 text-right font-bold">{kg(Number(n.peso) || 0)}</td>
               </tr>
             ))}
@@ -67,7 +68,6 @@ export function FichaViagem({ v }: { v: Viagem }) {
         <span className="text-xs font-black uppercase tracking-wide text-muted-foreground">Entregas · Qtde. nas notas</span>
         <span className="font-display text-base font-black text-primary">{entregas} · {qtdTotal}</span>
       </div>
-      {v.obs && <p className="border-t px-3 py-2 text-xs italic">Obs.: {v.obs}</p>}
     </div>
   );
 }
