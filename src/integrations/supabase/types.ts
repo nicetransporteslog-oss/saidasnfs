@@ -29,6 +29,33 @@ export type Database = {
         }
         Relationships: []
       }
+      logs: {
+        Row: {
+          acao: string
+          criado_em: string
+          detalhes: string
+          id: number
+          tipo: string
+          usuario: string
+        }
+        Insert: {
+          acao: string
+          criado_em?: string
+          detalhes?: string
+          id?: never
+          tipo?: string
+          usuario: string
+        }
+        Update: {
+          acao?: string
+          criado_em?: string
+          detalhes?: string
+          id?: never
+          tipo?: string
+          usuario?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
