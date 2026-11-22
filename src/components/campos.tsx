@@ -34,7 +34,7 @@ export function LocalPicker({ value, opcoes, onChange }: { value: string; opcoes
 
 function Miniatura({ path, onRemove }: { path: string; onRemove: () => void }) {
   const [url, setUrl] = useState("");
-  useEffect(() => { supabase.storage.from("cargas").createSignedUrl(path, 3600).then(({ data }) => setUrl(data?.signedUrl ?? "")); }, [path]);
+  useEffect(() => { supabase.storage.from("cargas").createSignedUrl(path, 120).then(({ data }) => setUrl(data?.signedUrl ?? "")); }, [path]);
   const pdf = path.toLowerCase().endsWith(".pdf");
   return (
     <div className="relative h-16 w-16 overflow-hidden rounded border bg-muted">

@@ -1,6 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
 import { Truck } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,7 +8,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { usuarioParaEmail, SENHA_MIN } from "@/lib/usuario";
-import { criarPrimeiroAdmin, precisaPrimeiroAdmin } from "@/lib/equipe.functions";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -27,20 +25,16 @@ export const Route = createFileRoute("/auth")({
 
 function Auth() {
   const nav = useNavigate();
-  const precisa = useServerFn(precisaPrimeiroAdmin);
-  const criar = useServerFn(criarPrimeiroAdmin);
-  const [primeiro, setPrimeiro] = useState(false);
+  const primeiro = false;
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [carregando, setCarregando] = useState(false);
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => { if (data.user) nav({ to: "/app", replace: true }); });
-    precisa().then((r) => setPrimeiro(r.precisa)).catch(() => {});
   }, []);
   const entrar = async (e: React.FormEvent) => {
     e.preventDefault(); setCarregando(true);
     try {
-      if (primeiro) await criar({ data: { email, senha } });
       const { error } = await supabase.auth.signInWithPassword({ email: usuarioParaEmail(email), password: senha });
       if (error) { toast.error("Usuário ou senha incorretos"); return; }
       nav({ to: "/app", replace: true });
