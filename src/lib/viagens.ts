@@ -4,11 +4,18 @@ import { PLACAS_PADRAO } from "./placas-padrao";
 export type TipoDocumento = "NOTA" | "ORÇAMENTO";
 export type NF = { id?: string; nf: string; qtde: number; peso: number; cliente: string; local: string; tipo: string; conferida: boolean; assinada?: string; concluida?: boolean; parcial?: boolean; tipoDocumento?: TipoDocumento; faturadaPor?: string; obs?: string };
 export type ComentarioViagem = { id: string; texto: string; criadoEm: string };
+/** Linha da programação de entregas (modelo da imagem de referência). */
+export type ProgramacaoLinha = {
+  id: string; data: string; veiculo: string; motorista: string; ajudante: string;
+  entrega: string; peso: number; tipoLocal: string; viagem: string;
+};
 export type Viagem = {
   id: string; data: string; produto: string; veiculo: string; motorista: string; ajudante: string;
   paletes: number; perfil: string; entrada: number; saida: number;
   celular: boolean; cartao: boolean; rastreado: boolean; viagemLonga?: boolean; viagem?: boolean; nfAcompanhar?: string; nfs: NF[]; obs?: string; faturadaPor?: string; comentarios?: ComentarioViagem[]; fotosCarga?: string[]; romaneio?: string[];
   litrosCombustivel?: number; valorAbastecido?: number; kmAbastecido?: number; localAbastecimento?: string; formaPagamento?: string;
+  /** Registro exclusivo da programação de entregas — não aparece no Painel nem em Registros. */
+  ehProgramacao?: boolean; programacao?: ProgramacaoLinha[];
 };
 
 /** Placa com traço após as 3 primeiras letras (ex.: ABC-1D23). Preserva "—" e vazios. */
@@ -136,3 +143,17 @@ export function carregarListas(): Listas {
   try { const r = localStorage.getItem(LKEY); return r ? { ...listasPadrao, ...JSON.parse(r) } : listasPadrao; } catch { return listasPadrao; }
 }
 export function salvarListas(l: Listas) { localStorage.setItem(LKEY, JSON.stringify(l)); }
+
+/** Identificador único do registro que guarda a programação de entregas. */
+export const ID_PROGRAMACAO = "programacao-geral";
+export const TIPOS_VIAGEM_PROGRAMACAO = ["DIRETA", "RETIRA", "COLETA", "REFUSAO", "SUCATA / TARUGO", "MANUTENCAO", "REAGENDADA", "CANCELADA", "DEVOLUÇÃO"];
+export const SITUACOES_NOTA = ["CONFERIDA", "CONCLUIDA", "PARCIAL"] as const;
+
+/** Situações ativas de uma nota, derivadas dos marcadores já existentes. */
+export const situacoesNota = (n: NF): string[] => SITUACOES_NOTA.filter((s) =>
+  s === "CONFERIDA" ? !!n.conferida : s === "CONCLUIDA" ? !!n.concluida : !!n.parcial) as string[];
+
+/** Aplica a seleção da lista suspensa de situação aos marcadores da nota. */
+export const aplicarSituacoesNota = (n: NF, sit: string[]): NF => ({
+  ...n, conferida: sit.includes("CONFERIDA"), concluida: sit.includes("CONCLUIDA"), parcial: sit.includes("PARCIAL"),
+});
