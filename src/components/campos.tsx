@@ -2,13 +2,14 @@ import { useEffect, useId, useState, type ComponentProps } from "react";
 import { toast } from "sonner";
 import { Camera, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-const SEP = " + ";
+const SEP = " / ";
+/** Aceita also o separador antigo (+) para não perder locais já salvos. */
+const separar = (v: string) => v.split(/\s*(?:\+|\/)\s*/).map((x) => x.trim()).filter(Boolean);
 
 /** Campo de texto com sugestões dos valores já cadastrados. */
 export function InputComSugestoes({ sugestoes, ...props }: ComponentProps<typeof Input> & { sugestoes: string[] }) {
@@ -25,9 +26,9 @@ export function InputComSugestoes({ sugestoes, ...props }: ComponentProps<typeof
   );
 }
 
-/** Lista suspensa de local de entrega: escolhe até 2 locais. */
+/** Lista suspensa de local de entrega: escolhe até 2 locais, exibidos com destaque. */
 export function LocalPicker({ value, opcoes, onChange }: { value: string; opcoes: string[]; onChange: (v: string) => void }) {
-  const sel = value ? value.split(SEP) : [];
+  const sel = separar(value ?? "");
   const toggle = (o: string) => {
     if (sel.includes(o)) return onChange(sel.filter((x) => x !== o).join(SEP));
     if (sel.length >= 2) { toast.error("No máximo 2 locais"); return; }
@@ -36,7 +37,11 @@ export function LocalPicker({ value, opcoes, onChange }: { value: string; opcoes
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" className="h-10 w-full min-w-0 justify-start font-normal"><span className="truncate">{value || "Selecione até 2"}</span></Button>
+        <button type="button" className="flex min-h-10 w-full min-w-0 flex-wrap items-center gap-1 rounded-md border-2 border-primary/40 bg-primary/10 px-2 py-1.5 text-left text-xs leading-tight">
+          {sel.length === 0
+            ? <span className="font-normal text-muted-foreground">Selecione até 2 locais</span>
+            : sel.map((o) => <span key={o} className="rounded bg-primary px-2 py-0.5 font-bold text-primary-foreground">{o}</span>)}
+        </button>
       </PopoverTrigger>
       <PopoverContent className="w-64 space-y-2">
         {opcoes.length === 0 && <p className="text-sm text-muted-foreground">Adicione locais na aba Listas.</p>}

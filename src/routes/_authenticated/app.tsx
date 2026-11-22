@@ -478,7 +478,7 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
         <Button className="h-10" variant="outline" onClick={() => set("nfs", [...f.nfs, nfVazia()])}><Plus className="h-4 w-4" />Nota fiscal</Button></CardHeader>
         <CardContent className="space-y-4">
           {f.nfs.map((n, i) => (
-            <div key={i} className="grid grid-cols-2 items-end gap-3 border-t pt-4 sm:grid-cols-3 lg:grid-cols-6">
+            <div key={i} className="grid grid-cols-2 items-end gap-3 rounded-lg border-2 border-primary/50 bg-primary/10 p-3 shadow-sm sm:grid-cols-3 lg:grid-cols-6">
               <div className="space-y-1"><Label htmlFor={`nf-${i}`}>Nota fiscal</Label><Input id={`nf-${i}`} value={n.nf} onChange={(e) => setNf(i, "nf", e.target.value)} /></div>
               <div className="space-y-1"><Label htmlFor={`qtde-${i}`}>Quantidade</Label><Input id={`qtde-${i}`} type="number" inputMode="decimal" value={n.qtde || ""} onChange={(e) => setNf(i, "qtde", Number(e.target.value))} /></div>
               <div className="space-y-1"><Label htmlFor={`peso-${i}`}>Peso (kg)</Label><Input id={`peso-${i}`} type="number" inputMode="decimal" value={n.peso || ""} onChange={(e) => setNf(i, "peso", Number(e.target.value))} /></div>
