@@ -438,21 +438,7 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
 
       {/* Gráficos: Peso NFs por dia acumulado e Peso por caminhão */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0">
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-display uppercase">Peso NFs por dia acumulado</CardTitle>
-            <p className="text-xs text-muted-foreground">Evolução acumulada do peso das notas fiscais</p>
-          </CardHeader>
-          <CardContent>
-            <ChartContainer config={cfg} className="h-64 w-full">
-              <LineChart data={porDia.reduce<{ label: string; peso: number }[]>((a, d) => [...a, { label: fmtData(d.data), peso: (a.at(-1)?.peso ?? 0) + d.peso }], [])}>
-                <CartesianGrid vertical={false} /><XAxis dataKey="label" /><YAxis width={60} />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <Line dataKey="peso" stroke="var(--color-peso)" strokeWidth={3} dot={false} />
-              </LineChart>
-            </ChartContainer>
-          </CardContent>
-        </Card>
+
 
         <Card className="flex flex-col justify-between">
           <CardHeader className="pb-2">
