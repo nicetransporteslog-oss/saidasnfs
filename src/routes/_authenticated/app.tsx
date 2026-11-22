@@ -78,30 +78,32 @@ function CaminhaoAtego2425({
         </div>
       </div>
 
-      {/* Imagem Realista do Atego 2425 com Overlay de Carga */}
-      <div className="relative w-full overflow-hidden rounded-xl border-2 border-border">
-        <img
-          src={`/caminhoes/${veiculo.replace(/[^a-zA-Z0-9]/g, "_").toLowerCase()}.jpg`}
-          alt="Mercedes Atego 2425"
-          className="w-full h-auto"
-          onError={(e) => {
-            const target = e.currentTarget as HTMLImageElement;
-            target.src = "/caminhoes/atego_branco.jpg";
-          }}
-        />
-        {/* Overlay de preenchimento proporcional ao peso */}
+      {/* Imagem do Atego 2425 com fundo transparente e overlay de carga */}
+      <div className="relative w-full overflow-hidden rounded-xl border-2 border-border bg-[radial-gradient(ellipse_at_50%_45%,#334155_0%,#0f172a_72%)]">
+        {/* Overlay de preenchimento proporcional ao peso — atrás do caminhão */}
         <div
-          className="absolute left-0 bottom-0 bg-primary/40 transition-all duration-700 ease-out"
+          className="absolute left-0 bottom-0 bg-primary/25 transition-all duration-700 ease-out"
           style={{ height: `${pct}%`, width: "100%" }}
         />
-        {/* Informações centralizadas no meio do baú — sem caixa de botão */}
+        <img
+          src={`/caminhoes/${veiculo.replace(/[^a-zA-Z0-9]/g, "_").toLowerCase()}_transparente.png`}
+          alt="Mercedes Atego 2425"
+          className="relative z-10 w-full h-auto drop-shadow-[0_18px_24px_rgba(0,0,0,0.55)]"
+          onError={(e) => {
+            const target = e.currentTarget as HTMLImageElement;
+            if (!target.src.endsWith("atego_branco_transparente.png")) {
+              target.src = "/caminhoes/atego_branco_transparente.png";
+            }
+          }}
+        />
+        {/* Informações um pouco acima do centro do baú — sem caixa de botão */}
         <div
-          className="pointer-events-none absolute flex items-center justify-center"
+          className="pointer-events-none absolute z-20 flex items-center justify-center"
           style={{
             left: "25%",
-            top: "20%",
+            top: "15%",
             width: "57%",
-            height: "43%",
+            height: "42%",
             background: "radial-gradient(ellipse at center, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.25) 45%, transparent 72%)",
           }}
         >
