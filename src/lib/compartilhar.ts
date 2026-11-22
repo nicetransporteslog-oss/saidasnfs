@@ -45,7 +45,7 @@ function desenharPlaca(g: CanvasRenderingContext2D, x: number, y: number, cor: s
   g.fillStyle = "#ffffff"; g.fillRect(x, y, 26, 16);
   g.strokeStyle = "#202020"; g.lineWidth = 1.5; g.strokeRect(x, y, 26, 16);
   g.fillStyle = cor; g.fillRect(x + 1.5, y + 1.5, 23, 5);
-  g.fillStyle = "#000000"; g.font = "bold 5px Barlow, sans-serif"; g.fillText("FROTA", x + 3, y + 5.5);
+  g.fillStyle = "#ffffff"; g.font = "bold 5px Barlow, sans-serif"; g.fillText("FROTA", x + 3, y + 5.5);
 }
 
 /** Ícone de motorista (pessoa) ou ajudante (capacete) desenhado no canvas. */
@@ -82,7 +82,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   g.fillStyle = "#ffffff"; g.fillRect(0, 0, W, H);
   g.fillStyle = azul; g.fillRect(0, 0, W, 54);
   g.fillStyle = dourado; g.fillRect(0, 54, W * 0.35, 5); g.fillStyle = cinzaEscuro; g.fillRect(W * 0.35, 54, W, 5);
-  g.fillStyle = "#000000"; g.font = "bold 34px 'Barlow Condensed', sans-serif"; g.fillText("NC SERVICE", M, 38);
+  g.fillStyle = "#ffffff"; g.font = "bold 34px 'Barlow Condensed', sans-serif"; g.fillText("NC SERVICE", M, 38);
   g.font = "bold 16px Barlow, sans-serif"; dir(`FICHA DE VIAGEM · ${dataBR(v.data)}`, W - M, 37);
 
   // Uma única linha com os oito campos principais.
@@ -170,7 +170,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
 
   // Faixa de totais fixa no rodapé.
   g.fillStyle = azul; g.fillRect(M, H - 52, W - M * 2, 34);
-  g.fillStyle = "#000000"; g.font = "bold 19px Barlow, sans-serif";
+  g.fillStyle = "#ffffff"; g.font = "bold 19px Barlow, sans-serif";
   g.fillText(`PESO TOTAL DAS NFs: ${kg(r.peso)}`, M + 12, H - 29);
   g.font = "bold 15px Barlow, sans-serif";
   dir(`ENTREGAS: ${r.entregas} · QTD NAS NOTAS: ${r.qtd}`, W - M - 12, H - 29);

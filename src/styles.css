@@ -175,60 +175,58 @@
   --stripe: linear-gradient(90deg, var(--neon-blue) 0 50%, var(--neon-pink) 50% 100%);
 }
 
-/* Tema claro: azul escuro, azul claro, preto e branco. */
+/* Tema claro: azul escuro, preto e branco (sem azul claro). */
 .tema-claro {
   /* Paleta do tema claro */
   --texto: #000000;
   --branco: #ffffff;
   --azul-escuro: #0b2a4a;
-  --azul-claro: #dbeafe;
-  --azul-suave: #eef5ff;
   --neon-blue: var(--azul-escuro);
   --neon-pink: var(--azul-escuro);
 
-  --background: #f4f8ff;
+  --background: var(--branco);
   --foreground: var(--texto);
   --card: var(--branco);
   --card-foreground: var(--texto);
   --popover: var(--branco);
   --popover-foreground: var(--texto);
 
-  /* Selecionados: azul claro com fonte preta */
-  --primary: var(--azul-claro);
-  --primary-foreground: var(--texto);
+  /* Selecionados: azul escuro com fonte branca */
+  --primary: var(--azul-escuro);
+  --primary-foreground: var(--branco);
 
-  --secondary: var(--azul-suave);
-  --secondary-foreground: var(--texto);
+  --secondary: var(--azul-escuro);
+  --secondary-foreground: var(--branco);
 
-  --muted: var(--azul-suave);
+  --muted: var(--branco);
   --muted-foreground: var(--texto);
 
-  --accent: var(--azul-claro);
-  --accent-foreground: var(--texto);
+  --accent: var(--branco);
+  --accent-foreground: var(--azul-escuro);
 
   --destructive: var(--azul-escuro);
   --destructive-foreground: var(--branco);
 
   --border: var(--azul-escuro);
-  --input: #bfdbfe;
+  --input: var(--azul-escuro);
   --ring: var(--azul-escuro);
 
   --chart-1: var(--azul-escuro);
-  --chart-2: #3b82f6;
-  --chart-3: var(--texto);
-  --chart-4: #93c5fd;
-  --chart-5: #bfdbfe;
+  --chart-2: var(--texto);
+  --chart-3: var(--branco);
+  --chart-4: var(--azul-escuro);
+  --chart-5: var(--texto);
 
-  --sidebar: var(--azul-suave);
+  --sidebar: var(--branco);
   --sidebar-foreground: var(--texto);
-  --sidebar-primary: var(--azul-claro);
-  --sidebar-primary-foreground: var(--texto);
-  --sidebar-accent: var(--azul-claro);
-  --sidebar-accent-foreground: var(--texto);
+  --sidebar-primary: var(--azul-escuro);
+  --sidebar-primary-foreground: var(--branco);
+  --sidebar-accent: var(--azul-escuro);
+  --sidebar-accent-foreground: var(--branco);
   --sidebar-border: var(--azul-escuro);
   --sidebar-ring: var(--azul-escuro);
 
-  --stripe: linear-gradient(90deg, var(--azul-escuro) 0 50%, var(--azul-claro) 50% 100%);
+  --stripe: linear-gradient(90deg, var(--azul-escuro) 0 50%, var(--branco) 50% 100%);
 }
 
 @layer base {
@@ -349,16 +347,16 @@ div.cartao-azul-corpo [role="combobox"] { background: oklch(0.13 0.01 250) !impo
 }
 /* Cards no modo claro: branco com azul escuro e fontes pretas. */
 .tema-claro div.cartao-azul { background: var(--branco) !important; color: var(--texto) !important; border-color: var(--azul-escuro) !important; }
-.tema-claro div.cartao-azul-cabecalho { background: var(--azul-suave) !important; color: var(--texto) !important; border-bottom-color: var(--azul-escuro) !important; }
+.tema-claro div.cartao-azul-cabecalho { background: var(--azul-escuro) !important; color: var(--branco) !important; border-bottom-color: var(--azul-escuro) !important; }
 .tema-claro div.cartao-azul-cabecalho .text-primary,
-.tema-claro div.cartao-azul-cabecalho .text-muted-foreground { color: var(--texto) !important; opacity: 1 !important; }
+.tema-claro div.cartao-azul-cabecalho .text-muted-foreground { color: var(--branco) !important; opacity: 1 !important; }
 .tema-claro div.cartao-azul-corpo { background: var(--branco) !important; color: var(--texto) !important; }
 .tema-claro div.cartao-azul-corpo .text-foreground,
 .tema-claro div.cartao-azul-corpo .text-muted-foreground,
 .tema-claro div.cartao-azul-corpo .text-primary { color: var(--texto) !important; }
 .tema-claro div.cartao-azul-corpo .bg-card { background: var(--branco) !important; }
-.tema-claro div.cartao-azul-corpo [class*="bg-muted"] { background: var(--azul-suave) !important; }
-.tema-claro div.cartao-azul-corpo [class*="border-"] { border-color: #bfdbfe !important; }
+.tema-claro div.cartao-azul-corpo [class*="bg-muted"] { background: var(--branco) !important; }
+.tema-claro div.cartao-azul-corpo [class*="border-"] { border-color: var(--azul-escuro) !important; }
 .tema-claro div.cartao-azul-corpo input,
 .tema-claro div.cartao-azul-corpo textarea,
 .tema-claro div.cartao-azul-corpo [role="combobox"] { background: var(--branco) !important; color: var(--texto) !important; border-color: var(--azul-escuro) !important; }
@@ -374,34 +372,35 @@ div.cartao-azul-corpo [role="combobox"] { background: oklch(0.13 0.01 250) !impo
   box-shadow: none;
 }
 
-.tema-claro header h1 { color: var(--texto) !important; }
-.tema-claro [role="tablist"] { background: var(--azul-suave) !important; border-color: var(--azul-escuro) !important; }
+.tema-claro header h1 { color: var(--branco) !important; }
+.tema-claro [role="tablist"] { background: var(--branco) !important; border-color: var(--azul-escuro) !important; }
 .tema-claro [role="tablist"] [role="tab"] { color: var(--texto) !important; }
 .tema-claro [role="tablist"] [role="tab"][data-state="active"] {
-  background: var(--azul-claro) !important;
-  color: var(--texto) !important;
+  background: var(--azul-escuro) !important;
+  color: var(--branco) !important;
   border-color: var(--azul-escuro) !important;
   border-width: 2px !important;
   box-shadow: none;
 }
 .tema-claro div.cartao-azul-corpo button.cartao-selecionado {
-  background: var(--azul-claro) !important;
+  background: var(--azul-escuro) !important;
   border-color: var(--azul-escuro) !important;
   border-width: 2px !important;
-  color: var(--texto) !important;
+  color: var(--branco) !important;
 }
+.tema-claro div.cartao-azul-corpo button.cartao-selecionado > span:last-child { color: var(--branco) !important; }
 
 /* Ficha compartilhada nos Registros: branco, azul escuro e fontes pretas. */
 div.cartao-azul.ficha-clara { background: #ffffff !important; color: #000000 !important; border-color: #0b2a4a !important; }
-div.cartao-azul.ficha-clara .cartao-azul-cabecalho { background: #eef5ff !important; color: #000000 !important; border-bottom-color: #0b2a4a !important; }
+div.cartao-azul.ficha-clara .cartao-azul-cabecalho { background: #0b2a4a !important; color: #ffffff !important; border-bottom-color: #0b2a4a !important; }
 div.cartao-azul.ficha-clara .cartao-azul-cabecalho .text-primary,
-div.cartao-azul.ficha-clara .cartao-azul-cabecalho .text-muted-foreground { color: #000000 !important; opacity: 1 !important; }
+div.cartao-azul.ficha-clara .cartao-azul-cabecalho .text-muted-foreground { color: #ffffff !important; opacity: 1 !important; }
 div.cartao-azul.ficha-clara .cartao-azul-corpo { background: #ffffff !important; color: #000000 !important; }
 div.cartao-azul.ficha-clara .cartao-azul-corpo .text-foreground,
 div.cartao-azul.ficha-clara .cartao-azul-corpo .text-muted-foreground,
 div.cartao-azul.ficha-clara .cartao-azul-corpo .text-primary { color: #000000 !important; }
-div.cartao-azul.ficha-clara .cartao-azul-corpo [class*="border-"] { border-color: #bfdbfe !important; }
-div.cartao-azul.ficha-clara .cartao-azul-corpo [class*="bg-muted"] { background: #eef5ff !important; color: #000000 !important; }
+div.cartao-azul.ficha-clara .cartao-azul-corpo [class*="border-"] { border-color: #0b2a4a !important; }
+div.cartao-azul.ficha-clara .cartao-azul-corpo [class*="bg-muted"] { background: #ffffff !important; color: #000000 !important; }
 div.cartao-azul.ficha-clara .linha-assinatura { border-color: #000000 !important; }
 
 /* Estado de escolha: azul neon com contorno rosa neon e fonte escura. */
