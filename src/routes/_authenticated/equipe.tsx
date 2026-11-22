@@ -11,6 +11,8 @@ import { Label } from "@/components/ui/label";
 import { ListaSuspensa } from "@/components/campos";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { adicionarPessoa, listarEquipe, mudarPapel, removerPessoa } from "@/lib/equipe.functions";
+import { registrarLog } from "@/lib/logs";
+import { emailParaUsuario } from "@/lib/usuario";
 
 export const Route = createFileRoute("/_authenticated/equipe")({
   head: () => ({
@@ -50,7 +52,14 @@ function Equipe() {
       {q.error ? <Card><CardContent className="p-6 text-muted-foreground">Só administradores podem ver esta tela.</CardContent></Card> : <>
       <Card><CardHeader><CardTitle className="font-display uppercase">Adicionar pessoa</CardTitle></CardHeader>
         <CardContent>
-          <form className="grid gap-3 md:grid-cols-4" onSubmit={async (e) => { e.preventDefault(); if (await rodar(() => add({ data: { email, senha, papel } }), "Pessoa adicionada")) { setEmail(""); setSenha(""); } }}>
+          <form className="grid gap-3 md:grid-cols-4" onSubmit={async (e) => {
+            e.preventDefault();
+            const alvo = emailParaUsuario(email);
+            if (await rodar(() => add({ data: { email, senha, papel } }), "Pessoa adicionada")) {
+              void registrarLog("Adicionou pessoa à equipe", `${alvo} · ${NOMES[papel]}`, "CRIACAO");
+              setEmail(""); setSenha("");
+            }
+          }}>
             <div className="space-y-1 md:col-span-2"><Label htmlFor="em">Usuário</Label><Input id="em" autoCapitalize="none" placeholder="ex.: jorge" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
             <div className="space-y-1"><Label htmlFor="se">Senha inicial</Label><Input id="se" type="text" required minLength={6} value={senha} onChange={(e) => setSenha(e.target.value)} /></div>
             <div className="space-y-1"><Label>Acesso</Label>
@@ -68,13 +77,21 @@ function Equipe() {
               <div className="min-w-0"><p className="truncate font-semibold">{p.email}{p.eu && " (você)"}</p>
                 <p className="text-xs text-muted-foreground">Último acesso: {p.ultimoAcesso ? new Date(p.ultimoAcesso).toLocaleString("pt-BR") : "nunca"}</p></div>
               <div className="flex items-center gap-2">
-                <ListaSuspensa valor={p.papel} opcoes={Object.keys(NOMES)} aoMudar={(v) => rodar(() => mudar({ data: { id: p.id, papel: v as "admin" } }), "Acesso alterado")}
+                <ListaSuspensa valor={p.papel} opcoes={Object.keys(NOMES)} aoMudar={async (v) => {
+                  if (await rodar(() => mudar({ data: { id: p.id, papel: v as "admin" } }), "Acesso alterado")) {
+                    void registrarLog("Alterou acesso", `${emailParaUsuario(p.email)} → ${NOMES[v as keyof typeof NOMES] ?? v}`, "EDICAO");
+                  }
+                }}
                   placeholder="Selecione o acesso" rotuloBusca="Pesquisar acesso..." renderizar={(o) => NOMES[o as keyof typeof NOMES]}
                   className="w-40" ariaLabel={`Acesso de ${p.email}`} disabled={p.eu || ocupado} />
                 {!p.eu && <AlertDialog><AlertDialogTrigger asChild><Button variant="ghost" size="icon" aria-label={`Remover ${p.email}`}><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger>
                   <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Remover {p.email}?</AlertDialogTitle>
                     <AlertDialogDescription>A pessoa perde o acesso ao app. As viagens cadastradas continuam salvas.</AlertDialogDescription></AlertDialogHeader>
-                    <AlertDialogFooter><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={() => rodar(() => remover({ data: { id: p.id } }), "Pessoa removida")}>Remover</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>}
+                    <AlertDialogFooter><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={async () => {
+                      if (await rodar(() => remover({ data: { id: p.id } }), "Pessoa removida")) {
+                        void registrarLog("Removeu pessoa da equipe", emailParaUsuario(p.email), "EXCLUSAO");
+                      }
+                    }}>Remover</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>}
               </div>
             </div>))}
         </CardContent></Card></>}

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { registrarLog } from "@/lib/logs";
 
 const SEP = " / ";
 /** Aceita também o separador antigo (+) para não perder locais já salvos. */
@@ -131,7 +132,7 @@ function Miniatura({ path, onRemove }: { path: string; onRemove: () => void }) {
   return (
     <div className="relative h-16 w-16 overflow-hidden rounded border bg-muted">
       <a href={url} target="_blank" rel="noreferrer">{pdf || !url ? <span className="flex h-full items-center justify-center text-xs">{pdf ? "PDF" : "…"}</span> : <img src={url} alt="" className="h-full w-full object-cover" />}</a>
-      <button type="button" onClick={onRemove} aria-label="Remover" className="absolute right-0 top-0 rounded-bl bg-background/80 p-0.5"><X className="h-3 w-3" /></button>
+      <button type="button" onClick={() => { void registrarLog("Removeu arquivo", path.split("/").pop() ?? path, "EXCLUSAO"); onRemove(); }} aria-label="Remover" className="absolute right-0 top-0 rounded-bl bg-background/80 p-0.5"><X className="h-3 w-3" /></button>
     </div>
   );
 }
@@ -149,7 +150,11 @@ export function Upload({ label, value, onChange, multiplo = true }: { label: str
       if (error) toast.error(`Falha ao enviar ${f.name}`); else novos.push(path);
     }
     setEnviando(false);
-    if (novos.length) { onChange(multiplo ? [...value, ...novos] : novos.slice(0, 1)); toast.success("Arquivo enviado"); }
+    if (novos.length) {
+      onChange(multiplo ? [...value, ...novos] : novos.slice(0, 1));
+      void registrarLog("Enviou arquivo(s)", novos.map((p) => p.split("/").pop() ?? p).join(", "), "CRIACAO");
+      toast.success("Arquivo enviado");
+    }
   };
   return (
     <div className="space-y-1">

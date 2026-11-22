@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { usuarioParaEmail, SENHA_MIN } from "@/lib/usuario";
+import { registrarLog } from "@/lib/logs";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -37,6 +38,7 @@ function Auth() {
     try {
       const { error } = await supabase.auth.signInWithPassword({ email: usuarioParaEmail(email), password: senha });
       if (error) { toast.error("Usuário ou senha incorretos"); return; }
+      void registrarLog("Entrou no sistema", "", "ACESSO");
       nav({ to: "/app", replace: true });
     } catch (err) { toast.error(err instanceof Error ? err.message : "Erro"); }
     finally { setCarregando(false); }

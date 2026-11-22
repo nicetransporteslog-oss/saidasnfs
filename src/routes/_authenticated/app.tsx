@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel } from "@/lib/viagens-db";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
-import { Pencil, Save, X, Share2, LogOut, UserCog, Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Scale, Weight, Printer, Download, Sun, Moon, ListChecks } from "lucide-react";
+import { Pencil, Save, X, Share2, LogOut, UserCog, Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Scale, Weight, Printer, Download, Sun, Moon, ListChecks, ScrollText } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { baixarImagemViagem, compartilharViagem, imprimirViagem } from "@/lib/compartilhar";
 import { FichaViagem } from "@/components/FichaViagem";
+import { Logs } from "@/components/Logs";
+import { registrarLog } from "@/lib/logs";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
@@ -39,6 +41,30 @@ const fmtDataCheio = (d: string) => d.split("-").reverse().join("/");
 const fmtMes = (m: string) => m.split("-").reverse().join("/");
 const dinheiro = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const cfg = { peso: { label: "Peso NFs (kg)", color: "var(--chart-1)" } } satisfies ChartConfig;
+const ROTULOS_LISTAS: Record<keyof Listas, string> = {
+  veiculo: "Veículos", motorista: "Motoristas", ajudante: "Ajudantes", produto: "Produtos",
+  local: "Locais", faturadaPor: "Faturada por", abastecimento: "Abastecimento",
+  formaPagamento: "Forma de pagamento", situacao: "Situações",
+};
+const detalhesViagem = (v: Viagem) =>
+  `${fmtDataCheio(v.data)} · ${v.veiculo || "sem veículo"} · ${v.motorista || "sem motorista"} · ${v.nfs.length} nota(s) · ${kg(pesoViagem(v))}`;
+const descreverEdicao = (antes: Viagem, depois: Viagem) => {
+  const pares: [string, unknown, unknown][] = [
+    ["Data", antes.data, depois.data], ["Produto", antes.produto, depois.produto],
+    ["Veículo", antes.veiculo, depois.veiculo], ["Motorista", antes.motorista, depois.motorista],
+    ["Ajudante", antes.ajudante, depois.ajudante], ["Paletes", antes.paletes, depois.paletes],
+    ["Entrada", antes.entrada, depois.entrada], ["Saída", antes.saida, depois.saida],
+    ["Celular", antes.celular, depois.celular], ["Cartão", antes.cartao, depois.cartao],
+    ["Rastreado", antes.rastreado, depois.rastreado], ["Viagem longa", antes.viagemLonga, depois.viagemLonga],
+  ];
+  const partes = pares
+    .filter(([, a, b]) => String(a ?? "") !== String(b ?? ""))
+    .map(([nome, a, b]) => `${nome}: ${String(a ?? "") || "—"} → ${String(b ?? "") || "—"}`);
+  const notasAntes = antes.nfs.map((n) => n.nf).filter(Boolean).join(", ");
+  const notasDepois = depois.nfs.map((n) => n.nf).filter(Boolean).join(", ");
+  if (notasAntes !== notasDepois) partes.push(`Notas: ${notasAntes || "—"} → ${notasDepois || "—"}`);
+  return partes.length ? partes.join(" | ") : `Dados gerais de ${depois.veiculo || "viagem"}`;
+};
 
 function CaminhaoAtego2425({
   veiculo,
@@ -221,7 +247,22 @@ function App() {
     document.documentElement.classList.toggle("tema-claro", modoClaro);
     localStorage.setItem("nc-tema", modoClaro ? "claro" : "escuro");
   }, [modoClaro]);
-  const mudarListas = (l0: Listas) => { const l = comPadroes(l0); setListas(l); gravarListas(l).catch(erro); };
+  const mudarListas = (l0: Listas) => {
+    const l = comPadroes(l0);
+    const entradas: string[] = [];
+    const saidas: string[] = [];
+    for (const chave of Object.keys(l) as (keyof Listas)[]) {
+      const antes = new Set(listas[chave] ?? []);
+      const depois = new Set(l[chave] ?? []);
+      const adicionados = [...depois].filter((x) => !antes.has(x));
+      const removidos = [...antes].filter((x) => !depois.has(x));
+      if (adicionados.length) entradas.push(`${ROTULOS_LISTAS[chave]}: ${adicionados.join(", ")}`);
+      if (removidos.length) saidas.push(`${ROTULOS_LISTAS[chave]}: ${removidos.join(", ")}`);
+    }
+    if (entradas.length) void registrarLog("Adicionou às listas", entradas.join(" | "));
+    if (saidas.length) void registrarLog("Removeu das listas", saidas.join(" | "), "EXCLUSAO");
+    setListas(l); gravarListas(l).catch(erro);
+  };
   /** Ignores registros antigos da aba de programação, que foi removida. */
   const viagens = useMemo(() => vs.filter((v) => !v.ehProgramacao), [vs]);
   const adicionarSituacao = (s: string) => {
@@ -230,10 +271,13 @@ function App() {
   };
   const alterarSituacao = async (v: Viagem, n: NF, sit: string[]) => {
     const nova: Viagem = { ...v, nfs: v.nfs.map((x) => (x.id === n.id ? aplicarSituacoesNota(x, sit) : x)) };
-    try { await gravarViagem(nova); setVs((p) => atualizarViagens(p, nova)); }
+    try {
+      await gravarViagem(nova); setVs((p) => atualizarViagens(p, nova));
+      void registrarLog("Alterou situação da nota", `NF ${n.nf || "—"} · ${v.veiculo || "—"} · ${sit.join(" / ") || "sem situação"}`);
+    }
     catch (e) { erro(e); }
   };
-  const sair = async () => { await qc.cancelQueries(); qc.clear(); await supabase.auth.signOut(); nav({ to: "/auth", replace: true }); };
+  const sair = async () => { await registrarLog("Saiu do sistema", "", "ACESSO"); await qc.cancelQueries(); qc.clear(); await supabase.auth.signOut(); nav({ to: "/auth", replace: true }); };
   if (semAcesso) return <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-4 text-center"><p>Seu acesso ao app foi desativado. Fale com o administrador.</p><Button onClick={sair}>Sair</Button></div>;
 
   return (
@@ -257,12 +301,13 @@ function App() {
         <div className="hazard" />
       </header>
       <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); }} className="mx-auto max-w-6xl px-4 pt-4">
-        <TabsList className="fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-3 rounded-none border-t-2 border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:grid-cols-5 md:rounded-xl md:border-2 md:p-1.5 md:shadow-sm">
+        <TabsList className="fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-3 rounded-none border-t-2 border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:grid-cols-6 md:rounded-xl md:border-2 md:p-1.5 md:shadow-sm">
           <TabsTrigger value="dash" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><LayoutDashboard className="h-4 w-4" />Painel</TabsTrigger>
           <TabsTrigger value="notas" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ListChecks className="h-4 w-4" />Notas</TabsTrigger>
           <TabsTrigger value="novo" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Plus className="h-4 w-4" />Cadastro</TabsTrigger>
           <TabsTrigger value="lista" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ClipboardList className="h-4 w-4" />Registros</TabsTrigger>
           <TabsTrigger value="listas" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Users className="h-4 w-4" />Listas</TabsTrigger>
+          <TabsTrigger value="logs" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ScrollText className="h-4 w-4" />Logs</TabsTrigger>
         </TabsList>
         <TabsContent value="dash"><Dashboard vs={viagens} /></TabsContent>
         <TabsContent value="notas"><Notas vs={viagens} listas={listas} onAlterarSituacao={alterarSituacao} onAdicionarSituacao={adicionarSituacao} /></TabsContent>
@@ -272,13 +317,24 @@ function App() {
             mudarListas({ ...listas, [chave]: ordenarAlfabetico([...listas[chave], valor]) });
           }}
           onSave={async (v) => {
-          try { await gravarViagem(v); setVs((p) => atualizarViagens(p, v)); toast.success(editando ? "Edição salva com sucesso" : "Viagem cadastrada com sucesso"); setTab("lista"); setEditando(null); }
+          try {
+            await gravarViagem(v); setVs((p) => atualizarViagens(p, v));
+            void registrarLog(editando ? "Editou viagem" : "Cadastrou viagem", editando ? descreverEdicao(editando, v) : detalhesViagem(v), editando ? "EDICAO" : "CRIACAO");
+            toast.success(editando ? "Edição salva com sucesso" : "Viagem cadastrada com sucesso"); setTab("lista"); setEditando(null);
+          }
           catch (e) { erro(e); throw e; }
         }} /></TabsContent>
         <TabsContent value="lista">
-          <Lista vs={viagens} onEdit={(v) => { setEditando(v); setTab("novo"); window.scrollTo({ top: 0, behavior: "smooth" }); }} onDel={(id) => apagarViagem(id).then(() => setVs((p) => p.filter((x) => x.id !== id))).catch(erro)} />
+          <Lista vs={viagens} onEdit={(v) => { setEditando(v); setTab("novo"); window.scrollTo({ top: 0, behavior: "smooth" }); }} onDel={(id) => {
+            const alvo = viagens.find((v) => v.id === id);
+            return apagarViagem(id).then(async () => {
+              await registrarLog("Excluiu viagem", alvo ? detalhesViagem(alvo) : `ID ${id}`, "EXCLUSAO");
+              setVs((p) => p.filter((x) => x.id !== id));
+            }).catch(erro);
+          }} />
         </TabsContent>
         <TabsContent value="listas"><GerenciarListas listas={listas} onChange={mudarListas} /></TabsContent>
+        <TabsContent value="logs"><Logs ativo={tab === "logs"} /></TabsContent>
       </Tabs>
     </div>
   );
