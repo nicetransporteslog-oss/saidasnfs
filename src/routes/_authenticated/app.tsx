@@ -292,6 +292,14 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
           sugestoes={produtos}
           onChange={(e) => { setProduto(e.target.value || "todos"); setDia(null); }}
         />
+        <button
+          type="button"
+          onClick={() => { setMes("todos"); setCam("todos"); setProduto("todos"); setDia(null); }}
+          className="cartao-azul col-span-2 flex h-10 w-full items-center justify-center gap-2 px-3 text-xs font-black uppercase transition hover:bg-primary hover:text-primary-foreground sm:col-span-1 sm:w-44"
+          title="Limpar pesquisa"
+        >
+          <X className="h-4 w-4" />Limpar pesquisa
+        </button>
         <p className="col-span-2 w-full text-xs text-muted-foreground sm:order-last">Todas as viagens. NFs reagendadas, canceladas e devolução não entram.</p>
       </div>
 
