@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ListaSuspensa } from "@/components/campos";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { adicionarPessoa, listarEquipe, mudarPapel, removerPessoa } from "@/lib/equipe.functions";
 
@@ -54,8 +54,8 @@ function Equipe() {
             <div className="space-y-1 md:col-span-2"><Label htmlFor="em">Usuário</Label><Input id="em" autoCapitalize="none" placeholder="ex.: jorge" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
             <div className="space-y-1"><Label htmlFor="se">Senha inicial</Label><Input id="se" type="text" required minLength={6} value={senha} onChange={(e) => setSenha(e.target.value)} /></div>
             <div className="space-y-1"><Label>Acesso</Label>
-              <Select value={papel} onValueChange={(v) => setPapel(v as "admin" | "membro")}><SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value="membro">Membro</SelectItem><SelectItem value="admin">Administrador</SelectItem></SelectContent></Select></div>
+              <ListaSuspensa ariaLabel="Acesso" valor={papel} opcoes={["membro", "admin"]} aoMudar={(v) => setPapel(v as "admin" | "membro")}
+                placeholder="Selecione o acesso" rotuloBusca="Pesquisar acesso..." renderizar={(o) => NOMES[o as keyof typeof NOMES]} disabled={ocupado} /></div>
             <Button type="submit" disabled={ocupado} className="md:col-span-4"><UserPlus className="h-4 w-4" />Adicionar</Button>
           </form>
           <p className="mt-2 text-xs text-muted-foreground">Passe o usuário e a senha para a pessoa. Membros cadastram e consultam viagens; administradores também cuidam da equipe.</p>
@@ -68,9 +68,9 @@ function Equipe() {
               <div className="min-w-0"><p className="truncate font-semibold">{p.email}{p.eu && " (você)"}</p>
                 <p className="text-xs text-muted-foreground">Último acesso: {p.ultimoAcesso ? new Date(p.ultimoAcesso).toLocaleString("pt-BR") : "nunca"}</p></div>
               <div className="flex items-center gap-2">
-                <Select value={p.papel} disabled={p.eu || ocupado} onValueChange={(v) => rodar(() => mudar({ data: { id: p.id, papel: v as "admin" } }), "Acesso alterado")}>
-                  <SelectTrigger className="w-40" aria-label={`Acesso de ${p.email}`}><SelectValue /></SelectTrigger>
-                  <SelectContent>{(Object.keys(NOMES) as (keyof typeof NOMES)[]).map((k) => <SelectItem key={k} value={k}>{NOMES[k]}</SelectItem>)}</SelectContent></Select>
+                <ListaSuspensa valor={p.papel} opcoes={Object.keys(NOMES)} aoMudar={(v) => rodar(() => mudar({ data: { id: p.id, papel: v as "admin" } }), "Acesso alterado")}
+                  placeholder="Selecione o acesso" rotuloBusca="Pesquisar acesso..." renderizar={(o) => NOMES[o as keyof typeof NOMES]}
+                  className="w-40" ariaLabel={`Acesso de ${p.email}`} disabled={p.eu || ocupado} />
                 {!p.eu && <AlertDialog><AlertDialogTrigger asChild><Button variant="ghost" size="icon" aria-label={`Remover ${p.email}`}><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger>
                   <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Remover {p.email}?</AlertDialogTitle>
                     <AlertDialogDescription>A pessoa perde o acesso ao app. As viagens cadastradas continuam salvas.</AlertDialogDescription></AlertDialogHeader>

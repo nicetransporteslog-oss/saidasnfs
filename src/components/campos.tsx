@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ComponentProps } from "react";
+import { useEffect, useId, useState, type ComponentProps, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Camera, Plus, Search, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,14 +9,95 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 const SEP = " / ";
-/** Aceita also o separador antigo (+) para não perder locais já salvos. */
+/** Aceita também o separador antigo (+) para não perder locais já salvos. */
 const separar = (v: string) => v.split(/\s*(?:\+|\/)\s*/).map((x) => x.trim()).filter(Boolean);
+const ordenar = (v: string[]) => [...new Set(v.filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR", { sensitivity: "base" }));
 
-/** Campo de texto com sugestões dos valores já cadastrados. */
+type SuspensaProps = {
+  valor: string;
+  opcoes: string[];
+  aoMudar: (v: string) => void;
+  placeholder?: string;
+  rotuloBusca?: string;
+  rotuloNovo?: string;
+  permitirNovo?: boolean;
+  multiplo?: boolean;
+  limite?: number;
+  mensagemSucesso?: string;
+  renderizar?: ((o: string) => ReactNode) | undefined;
+  formatarNovo?: ((v: string) => string) | undefined;
+  className?: string;
+  ariaLabel?: string;
+  disabled?: boolean;
+};
+
+/** Modelo único de lista suspensa: botão azul claro, busca, campo para adicionar e opções com marcador. */
+export function ListaSuspensa({
+  valor, opcoes, aoMudar, placeholder = "Selecione", rotuloBusca = "Pesquisar...", rotuloNovo = "Novo",
+  permitirNovo = false, multiplo = false, limite, mensagemSucesso = "Adicionado com sucesso",
+  renderizar, formatarNovo, className = "", ariaLabel, disabled = false,
+}: SuspensaProps) {
+  const [busca, setBusca] = useState("");
+  const [novo, setNovo] = useState("");
+  const sel = multiplo ? separar(valor ?? "") : valor ? [valor] : [];
+  const aplicar = (proximos: string[]) => aoMudar(multiplo ? proximos.join(SEP) : proximos[0] ?? "");
+  const alternar = (o: string) => {
+    if (multiplo) {
+      if (sel.includes(o)) return aplicar(sel.filter((x) => x !== o));
+      if (limite && sel.length >= limite) { toast.error(`No máximo ${limite} itens`); return; }
+      aplicar([...sel, o]);
+      return;
+    }
+    aplicar(sel.includes(o) ? [] : [o]);
+  };
+  const adicionarNovo = () => {
+    const bruto = novo.trim().replace(/\s+/g, " ");
+    if (!bruto) return;
+    const v = formatarNovo ? formatarNovo(bruto) : bruto.toUpperCase();
+    if (!sel.includes(v)) {
+      if (limite && sel.length >= limite) { toast.error(`No máximo ${limite} itens`); return; }
+      aplicar([...sel, v]);
+      toast.success(mensagemSucesso);
+    }
+    setNovo(""); setBusca("");
+  };
+  const filtradas = ordenar([...opcoes, ...sel]).filter((o) => o.toLocaleUpperCase("pt-BR").includes(busca.toLocaleUpperCase("pt-BR")));
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button type="button" disabled={disabled} aria-label={ariaLabel ?? placeholder} className={`flex min-h-10 w-full min-w-0 flex-wrap items-center gap-2 rounded-md border-2 border-primary/40 bg-primary/10 px-3 py-2 text-left text-sm leading-tight disabled:cursor-not-allowed disabled:opacity-60 ${className}`}>
+          {sel.length === 0
+            ? <span className="font-normal text-muted-foreground">{placeholder}</span>
+            : sel.map((o) => <span key={o} className="rounded bg-primary px-2 py-1 font-bold text-primary-foreground">{renderizar ? renderizar(o) : o}</span>)}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-80 space-y-2">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-label={rotuloBusca} />
+          <Input className="h-10 pl-9" placeholder={rotuloBusca} value={busca} onChange={(e) => setBusca(e.target.value)} />
+        </div>
+        {permitirNovo && (
+          <div className="flex gap-2">
+            <Input className="h-10 uppercase" placeholder={rotuloNovo} value={novo} onChange={(e) => setNovo(e.target.value)} onKeyDown={(e) => e.key === "Enter" && adicionarNovo()} />
+            <Button size="icon" className="h-10 w-10 shrink-0" onClick={adicionarNovo} aria-label={`Adicionar ${rotuloNovo}`}><Plus className="h-4 w-4" /></Button>
+          </div>
+        )}
+        <div className="max-h-64 space-y-1 overflow-y-auto">
+          {filtradas.length === 0 && <p className="text-sm text-muted-foreground">Nenhum item encontrado.</p>}
+          {filtradas.map((o) => (
+            <label key={o} className="flex items-center gap-2 text-sm"><Checkbox checked={sel.includes(o)} onCheckedChange={() => alternar(o)} /><span className="min-w-0 flex-1">{renderizar ? renderizar(o) : o}</span></label>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** Campo de texto com sugestões no mesmo modelo das listas suspensas. */
 export function InputComSugestoes({ sugestoes, ...props }: ComponentProps<typeof Input> & { sugestoes: string[] }) {
   const id = useId().replace(/:/g, "");
   const listaId = `sugestoes-${id}`;
-  const opcoes = [...new Set(sugestoes.map((s) => String(s).trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const opcoes = ordenar(sugestoes.map((s) => String(s).trim()));
   return (
     <>
       <Input {...props} list={listaId} autoComplete="off" />
@@ -27,53 +108,14 @@ export function InputComSugestoes({ sugestoes, ...props }: ComponentProps<typeof
   );
 }
 
-/** Lista suspensa de local de entrega: pesquisa, digita um nome e escolhe até 2 locais. */
+/** Lista suspensa de local de entrega: escolhe até 2 locais, pesquisa e digita nome novo. */
 export function LocalPicker({ value, opcoes, onChange }: { value: string; opcoes: string[]; onChange: (v: string) => void }) {
-  const [busca, setBusca] = useState("");
-  const [novo, setNovo] = useState("");
-  const sel = separar(value ?? "");
-  const toggle = (o: string) => {
-    if (sel.includes(o)) return onChange(sel.filter((x) => x !== o).join(SEP));
-    if (sel.length >= 2) { toast.error("No máximo 2 locais"); return; }
-    onChange([...sel, o].join(SEP));
-  };
-  const adicionarNovo = () => {
-    const v = novo.trim().replace(/\s+/g, " ").toUpperCase();
-    if (!v) return;
-    if (!sel.includes(v)) {
-      if (sel.length >= 2) { toast.error("No máximo 2 locais"); return; }
-      onChange([...sel, v].join(SEP));
-      toast.success("Local adicionado com sucesso");
-    }
-    setNovo(""); setBusca("");
-  };
-  const filtradas = opcoes.filter((o) => o.toLocaleUpperCase("pt-BR").includes(busca.toLocaleUpperCase("pt-BR")));
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <button type="button" className="flex min-h-12 w-full min-w-0 flex-wrap items-center gap-2 rounded-md border-2 border-primary/40 bg-primary/10 px-3 py-2 text-left text-sm leading-tight">
-          {sel.length === 0
-            ? <span className="font-normal text-muted-foreground">Selecione até 2 locais</span>
-            : sel.map((o) => <span key={o} className="rounded bg-primary px-2 py-1 font-bold text-primary-foreground">{o}</span>)}
-        </button>
-      </PopoverTrigger>
-      <PopoverContent className="w-80 space-y-2">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-label="Pesquisar local" />
-          <Input className="h-10 pl-9" placeholder="Pesquisar local..." value={busca} onChange={(e) => setBusca(e.target.value)} />
-        </div>
-        <div className="flex gap-2">
-          <Input className="h-10 uppercase" placeholder="Novo local" value={novo} onChange={(e) => setNovo(e.target.value)} onKeyDown={(e) => e.key === "Enter" && adicionarNovo()} />
-          <Button size="icon" className="h-10 w-10 shrink-0" onClick={adicionarNovo} aria-label="Adicionar local"><Plus className="h-4 w-4" /></Button>
-        </div>
-        <div className="max-h-64 space-y-1 overflow-y-auto">
-          {filtradas.length === 0 && <p className="text-sm text-muted-foreground">Nenhum local encontrado.</p>}
-          {filtradas.map((o) => (
-            <label key={o} className="flex items-center gap-2 text-sm"><Checkbox checked={sel.includes(o)} onCheckedChange={() => toggle(o)} /><span className="min-w-0 flex-1">{o}</span></label>
-          ))}
-        </div>
-      </PopoverContent>
-    </Popover>
+    <ListaSuspensa
+      valor={value} opcoes={opcoes} aoMudar={onChange} placeholder="Selecione até 2 locais"
+      rotuloBusca="Pesquisar local..." rotuloNovo="Novo local" permitirNovo multiplo limite={2}
+      mensagemSucesso="Local adicionado com sucesso" ariaLabel="Local de entrega"
+    />
   );
 }
 

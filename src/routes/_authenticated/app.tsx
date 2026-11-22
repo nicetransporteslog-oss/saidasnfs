@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel } from "@/lib/viagens-db";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
-import { Pencil, Save, X, Share2, LogOut, UserCog, Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Scale, Weight, Printer, Download, CarFront, Sun, Moon } from "lucide-react";
+import { Pencil, Save, X, Share2, LogOut, UserCog, Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Scale, Weight, Printer, Download, Sun, Moon } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,9 +15,8 @@ import { baixarImagemViagem, compartilharViagem, imprimirViagem } from "@/lib/co
 import { FichaViagem } from "@/components/FichaViagem";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
-import { InputComSugestoes, LocalPicker, Upload } from "@/components/campos";
+import { ListaSuspensa, LocalPicker, Upload } from "@/components/campos";
 import { Ajudante, Motorista, PlacaVeiculo } from "@/components/Identificacao";
 import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferenca, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, pesoPorMes, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, type Listas, type Viagem, type NF } from "@/lib/viagens";
 
@@ -265,32 +264,30 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
-        <Select value={mes} onValueChange={(v) => { setMes(v); setDia(null); }}>
-          <SelectTrigger className="h-10 w-full bg-card sm:w-44"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectItem value="todos">Todos os meses</SelectItem>{meses.map((m) => <SelectItem key={m} value={m}>{m.split("-").reverse().join("/")}</SelectItem>)}</SelectContent>
-        </Select>
-        <div className="relative">
-          <CarFront className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-label="Placa do veículo" />
-          <InputComSugestoes
-            aria-label="Filtrar caminhão"
-            placeholder="Todos os caminhões"
-            className="h-10 w-full bg-card pl-9 sm:w-44"
-            value={cam === "todos" ? "" : cam}
-            sugestoes={todosCam}
-            onChange={(e) => { setCam(e.target.value || "todos"); setDia(null); }}
-          />
-        </div>
-        <Select value={dia ?? "todos"} onValueChange={(v) => setDia(v === "todos" ? null : v)}>
-          <SelectTrigger className="h-10 w-full bg-card sm:w-44"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectItem value="todos">Todos os dias</SelectItem>{dias.map((d) => <SelectItem key={d} value={d}>{fmtDataCheio(d)}</SelectItem>)}</SelectContent>
-        </Select>
-        <InputComSugestoes
-          aria-label="Filtrar produto"
-          placeholder="Todos os produtos"
-          className="h-10 w-full bg-card sm:w-44"
-          value={produto === "todos" ? "" : produto}
-          sugestoes={produtos}
-          onChange={(e) => { setProduto(e.target.value || "todos"); setDia(null); }}
+        <ListaSuspensa
+          ariaLabel="Filtrar mês" placeholder="Todos os meses" rotuloBusca="Pesquisar mês..."
+          valor={mes === "todos" ? "" : mes} opcoes={meses.map((m) => m.split("-").reverse().join("/"))}
+          aoMudar={(v) => { const m = v ? v.split("/").reverse().join("-") : "todos"; setMes(m); setDia(null); }}
+          className="sm:w-44"
+        />
+        <ListaSuspensa
+          ariaLabel="Filtrar caminhão" placeholder="Todos os caminhões" rotuloBusca="Pesquisar caminhão..."
+          valor={cam === "todos" ? "" : cam} opcoes={todosCam}
+          aoMudar={(v) => { setCam(v || "todos"); setDia(null); }}
+          renderizar={(o) => <PlacaVeiculo texto={o} compacta />}
+          className="sm:w-44"
+        />
+        <ListaSuspensa
+          ariaLabel="Filtrar dia" placeholder="Todos os dias" rotuloBusca="Pesquisar dia..."
+          valor={dia ?? ""} opcoes={dias.map(fmtDataCheio)}
+          aoMudar={(v) => setDia(v ? v.split("/").reverse().join("-") : null)}
+          className="sm:w-44"
+        />
+        <ListaSuspensa
+          ariaLabel="Filtrar produto" placeholder="Todos os produtos" rotuloBusca="Pesquisar produto..."
+          valor={produto === "todos" ? "" : produto} opcoes={produtos}
+          aoMudar={(v) => { setProduto(v || "todos"); setDia(null); }}
+          className="sm:w-44"
         />
         <button
           type="button"
@@ -449,18 +446,26 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
   const peso = f.nfs.filter(contaNf).reduce((s, n) => s + (Number(n.peso) || 0), 0);
   const suspensa = (label: string, k: "veiculo" | "motorista" | "ajudante" | "produto") => (
     <div className="space-y-1"><Label>{label}</Label>
-      <Select value={f[k] ?? ""} onValueChange={(v) => set(k, v)}>
-        <SelectTrigger aria-label={label}><SelectValue placeholder={listas[k].length ? "Selecione" : "Adicione na aba Listas"} /></SelectTrigger>
-        <SelectContent>{ordenarAlfabetico([...new Set([...listas[k], ...(f[k] ? [f[k]] : [])])]).map((o) => <SelectItem key={o} value={o}>{k === "veiculo" ? <PlacaVeiculo texto={o} compacta /> : k === "motorista" ? <Motorista nome={o} /> : k === "ajudante" ? <Ajudante nome={o} /> : o}</SelectItem>)}</SelectContent>
-      </Select></div>
+      <ListaSuspensa
+        ariaLabel={label} valor={f[k] ?? ""} opcoes={listas[k]} aoMudar={(v) => set(k, v)}
+        placeholder={listas[k].length ? `Selecione ${label.toLowerCase()}` : "Adicione na aba Listas"}
+        rotuloBusca={`Pesquisar ${label.toLowerCase()}...`} permitirNovo rotuloNovo={`Novo ${label.toLowerCase()}`}
+        mensagemSucesso="Adicionado com sucesso"
+        renderizar={k === "veiculo" ? (o) => <PlacaVeiculo texto={o} compacta /> : k === "motorista" ? (o) => <Motorista nome={o} /> : k === "ajudante" ? (o) => <Ajudante nome={o} /> : undefined}
+        formatarNovo={k === "veiculo" ? formatarPlaca : undefined}
+      />
+    </div>
   );
   /** Dropdown alimentado por uma lista cadastrada na aba Listas. */
   const suspensaLista = (label: string, valor: string, opcoes: string[], aoMudar: (v: string) => void) => (
     <div className="space-y-1"><Label>{label}</Label>
-      <Select value={valor} onValueChange={aoMudar}>
-        <SelectTrigger aria-label={label}><SelectValue placeholder={opcoes.length ? "Selecione" : "Adicione na aba Listas"} /></SelectTrigger>
-        <SelectContent>{ordenarAlfabetico([...new Set([...opcoes, ...(valor ? [valor] : [])])]).map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
-      </Select></div>
+      <ListaSuspensa
+        ariaLabel={label} valor={valor} opcoes={opcoes} aoMudar={aoMudar}
+        placeholder={opcoes.length ? `Selecione ${label.toLowerCase()}` : "Adicione na aba Listas"}
+        rotuloBusca={`Pesquisar ${label.toLowerCase()}...`} permitirNovo rotuloNovo={`Novo ${label.toLowerCase()}`}
+        mensagemSucesso="Adicionado com sucesso"
+      />
+    </div>
   );
   const salvarForm = async () => {
     if (!f.data || !f.veiculo) { toast.error("Informe data e veículo"); return; }
@@ -474,7 +479,14 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
       <Card className="cartao-azul"><CardHeader className="cartao-azul-cabecalho"><CardTitle className="font-display uppercase">{inicial ? "Editar viagem" : "Dados da viagem"}</CardTitle></CardHeader>
         <CardContent className="cartao-azul-corpo grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-1"><Label>Data</Label><Input type="date" value={f.data} onChange={(e) => set("data", e.target.value)} /></div>
-          <div className="space-y-1"><Label>Veículo (placa)</Label><div className="relative"><CarFront className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-label="Placa do veículo" /><InputComSugestoes className="pl-9 font-mono uppercase tracking-wider" value={f.veiculo} onChange={(e) => set("veiculo", formatarPlaca(e.target.value))} sugestoes={listas.veiculo.map(formatarPlaca)} placeholder="ABC-1D23" /></div></div>
+          <div className="space-y-1"><Label>Veículo (placa)</Label>
+            <ListaSuspensa
+              ariaLabel="Veículo (placa)" valor={f.veiculo} opcoes={listas.veiculo.map(formatarPlaca)} aoMudar={(v) => set("veiculo", formatarPlaca(v))}
+              placeholder="ABC-1D23" rotuloBusca="Pesquisar placa..." rotuloNovo="Nova placa" permitirNovo
+              mensagemSucesso="Placa adicionada com sucesso" formatarNovo={formatarPlaca}
+              renderizar={(o) => <PlacaVeiculo texto={o} compacta />}
+            />
+          </div>
           {suspensa("Motorista", "motorista")}{suspensa("Ajudante", "ajudante")}
           {suspensa("Produto", "produto")}
           <div className="space-y-1"><Label>Paletes</Label><Input type="number" inputMode="numeric" value={f.paletes || ""} onChange={(e) => set("paletes", Number(e.target.value))} /></div>
@@ -519,9 +531,15 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
               <div className="space-y-1"><Label htmlFor={`qtde-${i}`}>Quantidade</Label><Input id={`qtde-${i}`} type="number" inputMode="decimal" value={n.qtde || ""} onChange={(e) => setNf(i, "qtde", Number(e.target.value))} /></div>
               <div className="space-y-1"><Label htmlFor={`peso-${i}`}>Peso (kg)</Label><Input id={`peso-${i}`} type="number" inputMode="decimal" value={n.peso || ""} onChange={(e) => setNf(i, "peso", Number(e.target.value))} /></div>
               <div className="col-span-2 min-w-0 space-y-1 lg:col-span-3"><Label>Local de entrega</Label><LocalPicker value={n.local} opcoes={listas.local} onChange={(v) => setNf(i, "local", v)} /></div>
-              <div className="min-w-0 space-y-1"><Label>Tipo</Label><Select value={n.tipo} onValueChange={(v) => setNf(i, "tipo", v)}><SelectTrigger aria-label={`Tipo da nota ${i + 1}`}><SelectValue /></SelectTrigger><SelectContent>{TIPOS.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent></Select></div>
+              <div className="min-w-0 space-y-1"><Label>Tipo</Label>
+                <ListaSuspensa ariaLabel={`Tipo da nota ${i + 1}`} valor={n.tipo} opcoes={TIPOS} aoMudar={(v) => setNf(i, "tipo", v)} placeholder="Selecione o tipo" rotuloBusca="Pesquisar tipo..." />
+              </div>
               <div className="min-w-0 space-y-1"><Label>Faturada por</Label>
-                <InputComSugestoes aria-label={`Faturada por da nota ${i + 1}`} className="uppercase" placeholder="Nome" value={n.faturadaPor ?? ""} onChange={(e) => setNf(i, "faturadaPor", e.target.value.toUpperCase())} sugestoes={listas.faturadaPor} />
+                <ListaSuspensa
+                  ariaLabel={`Faturada por da nota ${i + 1}`} valor={n.faturadaPor ?? ""} opcoes={listas.faturadaPor}
+                  aoMudar={(v) => setNf(i, "faturadaPor", v.toUpperCase())} placeholder="Selecione" rotuloBusca="Pesquisar nome..."
+                  permitirNovo rotuloNovo="Novo nome" mensagemSucesso="Adicionado com sucesso"
+                />
               </div>
               <div className="col-span-2 flex h-10 flex-wrap items-center justify-between gap-2 sm:col-span-3 lg:col-span-4">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -568,12 +586,21 @@ function Lista({ vs, onEdit, onDel }: { vs: Viagem[]; onEdit: (v: Viagem) => voi
   return (
     <div className="space-y-3">
       <Card className="cartao-azul"><div className="cartao-azul-cabecalho"><p className="font-display text-sm font-black uppercase tracking-wide">Pesquisa e filtros</p><span className="text-xs opacity-80">NF · Data · Veículo</span></div><CardContent className="cartao-azul-corpo grid grid-cols-1 gap-3 md:grid-cols-4">
-        <div className="space-y-1"><Label htmlFor="pesquisa-nf">Nota fiscal</Label><InputComSugestoes id="pesquisa-nf" value={nota} onChange={(e) => setNota(e.target.value)} sugestoes={sugestoesNf} /></div>
+        <div className="space-y-1"><Label>Nota fiscal</Label>
+          <ListaSuspensa ariaLabel="Nota fiscal" valor={nota} opcoes={sugestoesNf} aoMudar={setNota}
+            placeholder="Pesquisar nota fiscal..." rotuloBusca="Pesquisar nota fiscal..." permitirNovo rotuloNovo="Número da nota" mensagemSucesso="Nota adicionada com sucesso" />
+        </div>
         <div className="space-y-1"><Label>Data</Label><Input type="date" value={data} onChange={(e) => setData(e.target.value)} /></div>
-        <div className="space-y-1"><Label>Veículo</Label><div className="relative"><CarFront className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-label="Placa do veículo" /><InputComSugestoes className="pl-9" value={veic} onChange={(e) => setVeic(e.target.value)} sugestoes={sugestoesVeiculo} /></div></div>
+        <div className="space-y-1"><Label>Veículo</Label>
+          <ListaSuspensa ariaLabel="Veículo" valor={veic} opcoes={sugestoesVeiculo} aoMudar={setVeic}
+            placeholder="Pesquisar placa..." rotuloBusca="Pesquisar placa..." permitirNovo rotuloNovo="Nova placa" mensagemSucesso="Placa adicionada com sucesso"
+            renderizar={(o) => <PlacaVeiculo texto={o} compacta />} formatarNovo={formatarPlaca} />
+        </div>
         <Button variant="outline" className="h-10 self-end" onClick={() => { setQ(""); setNota(""); setData(""); setVeic(""); }}>Limpar</Button>
       </CardContent></Card>
-      <InputComSugestoes placeholder="Buscar placa, motorista, NF, cliente..." value={q} onChange={(e) => setQ(e.target.value)} className="bg-card" sugestoes={sugestoes} />
+      <ListaSuspensa ariaLabel="Buscar registro" valor={q} opcoes={sugestoes} aoMudar={setQ}
+        placeholder="Buscar placa, motorista, NF, cliente..." rotuloBusca="Buscar placa, motorista, NF, cliente..."
+        permitirNovo rotuloNovo="Novo termo" mensagemSucesso="Pesquisa aplicada" />
       {l.length === 0 && <p className="py-8 text-center text-muted-foreground">Nenhum registro.</p>}
       {l.map((v) => (
         <Card key={v.id} className="cartao-azul"><CardContent className="cartao-azul-corpo space-y-3">
