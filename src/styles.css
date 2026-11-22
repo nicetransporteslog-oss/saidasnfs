@@ -228,13 +228,13 @@
 
 .hazard { background: var(--stripe); height: 6px; }
 
-/* Tema dos cards: cabeçalho escuro, corpo branco e texto preto em negrito */
+/* Tema dos cards: fundo escuro, borda branca e texto branco em negrito */
 div.cartao-azul {
   overflow: hidden;
-  border: 2px solid #2d6fb8;
+  border: 2px solid #fff;
   border-radius: var(--radius-lg);
-  background: #fff;
-  color: #111;
+  background: #2b2b2b;
+  color: #fff;
   box-shadow: 0 4px 16px -8px rgba(0, 0, 0, 0.75);
 }
 
@@ -246,31 +246,31 @@ div.cartao-azul-cabecalho {
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.5rem 0.85rem;
-  background: #425263;
+  background: #2b2b2b;
   color: #fff;
-  border-bottom: 2px solid #2d6fb8;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.35);
 }
 
 div.cartao-azul-cabecalho .text-primary { color: #fff !important; }
-div.cartao-azul-cabecalho .text-muted-foreground { color: #fff !important; opacity: 0.8; }
+div.cartao-azul-cabecalho .text-muted-foreground { color: #fff !important; opacity: 1; }
 
 div.cartao-azul-corpo {
   padding: 0.85rem;
-  background: #fff;
-  color: #111;
+  background: #2b2b2b;
+  color: #fff;
   font-weight: 700;
 }
 
-/* Contraste e hierarquia dentro do corpo branco */
-div.cartao-azul-corpo .text-foreground { color: #111 !important; }
-div.cartao-azul-corpo .text-muted-foreground { color: #333 !important; }
-div.cartao-azul-corpo .text-primary { color: #111 !important; }
-div.cartao-azul-corpo .bg-card { background: #f7faff !important; }
-div.cartao-azul-corpo [class*="bg-muted"] { background: #f1f5f9 !important; }
-div.cartao-azul-corpo [class*="border-"] { border-color: #cbd8e8 !important; }
+/* Contraste e hierarquia dentro do corpo escuro */
+div.cartao-azul-corpo .text-foreground { color: #fff !important; }
+div.cartao-azul-corpo .text-muted-foreground { color: #fff !important; }
+div.cartao-azul-corpo .text-primary { color: #fff !important; }
+div.cartao-azul-corpo .bg-card { background: #3a3a3a !important; }
+div.cartao-azul-corpo [class*="bg-muted"] { background: rgba(255, 255, 255, 0.08) !important; }
+div.cartao-azul-corpo [class*="border-"] { border-color: rgba(255, 255, 255, 0.35) !important; }
 div.cartao-azul-corpo input,
 div.cartao-azul-corpo textarea,
-div.cartao-azul-corpo [role="combobox"] { background: #f7faff !important; color: #111 !important; border-color: #b9cde5 !important; }
+div.cartao-azul-corpo [role="combobox"] { background: #3a3a3a !important; color: #fff !important; border-color: rgba(255, 255, 255, 0.35) !important; }
 
 @media print {
   header,

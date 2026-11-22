@@ -486,13 +486,13 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
         <Button className="h-9" variant="outline" onClick={() => set("nfs", [...f.nfs, nfVazia()])}><Plus className="h-4 w-4" />Adicionar</Button></CardHeader>
         <CardContent className="cartao-azul-corpo space-y-4">
           {f.nfs.map((n, i) => (
-            <div key={i} className="grid grid-cols-2 items-end gap-3 rounded-lg border-2 bg-white p-3 shadow-sm sm:grid-cols-3 lg:grid-cols-6">
+            <div key={i} className="grid grid-cols-2 items-end gap-3 rounded-lg border-2 bg-card p-3 shadow-sm sm:grid-cols-3 lg:grid-cols-6">
               <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-3 lg:col-span-6">
                 <span className="text-xs font-black uppercase">Documento</span>
                 <div className="inline-flex overflow-hidden rounded-md border-2">
                   {(["NOTA", "ORÇAMENTO"] as const).map((d) => (
                     <button key={d} type="button" aria-label={`Documento ${d === "NOTA" ? "nota" : "orçamento"} ${i + 1}`} onClick={() => setNf(i, "tipoDocumento", d)}
-                      className={`px-3 py-1 text-xs font-black uppercase transition ${(n.tipoDocumento ?? "NOTA") === d ? "bg-primary text-primary-foreground" : "bg-white text-[#111] hover:bg-muted"}`}>
+                      className={`px-3 py-1 text-xs font-black uppercase transition ${(n.tipoDocumento ?? "NOTA") === d ? "bg-primary text-primary-foreground" : "bg-card text-white hover:bg-muted"}`}>
                       {d === "NOTA" ? "Nota" : "Orçamento"}
                     </button>
                   ))}
