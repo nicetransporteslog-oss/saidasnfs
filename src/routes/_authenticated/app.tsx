@@ -180,7 +180,7 @@ function CartaoViagemPainel({ v }: { v: Viagem }) {
         </div>
         <div className="text-right">
           <p className="text-xs font-black uppercase tracking-wider opacity-75">Peso total NFs</p>
-          <p className="font-display text-2xl font-black text-primary">{kg(peso)}</p>
+          <p className="font-display text-2xl font-black text-accent">{kg(peso)}</p>
         </div>
       </div>
       <CardContent className="space-y-2 p-3 text-sm">
