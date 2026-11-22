@@ -427,17 +427,17 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
   );
 }
 
-const nfVazia = (): NF => ({ nf: "", qtde: 0, peso: 0, cliente: "", local: "", tipo: "ENTREGA 1", conferida: false, concluida: false });
+const nfVazia = (): NF => ({ nf: "", qtde: 0, peso: 0, cliente: "", local: "", tipo: "ENTREGA 1", conferida: false, concluida: false, faturadaPor: "", obs: "" });
 
 function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) => Promise<void>; listas: Listas; inicial: Viagem | null; onCancel: () => void }) {
   const hoje = new Date().toISOString().slice(0, 10);
-  const vazio = (): Omit<Viagem, "id"> => ({ data: hoje, produto: "", veiculo: "", motorista: "", ajudante: "", faturadaPor: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagemLonga: false, nfs: [nfVazia()], fotosCarga: [], romaneio: [] });
+  const vazio = (): Omit<Viagem, "id"> => ({ data: hoje, produto: "", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagemLonga: false, nfs: [nfVazia()], fotosCarga: [], romaneio: [] });
   const [f, setF] = useState<Omit<Viagem, "id">>(() => inicial ? { ...inicial, nfs: inicial.nfs.map((n) => ({ ...n })) } : vazio());
   const [salvando, setSalvando] = useState(false);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }));
   const setNf = (i: number, k: keyof NF, v: string | number | boolean) => setF((p) => ({ ...p, nfs: p.nfs.map((n, j) => (j === i ? { ...n, [k]: v } : n)) }));
   const peso = f.nfs.filter(contaNf).reduce((s, n) => s + (Number(n.peso) || 0), 0);
-  const suspensa = (label: string, k: "veiculo" | "motorista" | "ajudante" | "produto" | "faturadaPor") => (
+  const suspensa = (label: string, k: "veiculo" | "motorista" | "ajudante" | "produto") => (
     <div className="space-y-1"><Label>{label}</Label>
       <Select value={f[k] ?? ""} onValueChange={(v) => set(k, v)}>
         <SelectTrigger aria-label={label}><SelectValue placeholder={listas[k].length ? "Selecione" : "Adicione na aba Listas"} /></SelectTrigger>
@@ -458,7 +458,6 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
           <div className="space-y-1"><Label>Data</Label><Input type="date" value={f.data} onChange={(e) => set("data", e.target.value)} /></div>
           {suspensa("Veículo (placa)", "veiculo")}{suspensa("Motorista", "motorista")}{suspensa("Ajudante", "ajudante")}
           {suspensa("Produto", "produto")}
-          {suspensa("Faturada por", "faturadaPor")}
           <div className="space-y-1"><Label>Paletes</Label><Input type="number" inputMode="numeric" value={f.paletes || ""} onChange={(e) => set("paletes", Number(e.target.value))} /></div>
           <div className="space-y-1"><Label>Peso entrada (kg)</Label><Input type="number" inputMode="decimal" value={f.entrada || ""} onChange={(e) => set("entrada", Number(e.target.value))} /></div>
           <div className="space-y-1"><Label>Peso saída (kg)</Label><Input type="number" inputMode="decimal" value={f.saida || ""} onChange={(e) => set("saida", Number(e.target.value))} /></div>
@@ -483,6 +482,12 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
               <div className="space-y-1"><Label htmlFor={`peso-${i}`}>Peso (kg)</Label><Input id={`peso-${i}`} type="number" inputMode="decimal" value={n.peso || ""} onChange={(e) => setNf(i, "peso", Number(e.target.value))} /></div>
               <div className="col-span-2 min-w-0 space-y-1 sm:col-span-1"><Label>Local de entrega</Label><LocalPicker value={n.local} opcoes={listas.local} onChange={(v) => setNf(i, "local", v)} /></div>
               <div className="min-w-0 space-y-1"><Label>Tipo</Label><Select value={n.tipo} onValueChange={(v) => setNf(i, "tipo", v)}><SelectTrigger aria-label={`Tipo da nota ${i + 1}`}><SelectValue /></SelectTrigger><SelectContent>{TIPOS.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent></Select></div>
+              <div className="col-span-2 min-w-0 space-y-1 sm:col-span-3 lg:col-span-3"><Label>Faturada por</Label>
+                <Select value={n.faturadaPor ?? ""} onValueChange={(v) => setNf(i, "faturadaPor", v)}>
+                  <SelectTrigger aria-label={`Faturada por da nota ${i + 1}`}><SelectValue placeholder={listas.faturadaPor.length ? "Selecione" : "Adicione na aba Listas"} /></SelectTrigger>
+                  <SelectContent>{[...new Set([...listas.faturadaPor, ...(n.faturadaPor ? [n.faturadaPor] : [])])].map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
               <div className="flex h-10 flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-3">
                   <label className="flex items-center gap-2 text-xs">Conferida<Switch checked={n.conferida} onCheckedChange={(c) => setNf(i, "conferida", c)} /></label>
@@ -491,6 +496,10 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
                 <Button size="icon" variant="outline" className="h-10 w-10 shrink-0" title="Remover nota" aria-label={`Remover nota ${i + 1}`} onClick={() => set("nfs", f.nfs.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
               </div>
               <div className="col-span-2 sm:col-span-3 lg:col-span-6"><Upload label="NF assinada" multiplo={false} value={n.assinada ? [n.assinada] : []} onChange={(a) => setNf(i, "assinada", a[0] ?? "")} /></div>
+              <div className="col-span-2 space-y-1 sm:col-span-3 lg:col-span-6">
+                <Label htmlFor={`nf-obs-${i}`}>Observação</Label>
+                <Textarea id={`nf-obs-${i}`} rows={2} placeholder="Observação desta nota..." value={n.obs ?? ""} onChange={(e) => setNf(i, "obs", e.target.value)} />
+              </div>
             </div>
           ))}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-secondary p-4 text-secondary-foreground">

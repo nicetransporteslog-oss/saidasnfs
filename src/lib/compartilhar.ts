@@ -17,13 +17,12 @@ function resumo(v: Viagem) {
 
 export function textoViagem(v: Viagem) {
   const r = resumo(v);
-  const notas = v.nfs.map((n) => `• NF ${n.nf} — Entrega ${numeroEntrega(n)} — Qtd ${n.qtde || 0} — ${kg(Number(n.peso) || 0)}${n.local ? ` — ${n.local}` : ""} (${n.tipo})${n.concluida ? " ✓ concluída" : ""}${contaNf(n) ? "" : " [não conta]"}`).join("\n");
+  const notas = v.nfs.map((n) => `• NF ${n.nf} — Entrega ${numeroEntrega(n)} — Qtd ${n.qtde || 0} — ${kg(Number(n.peso) || 0)}${n.local ? ` — ${n.local}` : ""} (${n.tipo})${n.faturadaPor ? ` — Faturada por: ${n.faturadaPor}` : ""}${n.concluida ? " ✓ concluída" : ""}${n.obs ? ` — Obs.: ${n.obs}` : ""}${contaNf(n) ? "" : " [não conta]"}`).join("\n");
   return `*NC Service — Viagem ${dataBR(v.data)}*
 Veículo: ${v.veiculo}
 Motorista: ${v.motorista || "—"}
 Ajudante: ${v.ajudante || "—"}
 Produto: ${v.produto || "—"}
-Faturada por: ${v.faturadaPor || "—"}
 
 *Notas fiscais*
 ${notas || "—"}
@@ -61,7 +60,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   g.fillStyle = verde; g.fillRect(0, 0, W, 110);
   g.fillStyle = dourado; g.fillRect(0, 110, W * 0.35, 8); g.fillStyle = cinzaEscuro; g.fillRect(W * 0.35, 110, W, 8);
   g.fillStyle = "#ffffff"; g.font = "bold 46px 'Barlow Condensed', sans-serif"; g.fillText("NC SERVICE", 50, 60);
-  g.font = "bold 22px Barlow, sans-serif"; g.fillText(`FICHA DE VIAGEM · ${dataBR(v.data)} · FATURADA POR: ${(v.faturadaPor || "—").slice(0, 40)}`, 50, 94);
+  g.font = "bold 22px Barlow, sans-serif"; g.fillText(`FICHA DE VIAGEM · ${dataBR(v.data)}`, 50, 94);
 
   let y = 160;
   const campo = (rot: string, val: string, x: number, destaque = false) => {
@@ -82,8 +81,8 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   g.fillStyle = "#e2e8f0"; g.fillRect(50, y, W - 100, alturaCabecalho);
   g.fillStyle = texto; g.font = "bold 17px Barlow, sans-serif";
   const baseCabecalho = y + 22;
-  g.fillText("NF", 62, baseCabecalho); g.fillText("ENTREGA", 220, baseCabecalho); g.fillText("QTD", 390, baseCabecalho);
-  g.fillText("LOCAL", 500, baseCabecalho); g.fillText("PESO", W - 70 - g.measureText("PESO").width, baseCabecalho);
+  g.fillText("NF", 62, baseCabecalho); g.fillText("ENTREGA", 200, baseCabecalho); g.fillText("QTD", 340, baseCabecalho);
+  g.fillText("FATURADA POR", 430, baseCabecalho); g.fillText("LOCAL", 700, baseCabecalho); g.fillText("PESO", W - 70 - g.measureText("PESO").width, baseCabecalho);
   y += alturaCabecalho;
 
   // Altura das linhas se adapta para que tudo caiba em uma unica pagina A4 paisagem.
@@ -98,9 +97,10 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
     g.fillStyle = texto; g.font = `${tamFonte}px Barlow, sans-serif`;
     const baseLinha = y + Math.max(8, Math.min(altLinha - 1, Math.round(altLinha * 0.75)));
     g.fillText((n.nf || "—").slice(0, 14), 62, baseLinha);
-    g.fillText(`Entrega ${numeroEntrega(n)}${n.concluida ? " ✓" : ""}`.slice(0, 20), 220, baseLinha);
-    g.fillText(String(Number(n.qtde) || 0), 390, baseLinha);
-    g.fillText((n.local || n.tipo || "—").slice(0, 42), 500, baseLinha);
+    g.fillText(`Entrega ${numeroEntrega(n)}${n.concluida ? " ✓" : ""}`.slice(0, 20), 200, baseLinha);
+    g.fillText(String(Number(n.qtde) || 0), 340, baseLinha);
+    g.fillText((n.faturadaPor || "—").slice(0, 18), 430, baseLinha);
+    g.fillText(`${n.local || n.tipo || "—"}${n.obs ? ` · Obs: ${n.obs}` : ""}`.slice(0, 34), 700, baseLinha);
     g.font = `bold ${tamFonte}px Barlow, sans-serif`;
     const p = kg(Number(n.peso) || 0); g.fillText(p, W - 70 - g.measureText(p).width, baseLinha);
     g.globalAlpha = 1;

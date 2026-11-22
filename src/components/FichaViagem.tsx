@@ -36,16 +36,16 @@ export function FichaViagem({ v }: { v: Viagem }) {
         {campo("Diferença", kg(diferenca(v.entrada, v.saida, peso)), true)}
         {campo("Notas válidas", String(validas.length))}
         {campo("Situação", v.viagem ? "Concluída" : "Em aberto")}
-        {campo("Faturada por", v.faturadaPor || "—")}
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[440px] text-left text-xs">
+        <table className="w-full min-w-[560px] text-left text-xs">
           <thead className="bg-muted/60 text-[10px] font-black uppercase tracking-wide text-foreground">
             <tr>
               <th className="px-2 py-1.5">NF</th>
               <th className="px-2 py-1.5">Entrega</th>
               <th className="px-2 py-1.5">Qtd</th>
+              <th className="px-2 py-1.5">Faturada por</th>
               <th className="px-2 py-1.5">Local</th>
               <th className="px-2 py-1.5 text-right">Peso</th>
             </tr>
@@ -56,11 +56,12 @@ export function FichaViagem({ v }: { v: Viagem }) {
                 <td className="px-2 py-1.5 font-bold">{n.nf || "—"}</td>
                 <td className="px-2 py-1.5 font-semibold">{numeroEntrega(n.tipo) !== "—" ? `Entrega ${numeroEntrega(n.tipo)}` : n.tipo || "—"}{n.concluida && <span className="ml-1 text-primary">✓</span>}</td>
                 <td className="px-2 py-1.5 font-bold">{Number(n.qtde) || 0}</td>
-                <td className="px-2 py-1.5">{n.local || "—"}</td>
+                <td className="px-2 py-1.5">{n.faturadaPor || "—"}</td>
+                <td className="px-2 py-1.5"><span>{n.local || "—"}</span>{n.obs && <span className="mt-0.5 block text-[10px] italic text-muted-foreground" title={n.obs}>Obs.: {n.obs}</span>}</td>
                 <td className="px-2 py-1.5 text-right font-bold">{kg(Number(n.peso) || 0)}</td>
               </tr>
             ))}
-            {v.nfs.length === 0 && <tr><td colSpan={5} className="px-2 py-2 text-muted-foreground">Sem notas fiscais.</td></tr>}
+            {v.nfs.length === 0 && <tr><td colSpan={6} className="px-2 py-2 text-muted-foreground">Sem notas fiscais.</td></tr>}
           </tbody>
         </table>
       </div>
