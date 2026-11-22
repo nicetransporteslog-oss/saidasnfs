@@ -12,8 +12,8 @@ export function FichaViagem({ v }: { v: Viagem }) {
 
   const campo = (rotulo: string, valor: string, destaque = false) => (
     <div className="min-w-0">
-      <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{rotulo}</p>
-      <p className={`truncate text-sm ${destaque ? "font-display text-base font-black text-primary" : "font-bold text-foreground"}`}>{valor || "—"}</p>
+      <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{rotulo}</p>
+      <p className={`truncate text-base ${destaque ? "font-display text-lg font-black text-primary" : "font-bold text-foreground"}`}>{valor || "—"}</p>
     </div>
   );
 
@@ -21,8 +21,8 @@ export function FichaViagem({ v }: { v: Viagem }) {
     <div className="cartao-azul ficha-clara rounded-lg">
       <div className="cartao-azul-cabecalho">
         <div className="min-w-0">
-          <p className="font-display text-sm font-black uppercase tracking-wide">Viagem {v.data.split("-").reverse().join("/")}</p>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs opacity-90">
+          <p className="font-display text-base font-black uppercase tracking-wide">Viagem {v.data.split("-").reverse().join("/")}</p>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm opacity-90">
             <PlacaVeiculo texto={v.veiculo || "—"} compacta />
             <Motorista nome={v.motorista || "—"} />
             <Ajudante nome={v.ajudante || "—"} />
@@ -30,8 +30,8 @@ export function FichaViagem({ v }: { v: Viagem }) {
           </div>
         </div>
         <div className="text-right">
-          <p className="text-[10px] font-bold uppercase tracking-widest opacity-75">Peso total NFs</p>
-          <p className="font-display text-lg font-black text-primary">{kg(peso)}</p>
+          <p className="text-xs font-bold uppercase tracking-widest opacity-75">Peso total NFs</p>
+          <p className="font-display text-xl font-black text-primary">{kg(peso)}</p>
         </div>
       </div>
 
@@ -46,8 +46,8 @@ export function FichaViagem({ v }: { v: Viagem }) {
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[560px] text-left text-xs">
-          <thead className="bg-muted/60 text-[10px] font-black uppercase tracking-wide text-foreground">
+        <table className="w-full min-w-[600px] text-left text-sm">
+          <thead className="bg-muted/60 text-xs font-black uppercase tracking-wide text-foreground">
             <tr>
               <th className="px-2 py-1.5">NF</th>
               <th className="px-2 py-1.5">Qtd</th>
@@ -64,9 +64,9 @@ export function FichaViagem({ v }: { v: Viagem }) {
                 <td className="px-2 py-1.5 font-bold">{n.tipoDocumento === "ORÇAMENTO" && <span className="mr-1 rounded bg-primary/20 px-1 text-[9px] font-black uppercase">Orç</span>}{n.nf || "—"}</td>
                 <td className="px-2 py-1.5 font-bold">{Number(n.qtde) || 0}</td>
                 <td className="px-2 py-1.5">{n.faturadaPor || "—"}</td>
-                <td className="px-2 py-1.5"><span>{n.local || "—"}</span>{n.obs && <span className="mt-0.5 block text-[10px] italic text-muted-foreground" title={n.obs}>Obs.: {n.obs}</span>}</td>
+                <td className="px-2 py-1.5"><span>{n.local || "—"}</span>{n.obs && <span className="mt-0.5 block text-xs italic text-muted-foreground" title={n.obs}>Obs.: {n.obs}</span>}</td>
                 <td className="px-2 py-1.5 text-right font-bold">{kg(Number(n.peso) || 0)}</td>
-                <td className="px-2 py-1.5 font-semibold">{numeroEntrega(n.tipo) !== "—" ? `Entrega ${numeroEntrega(n.tipo)}` : n.tipo || "—"}{n.parcial && <span className="ml-1 text-[9px] font-black uppercase">Parcial</span>}{n.concluida && <span className="ml-1">✓</span>}</td>
+                <td className="px-2 py-1.5 font-semibold">{numeroEntrega(n.tipo) !== "—" ? `Entrega ${numeroEntrega(n.tipo)}` : n.tipo || "—"}{n.parcial && <span className="ml-1 text-[10px] font-black uppercase">Parcial</span>}{n.concluida && <span className="ml-1">✓</span>}</td>
                 <td className="px-2 py-1.5 text-center"><span className="inline-flex h-4 w-4 items-center justify-center rounded-sm border-2 border-current text-[10px] font-black leading-none">{n.conferida ? "✓" : ""}</span></td>
               </tr>
             ))}
@@ -75,15 +75,15 @@ export function FichaViagem({ v }: { v: Viagem }) {
         </table>
       </div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 pt-2">
-          <span className="text-xs font-black uppercase tracking-wide text-muted-foreground">Entregas · Qtde. nas notas</span>
-          <span className="font-display text-base font-black text-primary">{entregas} · {qtdTotal}</span>
+          <span className="text-sm font-black uppercase tracking-wide text-muted-foreground">Entregas · Qtde. nas notas</span>
+          <span className="font-display text-lg font-black text-primary">{entregas} · {qtdTotal}</span>
         </div>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           {([["Motorista", v.motorista], ["Ajudante", v.ajudante]] as const).map(([rotulo, nome]) => (
             <div key={rotulo}>
               <div className="linha-assinatura border-b border-[#334155]" />
-              <p className="mt-1 text-[10px] font-bold uppercase">{rotulo}: {nome || "—"}</p>
+              <p className="mt-1 text-xs font-bold uppercase">{rotulo}: {nome || "—"}</p>
             </div>
           ))}
         </div>

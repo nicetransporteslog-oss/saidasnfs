@@ -17,7 +17,7 @@ function resumo(v: Viagem) {
 
 export function textoViagem(v: Viagem) {
   const r = resumo(v);
-  const notas = v.nfs.map((n) => `• NF ${n.nf} — Qtd ${n.qtde || 0} — ${kg(Number(n.peso) || 0)}${n.local ? ` — ${n.local}` : ""} (${n.tipo})${n.faturadaPor ? ` — Faturada por: ${n.faturadaPor}` : ""}${n.conferida ? " ✓ conferida" : ""}${n.parcial ? " (Parcial)" : ""}${n.concluida ? " ✓ concluída" : ""}${n.obs ? ` — Obs.: ${n.obs}` : ""}${contaNf(n) ? "" : " [não conta]"} — Entrega ${numeroEntrega(n)}`).join("\n");
+  const notas = v.nfs.map((n) => `• NF ${n.nf} — Qtd ${n.qtde || 0} — ${kg(Number(n.peso) || 0)}${n.local ? ` — ${n.local}` : ""} (${n.tipo})${n.faturadaPor ? ` — Faturada por: ${n.faturadaPor}` : ""}${n.parcial ? " (Parcial)" : ""}${n.concluida ? " ✓ concluída" : ""}${n.obs ? ` — Obs.: ${n.obs}` : ""}${contaNf(n) ? "" : " [não conta]"} — Entrega ${numeroEntrega(n)} — OK: ${n.conferida ? "✓" : "☐"}`).join("\n");
   return `*NC Service — Viagem ${dataBR(v.data)}*
 🚚 Veículo: ${formatarPlaca(v.veiculo)}
 👤 Motorista: ${v.motorista || "—"}
@@ -73,8 +73,8 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   const azul = css("--primary", "#1e40af");
   const dourado = css("--chart-2", "#b8860b");
   const cinzaEscuro = css("--secondary", "#1f2937");
-  const texto = "#111827";
-  const cinza = "#1f2937";
+  const texto = "#000000";
+  const cinza = "#000000";
   const linha = "#cbd5e1";
   const M = 40;
   const dir = (s: string, x: number, y: number) => g.fillText(s, x - g.measureText(s).width, y);
@@ -82,15 +82,15 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   g.fillStyle = "#ffffff"; g.fillRect(0, 0, W, H);
   g.fillStyle = azul; g.fillRect(0, 0, W, 54);
   g.fillStyle = dourado; g.fillRect(0, 54, W * 0.35, 5); g.fillStyle = cinzaEscuro; g.fillRect(W * 0.35, 54, W, 5);
-  g.fillStyle = "#000000"; g.font = "bold 32px 'Barlow Condensed', sans-serif"; g.fillText("NC SERVICE", M, 38);
-  g.font = "bold 15px Barlow, sans-serif"; dir(`FICHA DE VIAGEM · ${dataBR(v.data)}`, W - M, 37);
+  g.fillStyle = "#000000"; g.font = "bold 34px 'Barlow Condensed', sans-serif"; g.fillText("NC SERVICE", M, 38);
+  g.font = "bold 16px Barlow, sans-serif"; dir(`FICHA DE VIAGEM · ${dataBR(v.data)}`, W - M, 37);
 
   // Uma única linha com os oito campos principais.
   let y = 78;
   const campo = (rot: string, val: string, x: number, destaque = false, icone?: (ix: number, iy: number) => void) => {
-    g.fillStyle = cinza; g.font = "bold 10px Barlow, sans-serif"; g.fillText(rot.toUpperCase(), x, y);
+    g.fillStyle = cinza; g.font = "bold 11px Barlow, sans-serif"; g.fillText(rot.toUpperCase(), x, y);
     if (icone) icone(x, y + 3);
-    g.fillStyle = destaque ? azul : texto; g.font = `bold ${destaque ? 16 : 15}px Barlow, sans-serif`;
+    g.fillStyle = destaque ? azul : texto; g.font = `bold ${destaque ? 17 : 16}px Barlow, sans-serif`;
     g.fillText((val || "—").slice(0, icone ? 10 : 14), x + (icone ? 31 : 0), y + 17);
   };
   const largura = (W - M * 2) / 8;
@@ -106,42 +106,44 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   g.fillStyle = linha; g.fillRect(M, y, W - M * 2, 2);
   y += 20;
 
-  g.fillStyle = cinzaEscuro; g.font = "bold 15px 'Barlow Condensed', sans-serif";
+  g.fillStyle = texto; g.font = "bold 16px 'Barlow Condensed', sans-serif";
   g.fillText(`NOTAS FISCAIS (${v.nfs.length})`, M, y);
   y += 8;
 
   const alturaCabecalho = 20;
   g.fillStyle = "#e2e8f0"; g.fillRect(M, y, W - M * 2, alturaCabecalho);
-  g.fillStyle = texto; g.font = "bold 12px Barlow, sans-serif";
+  g.fillStyle = texto; g.font = "bold 13px Barlow, sans-serif";
   const baseCabecalho = y + 14;
-  const xNf = M + 6, xQtd = 150, xFat = 210, xLocal = 390, xPeso = 830, xCheck = 885, xEnt = 945;
+  const xNf = M + 6, xQtd = 150, xFat = 210, xLocal = 385, xPeso = 820, xEnt = 880, xCheck = 1000;
   g.fillText("NF", xNf, baseCabecalho);
   g.fillText("QTD", xQtd, baseCabecalho);
   g.fillText("FATURADA POR", xFat, baseCabecalho);
   g.fillText("LOCAL / OBSERVAÇÃO", xLocal, baseCabecalho);
   dir("PESO", xPeso, baseCabecalho);
-  g.fillText("OK", xCheck, baseCabecalho);
   g.fillText("ENTREGA", xEnt, baseCabecalho);
+  g.fillText("OK", xCheck, baseCabecalho);
   y += alturaCabecalho;
 
   // Altura das linhas se adapta para manter tudo em uma única página A4 paisagem.
   const fimNotas = H - 148;
   const altLinha = Math.max(6, Math.min(30, (fimNotas - y) / Math.max(v.nfs.length, 1)));
-  const tamFonte = Math.max(7, Math.min(15, Math.round(altLinha * 0.72)));
+  const tamFonte = Math.max(9, Math.min(16, Math.round(altLinha * 0.85)));
 
   for (const n of v.nfs) {
     g.fillStyle = linha; g.fillRect(M, y + altLinha - 1, W - M * 2, 1);
-    g.globalAlpha = contaNf(n) ? 1 : 0.45;
+    g.globalAlpha = 1;
     g.fillStyle = texto; g.font = `${tamFonte}px Barlow, sans-serif`;
-    const baseLinha = y + Math.max(6, Math.min(altLinha - 1, Math.round(altLinha * 0.75)));
+    const baseLinha = y + Math.max(7, Math.min(altLinha - 1, Math.round(altLinha * 0.8)));
     g.fillText((n.nf || "—").slice(0, 12), xNf, baseLinha);
     g.fillText(String(Number(n.qtde) || 0), xQtd, baseLinha);
     g.fillText((n.faturadaPor || "—").slice(0, 20), xFat, baseLinha);
     g.fillText(`${n.local || n.tipo || "—"}${n.obs ? ` · Obs: ${n.obs}` : ""}`.slice(0, 52), xLocal, baseLinha);
     g.font = `bold ${tamFonte}px Barlow, sans-serif`;
     dir(kg(Number(n.peso) || 0), xPeso, baseLinha);
-    const tamanhoCaixa = Math.max(8, Math.min(13, altLinha - 2));
-    g.strokeStyle = "#334155"; g.lineWidth = 1.5;
+    g.fillStyle = texto; g.font = `${tamFonte}px Barlow, sans-serif`;
+    g.fillText(`Entrega ${numeroEntrega(n)}${n.parcial ? " (Parcial)" : ""}`.slice(0, 16), xEnt, baseLinha);
+    const tamanhoCaixa = Math.max(10, Math.min(15, altLinha - 1));
+    g.strokeStyle = "#000000"; g.lineWidth = 1.8;
     g.strokeRect(xCheck, baseLinha - tamanhoCaixa + 2, tamanhoCaixa, tamanhoCaixa);
     if (n.conferida) {
       g.beginPath();
@@ -150,20 +152,17 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
       g.lineTo(xCheck + tamanhoCaixa - 1, baseLinha - tamanhoCaixa + 3);
       g.stroke();
     }
-    g.fillStyle = texto; g.font = `${tamFonte}px Barlow, sans-serif`;
-    g.fillText(`Entrega ${numeroEntrega(n)}${n.parcial ? " (Parcial)" : ""}`.slice(0, 16), xEnt, baseLinha);
-    g.globalAlpha = 1;
     y += altLinha;
   }
   if (v.nfs.length === 0) {
-    g.fillStyle = cinza; g.font = "15px Barlow, sans-serif"; g.fillText("Sem notas fiscais.", xNf, y + 18);
+    g.fillStyle = cinza; g.font = "16px Barlow, sans-serif"; g.fillText("Sem notas fiscais.", xNf, y + 18);
   }
 
   // Duas linhas para assinatura do motorista e do ajudante.
   const linhaAssinatura = (rotulo: string, nome: string, yy: number) => {
     g.strokeStyle = "#334155"; g.lineWidth = 1;
     g.beginPath(); g.moveTo(M, yy); g.lineTo(W - M, yy); g.stroke();
-    g.fillStyle = texto; g.font = "bold 10px Barlow, sans-serif";
+    g.fillStyle = texto; g.font = "bold 11px Barlow, sans-serif";
     g.fillText(`${rotulo}: ${nome || "—"}`, M, yy + 13);
   };
   linhaAssinatura("Motorista", v.motorista, H - 124);
@@ -171,12 +170,12 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
 
   // Faixa de totais fixa no rodapé.
   g.fillStyle = azul; g.fillRect(M, H - 52, W - M * 2, 34);
-  g.fillStyle = "#ffffff"; g.font = "bold 18px Barlow, sans-serif";
+  g.fillStyle = "#ffffff"; g.font = "bold 19px Barlow, sans-serif";
   g.fillText(`PESO TOTAL DAS NFs: ${kg(r.peso)}`, M + 12, H - 29);
-  g.font = "bold 14px Barlow, sans-serif";
+  g.font = "bold 15px Barlow, sans-serif";
   dir(`ENTREGAS: ${r.entregas} · QTD NAS NOTAS: ${r.qtd}`, W - M - 12, H - 29);
 
-  g.fillStyle = cinza; g.font = "11px Barlow, sans-serif"; g.fillText("NC Service · Ficha de viagem · Página 1/1", M, H - 8);
+  g.fillStyle = cinza; g.font = "12px Barlow, sans-serif"; g.fillText("NC Service · Ficha de viagem · Página 1/1", M, H - 8);
   return new Promise((resolve) => c.toBlob((b) => resolve(b!), "image/png"));
 }
 
