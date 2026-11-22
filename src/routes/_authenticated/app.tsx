@@ -19,7 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { InputComSugestoes, LocalPicker, Upload } from "@/components/campos";
 import { Ajudante, Motorista, PlacaVeiculo } from "@/components/Identificacao";
-import { pesoPorProduto, pesquisarNotas, pesoNotasPesquisa, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferenca, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, pesoPorMes, kg, listasPadrao, comPadroes, type Listas, type Viagem, type NF } from "@/lib/viagens";
+import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferenca, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, pesoPorMes, kg, listasPadrao, comPadroes, type Listas, type Viagem, type NF } from "@/lib/viagens";
 
 export const Route = createFileRoute("/_authenticated/app")({
   head: () => ({
@@ -225,10 +225,7 @@ function App() {
           catch (e) { erro(e); throw e; }
         }} /></TabsContent>
         <TabsContent value="lista">
-          <div className="space-y-4">
-            <Pesquisa vs={vs} />
-            <Lista vs={vs} onEdit={(v) => { setEditando(v); setTab("novo"); window.scrollTo({ top: 0, behavior: "smooth" }); }} onDel={(id) => apagarViagem(id).then(() => setVs((p) => p.filter((x) => x.id !== id))).catch(erro)} />
-          </div>
+          <Lista vs={vs} onEdit={(v) => { setEditando(v); setTab("novo"); window.scrollTo({ top: 0, behavior: "smooth" }); }} onDel={(id) => apagarViagem(id).then(() => setVs((p) => p.filter((x) => x.id !== id))).catch(erro)} />
         </TabsContent>
         <TabsContent value="listas"><GerenciarListas listas={listas} onChange={mudarListas} /></TabsContent>
       </Tabs>
@@ -513,10 +510,26 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
 
 function Lista({ vs, onEdit, onDel }: { vs: Viagem[]; onEdit: (v: Viagem) => void; onDel: (id: string) => void }) {
   const [q, setQ] = useState("");
-  const l = [...vs].sort((a, b) => b.data.localeCompare(a.data)).filter((v) => JSON.stringify(v).toLowerCase().includes(q.toLowerCase()));
+  const [nota, setNota] = useState("");
+  const [data, setData] = useState("");
+  const [veic, setVeic] = useState("");
   const sugestoes = [...vs.flatMap((v) => [v.veiculo, v.motorista, v.ajudante, v.produto, ...v.nfs.map((n) => n.nf)])];
+  const sugestoesNf = vs.flatMap((v) => v.nfs.map((n) => n.nf));
+  const sugestoesVeiculo = vs.map((v) => v.veiculo);
+  const l = [...vs]
+    .sort((a, b) => b.data.localeCompare(a.data))
+    .filter((v) => JSON.stringify(v).toLowerCase().includes(q.toLowerCase()))
+    .filter((v) => !nota.trim() || v.nfs.some((n) => n.nf.toUpperCase().includes(nota.trim().toUpperCase())))
+    .filter((v) => !data || v.data === data)
+    .filter((v) => !veic.trim() || v.veiculo.toUpperCase().includes(veic.trim().toUpperCase()));
   return (
     <div className="space-y-3">
+      <Card><CardContent className="grid grid-cols-1 gap-3 p-4 md:grid-cols-4">
+        <div className="space-y-1"><Label htmlFor="pesquisa-nf">Nota fiscal</Label><InputComSugestoes id="pesquisa-nf" value={nota} onChange={(e) => setNota(e.target.value)} sugestoes={sugestoesNf} /></div>
+        <div className="space-y-1"><Label>Data</Label><Input type="date" value={data} onChange={(e) => setData(e.target.value)} /></div>
+        <div className="space-y-1"><Label>Veículo</Label><div className="relative"><CarFront className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-label="Placa do veículo" /><InputComSugestoes className="pl-9" value={veic} onChange={(e) => setVeic(e.target.value)} sugestoes={sugestoesVeiculo} /></div></div>
+        <Button variant="outline" className="h-10 self-end" onClick={() => { setQ(""); setNota(""); setData(""); setVeic(""); }}>Limpar</Button>
+      </CardContent></Card>
       <InputComSugestoes placeholder="Buscar placa, motorista, NF, cliente..." value={q} onChange={(e) => setQ(e.target.value)} className="bg-card" sugestoes={sugestoes} />
       {l.length === 0 && <p className="py-8 text-center text-muted-foreground">Nenhum registro.</p>}
       {l.map((v) => (
@@ -534,36 +547,6 @@ function Lista({ vs, onEdit, onDel }: { vs: Viagem[]; onEdit: (v: Viagem) => voi
     </div>
   );
 }
-
-function Pesquisa({ vs }: { vs: Viagem[] }) {
-  const [nota, setNota] = useState("");
-  const [data, setData] = useState("");
-  const [veic, setVeic] = useState("");
-  const rows = pesquisarNotas(vs, nota, data, veic);
-  const total = pesoNotasPesquisa(rows);
-  const sugestoesNf = vs.flatMap((v) => v.nfs.map((n) => n.nf));
-  const sugestoesVeiculo = vs.map((v) => v.veiculo);
-  return (
-    <div className="space-y-3">
-      <Card><CardContent className="grid grid-cols-1 gap-3 p-4 md:grid-cols-4">
-        <div className="space-y-1"><Label htmlFor="pesquisa-nf">Nota fiscal</Label><InputComSugestoes id="pesquisa-nf" value={nota} onChange={(e) => setNota(e.target.value)} sugestoes={sugestoesNf} /></div>
-        <div className="space-y-1"><Label>Data</Label><Input type="date" value={data} onChange={(e) => setData(e.target.value)} /></div>
-        <div className="space-y-1"><Label>Veículo</Label><div className="relative"><CarFront className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-label="Placa do veículo" /><InputComSugestoes className="pl-9" value={veic} onChange={(e) => setVeic(e.target.value)} sugestoes={sugestoesVeiculo} /></div></div>
-        <Button variant="outline" className="h-10 self-end" onClick={() => { setNota(""); setData(""); setVeic(""); }}>Limpar</Button>
-      </CardContent></Card>
-      <div className="flex justify-between rounded-lg bg-secondary p-3 text-secondary-foreground"><span>{rows.length} nota(s)</span><span className="font-display text-xl font-bold">{kg(total)}</span></div>
-      <p className="text-xs text-muted-foreground">Todas as viagens cadastradas, sem notas reagendadas, canceladas ou de devolução.</p>
-      {rows.map(({ v, n }, i) => (
-        <Card key={v.id + i}><CardContent className="flex justify-between gap-2 p-4 text-sm">
-          <div><p className="font-display text-lg font-bold">NF {n.nf}</p>
-            <p className="flex flex-wrap items-center gap-2 text-muted-foreground">{fmtDataCheio(v.data)} · <PlacaVeiculo texto={v.veiculo} compacta /> · <Motorista nome={v.motorista || "—"} /> · <Ajudante nome={v.ajudante || "—"} /></p>
-            <p>{n.local} · {n.tipo} {n.conferida && "✓ conferida"}</p></div>
-          <div className="text-right"><p className="font-semibold">{kg(n.peso)}</p><p className="text-muted-foreground">Quantidade {n.qtde}</p></div>
-        </CardContent></Card>))}
-    </div>
-  );
-}
-
 
 function GerenciarListas({ listas, onChange }: { listas: Listas; onChange: (l: Listas) => void }) {
   const [txt, setTxt] = useState<Record<string, string>>({});
