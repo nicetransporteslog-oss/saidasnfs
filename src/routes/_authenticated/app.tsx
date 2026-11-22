@@ -94,30 +94,34 @@ function CaminhaoAtego2425({
           className="absolute left-0 bottom-0 bg-primary/40 transition-all duration-700 ease-out"
           style={{ height: `${pct}%`, width: "100%" }}
         />
-        {/* Badge de peso centralizado */}
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="rounded-lg bg-black/70 px-4 py-2 text-center backdrop-blur-sm">
-            <p className="font-display text-2xl font-black text-white leading-tight">{kg(peso)}</p>
-            <p className={`text-xs font-bold ${sobrecarga ? "text-red-400" : "text-yellow-300"}`}>
-              {sobrecarga ? `⚠️ SOBRECARGA (+${kg(peso - capacidade)})` : `${pctReal}% do baú · saldo ${kg(saldo)}`}
+        {/* Informações centralizadas no baú — sem caixa de botão */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{ background: "radial-gradient(ellipse at center, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.25) 45%, transparent 72%)" }}
+        />
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div className="flex w-full max-w-xl flex-col items-center px-3 text-center drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
+            <p className="text-[10px] font-black uppercase tracking-[0.35em] text-white/85">Carga no baú</p>
+            <p className="font-display text-4xl font-black leading-none text-white sm:text-5xl">{kg(peso)}</p>
+            <p className={`mt-1 text-sm font-black uppercase tracking-wide sm:text-base ${sobrecarga ? "text-red-300" : "text-yellow-300"}`}>
+              {sobrecarga ? `⚠ SOBRECARGA +${kg(peso - capacidade)}` : `${pctReal}% da capacidade`}
             </p>
+            <div className="mt-3 flex items-center justify-center gap-5 border-t border-white/30 pt-2 sm:gap-10">
+              <div>
+                <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-white/75">Viagens</p>
+                <p className="font-display text-xl font-black leading-tight text-white sm:text-2xl">{viagens}</p>
+              </div>
+              <div>
+                <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-white/75">Notas fiscais</p>
+                <p className="font-display text-xl font-black leading-tight text-white sm:text-2xl">{nfs}</p>
+              </div>
+              <div>
+                <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-white/75">Saldo livre</p>
+                <p className="font-display text-xl font-black leading-tight text-yellow-200 sm:text-2xl">{kg(saldo)}</p>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
-
-      {/* Métricas do Veículo */}
-      <div className="grid grid-cols-3 gap-2 text-center text-xs">
-        <div className="rounded-lg border bg-card p-2">
-          <p className="text-[10px] font-bold text-muted-foreground uppercase">Viagens</p>
-          <p className="font-display text-base font-black text-foreground">{viagens}</p>
-        </div>
-        <div className="rounded-lg border bg-card p-2">
-          <p className="text-[10px] font-bold text-muted-foreground uppercase">Notas Fiscais</p>
-          <p className="font-display text-base font-black text-foreground">{nfs}</p>
-        </div>
-        <div className="rounded-lg border bg-card p-2">
-          <p className="text-[10px] font-bold text-muted-foreground uppercase">Capacidade Livre</p>
-          <p className="font-display text-base font-black text-foreground">{kg(saldo)}</p>
         </div>
       </div>
     </div>
