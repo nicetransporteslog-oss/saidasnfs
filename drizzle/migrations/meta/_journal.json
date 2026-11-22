@@ -22,6 +22,13 @@
       "when": 1795211760269,
       "tag": "0002_cargas_so_equipe",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795391760080,
+      "tag": "0003_create_logs",
+      "breakpoints": true
     }
   ]
 }
