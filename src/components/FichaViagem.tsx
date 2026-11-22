@@ -18,8 +18,8 @@ export function FichaViagem({ v }: { v: Viagem }) {
   );
 
   return (
-    <div className="overflow-hidden rounded-lg border-2 border-border bg-card">
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-secondary px-3 py-2 text-secondary-foreground">
+    <div className="cartao-azul rounded-lg">
+      <div className="cartao-azul-cabecalho">
         <div className="min-w-0">
           <p className="font-display text-sm font-black uppercase tracking-wide">Viagem {v.data.split("-").reverse().join("/")}</p>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs opacity-90">
@@ -35,7 +35,8 @@ export function FichaViagem({ v }: { v: Viagem }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-x-3 gap-y-2 border-b-2 px-3 py-2 sm:grid-cols-4">
+      <div className="cartao-azul-corpo">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2 border-b-2 pb-2 sm:grid-cols-4">
         {campo("Peso entrada", kg(v.entrada), true)}
         {campo("Peso saída", kg(v.saida), true)}
         {campo("Peso líquido", kg(pesoLiquido(v)), true)}
@@ -71,9 +72,10 @@ export function FichaViagem({ v }: { v: Viagem }) {
           </tbody>
         </table>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 bg-muted/40 px-3 py-2">
-        <span className="text-xs font-black uppercase tracking-wide text-muted-foreground">Entregas · Qtde. nas notas</span>
-        <span className="font-display text-base font-black text-primary">{entregas} · {qtdTotal}</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 pt-2">
+          <span className="text-xs font-black uppercase tracking-wide text-muted-foreground">Entregas · Qtde. nas notas</span>
+          <span className="font-display text-base font-black text-primary">{entregas} · {qtdTotal}</span>
+        </div>
       </div>
     </div>
   );

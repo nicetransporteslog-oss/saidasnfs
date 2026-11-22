@@ -228,6 +228,48 @@
 
 .hazard { background: var(--stripe); height: 6px; }
 
+/* Cards do aplicativo: cabeçalho escuro e corpo azul claro (modelo da imagem) */
+div.cartao-azul {
+  overflow: hidden;
+  border: 2px solid #46729e;
+  border-radius: var(--radius-lg);
+  background: #4ba3f7;
+  box-shadow: 0 4px 16px -8px rgba(0, 0, 0, 0.75);
+}
+
+div.cartao-azul-cabecalho {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.85rem;
+  background: #425263;
+  color: #fff;
+  border-bottom: 2px solid #46729e;
+}
+
+div.cartao-azul-cabecalho .text-primary { color: #fff !important; }
+div.cartao-azul-cabecalho .text-muted-foreground { color: #fff !important; opacity: 0.8; }
+
+div.cartao-azul-corpo {
+  padding: 0.85rem;
+  background: #4ba3f7;
+  color: #071a2b;
+}
+
+/* Contraste dos textos e campos dentro do corpo azul claro */
+div.cartao-azul-corpo .text-foreground { color: #071a2b !important; }
+div.cartao-azul-corpo .text-muted-foreground { color: #1b3d5d !important; }
+div.cartao-azul-corpo .text-primary { color: #0b3f8f !important; }
+div.cartao-azul-corpo .bg-card { background: #dceeff !important; }
+div.cartao-azul-corpo [class*="bg-muted"] { background: rgba(7, 26, 43, 0.07) !important; }
+div.cartao-azul-corpo [class*="border-"] { border-color: #2d6fb8 !important; }
+div.cartao-azul-corpo input,
+div.cartao-azul-corpo textarea,
+div.cartao-azul-corpo [role="combobox"] { background: #eaf5ff !important; color: #071a2b !important; }
+
 @media print {
   header,
   [role="tablist"],

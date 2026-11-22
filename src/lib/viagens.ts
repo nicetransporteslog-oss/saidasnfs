@@ -83,10 +83,10 @@ export function carregar(): Viagem[] {
 }
 export function salvar(vs: Viagem[]) { localStorage.setItem(KEY, JSON.stringify(vs)); }
 export const kg = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " kg";
-export type Listas = { veiculo: string[]; motorista: string[]; ajudante: string[]; produto: string[]; local: string[]; faturadaPor: string[] };
+export type Listas = { veiculo: string[]; motorista: string[]; ajudante: string[]; produto: string[]; local: string[]; faturadaPor: string[]; abastecimento: string[]; formaPagamento: string[] };
 const LKEY = "saidas-listas-v1";
 export const PRODUTOS_PADRAO = ["PERFIL", "SUCATA", "TARUGO", "LINGOTE", "RETIRA PARA COMPRAS", "MANUTENÇÃO", "REFUSÃO"];
-export const listasPadrao: Listas = { veiculo: [], motorista: [], ajudante: [], produto: PRODUTOS_PADRAO, local: [], faturadaPor: [] };
+export const listasPadrao: Listas = { veiculo: [], motorista: [], ajudante: [], produto: PRODUTOS_PADRAO, local: [], faturadaPor: [], abastecimento: [], formaPagamento: [] };
 /** Junta os produtos padrão com os que a equipe adicionou. */
 /** Caixa alta, sem espaços sobrando e sem itens repetidos. */
 /** Ordenação alfabética pt-BR (respeita acentos como REFUSÃO/REAGENDADA). */
@@ -94,7 +94,9 @@ export const ordenarAlfabetico = (xs: string[]) => [...xs].sort((a, b) => String
 export const normalizarLista = (xs: string[]) => ordenarAlfabetico([...new Set(xs.map((x) => x.trim().replace(/\s+/g, " ").toUpperCase()).filter(Boolean))]);
 export const comPadroes = (l: Listas): Listas => ({
   veiculo: normalizarLista(l.veiculo ?? []), motorista: normalizarLista(l.motorista ?? []), ajudante: normalizarLista(l.ajudante ?? []),
-  local: normalizarLista(l.local ?? []), faturadaPor: normalizarLista(l.faturadaPor ?? []), produto: normalizarLista([...PRODUTOS_PADRAO, ...(l.produto ?? [])]),
+  local: normalizarLista(l.local ?? []), faturadaPor: normalizarLista(l.faturadaPor ?? []),
+  abastecimento: normalizarLista(l.abastecimento ?? []), formaPagamento: normalizarLista(l.formaPagamento ?? []),
+  produto: normalizarLista([...PRODUTOS_PADRAO, ...(l.produto ?? [])]),
 });
 export function carregarListas(): Listas {
   try { const r = localStorage.getItem(LKEY); return r ? { ...listasPadrao, ...JSON.parse(r) } : listasPadrao; } catch { return listasPadrao; }
