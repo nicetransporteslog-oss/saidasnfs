@@ -132,7 +132,6 @@ function CaminhaoAtego2425({
 
 function CartaoViagemPainel({ v }: { v: Viagem }) {
   const peso = pesoViagem(v);
-  const naoContam = v.nfs.filter((n) => !contaNf(n)).length;
   const campo = (rotulo: string, valor: ReactNode) => (
     <div>
       <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{rotulo}</p>
@@ -176,8 +175,6 @@ function CartaoViagemPainel({ v }: { v: Viagem }) {
           {campo("Saída", kg(v.saida))}
           {campo("Peso líquido", kg(pesoLiquido(v)))}
           {campo("Diferença", kg(diferenca(v.entrada, v.saida, peso)))}
-          {campo("Notas", `${nfsValidas(v).length}${naoContam ? ` (+${naoContam} não contam)` : ""}`)}
-          {campo("Situação", v.viagem ? "Concluída" : "Em aberto")}
         </div>
         <div className="grid grid-cols-2 gap-x-3 gap-y-1 border-t pt-2 sm:grid-cols-4 lg:grid-cols-8">
           {mini("Paletes", String(v.paletes || 0))}

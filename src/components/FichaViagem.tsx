@@ -1,13 +1,10 @@
-import { contaNf, diferenca, kg, nfsValidas, pesoLiquido, pesoViagem, type Viagem } from "@/lib/viagens";
+import { contaNf, diferenca, kg, pesoLiquido, pesoViagem, type Viagem } from "@/lib/viagens";
 import { Ajudante, Motorista, PlacaVeiculo } from "@/components/Identificacao";
 
 const numeroEntrega = (tipo: string) => (tipo.match(/\d+/) ?? [])[0] ?? "—";
 
 /** Mesmo layout usado nas abas Registros e Por viagem e na ficha de impressão. */
 export function FichaViagem({ v }: { v: Viagem }) {
-  const validas = nfsValidas(v);
-  const entregas = [...new Set(validas.map((n) => numeroEntrega(n.tipo)).filter((n) => n !== "—"))].join(" · ") || "—";
-  const qtdTotal = validas.reduce((s, n) => s + (Number(n.qtde) || 0), 0);
   const peso = pesoViagem(v);
 
   const campo = (rotulo: string, valor: string, destaque = false) => (
@@ -56,8 +53,6 @@ export function FichaViagem({ v }: { v: Viagem }) {
         {campo("Peso saída", kg(v.saida), true)}
         {campo("Peso líquido", kg(pesoLiquido(v)), true)}
         {campo("Diferença", kg(diferenca(v.entrada, v.saida, peso)), true)}
-        {campo("Notas válidas", String(validas.length))}
-        {campo("Situação", v.viagem ? "Concluída" : "Em aberto")}
       </div>
 
       <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 border-b-2 pb-2 sm:grid-cols-4 lg:grid-cols-8">
@@ -108,10 +103,6 @@ export function FichaViagem({ v }: { v: Viagem }) {
           </tbody>
         </table>
       </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 pt-2">
-          <span className="text-sm font-black uppercase tracking-wide text-muted-foreground">Entregas · Qtde. nas notas</span>
-          <span className="font-display text-lg font-black text-primary">{entregas} · {qtdTotal}</span>
-        </div>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           {([["Motorista", v.motorista], ["Ajudante", v.ajudante]] as const).map(([rotulo, nome]) => (

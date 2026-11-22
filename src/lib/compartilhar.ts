@@ -1,4 +1,4 @@
-import { kg, pesoViagem, pesoLiquido, diferenca, contaNf, nfsValidas, formatarPlaca, type Viagem, type NF } from "./viagens";
+import { kg, pesoViagem, pesoLiquido, diferenca, contaNf, formatarPlaca, type Viagem, type NF } from "./viagens";
 
 const dataBR = (d: string) => d.split("-").reverse().join("/");
 const numeroEntrega = (n: NF) => (n.tipo.match(/\d+/) ?? [])[0] ?? "—";
@@ -13,11 +13,7 @@ const resumoAbastecimento = (v: Viagem) => [
 ].filter(Boolean).join(" · ");
 
 function resumo(v: Viagem) {
-  const validas = nfsValidas(v);
   return {
-    validas,
-    entregas: [...new Set(validas.map(numeroEntrega).filter((n) => n !== "—"))].join(" / ") || "—",
-    qtd: validas.reduce((s, n) => s + (Number(n.qtde) || 0), 0),
     peso: pesoViagem(v),
     liquido: pesoLiquido(v),
     diferenca: diferenca(v.entrada, v.saida, pesoViagem(v)),
@@ -40,11 +36,9 @@ Peso total NFs: ${kg(r.peso)}
 Entrada: ${kg(v.entrada)} | Saída: ${kg(v.saida)}
 Peso líquido: ${kg(r.liquido)}
 Diferença: ${kg(r.diferenca)}
-Entregas: ${r.entregas} | Quantidade nas notas: ${r.qtd}
 Paletes: ${v.paletes || 0} | Perfil: ${v.perfil || "—"} | NF p/ acompanhar: ${v.nfAcompanhar || "—"}
 Celular: ${simNao(!!v.celular)} | Cartão: ${simNao(!!v.cartao)} | Rastreado: ${simNao(!!v.rastreado)} | Viagem longa: ${simNao(!!v.viagemLonga)}
-Faturada por: ${v.faturadaPor || "—"}
-${resumoAbastecimento(v) ? `Abastecimento: ${resumoAbastecimento(v)}\n` : ""}${v.obs ? `Obs.: ${v.obs}\n` : ""}Situação: ${v.viagem ? "Concluída" : "Em aberto"}`;
+Faturada por: ${v.faturadaPor || "—"}${resumoAbastecimento(v) ? `\nAbastecimento: ${resumoAbastecimento(v)}` : ""}${v.obs ? `\nObs.: ${v.obs}` : ""}`;
 }
 
 function css(nome: string, fallback: string) {
@@ -128,7 +122,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
     while (g.measureText(valor).width > largura - usado && valor.length > 3) valor = valor.slice(0, -2);
     g.fillText(valor, x + usado, yy);
   };
-  const passo = (W - M * 2) / 8;
+  const passo = (W - M * 2) / 7;
   chip("PAL", String(v.paletes || 0), M, passo, y);
   chip("PERFIL", v.perfil, M + passo, passo, y);
   chip("NF AC.", v.nfAcompanhar || "", M + passo * 2, passo, y);
@@ -136,7 +130,6 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   chip("CART", simNao(!!v.cartao), M + passo * 4, passo, y);
   chip("RAST", simNao(!!v.rastreado), M + passo * 5, passo, y);
   chip("V. LONGA", simNao(!!v.viagemLonga), M + passo * 6, passo, y);
-  chip("SITUAÇÃO", v.viagem ? "CONCLUÍDA" : "EM ABERTO", M + passo * 7, passo, y);
 
   const linhaExtra = [
     v.faturadaPor ? `FATURADA POR: ${v.faturadaPor}` : "",
@@ -148,7 +141,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   y += 34;
 
   g.fillStyle = texto; g.font = "bold 16px 'Barlow Condensed', sans-serif";
-  g.fillText(`NOTAS FISCAIS (${v.nfs.length})`, M, y);
+  g.fillText("NOTAS FISCAIS", M, y);
   y += 8;
 
   const alturaCabecalho = 20;
@@ -213,8 +206,6 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   g.fillStyle = azul; g.fillRect(M, H - 52, W - M * 2, 34);
   g.fillStyle = "#ffffff"; g.font = "bold 19px Barlow, sans-serif";
   g.fillText(`PESO TOTAL DAS NFs: ${kg(r.peso)}`, M + 12, H - 29);
-  g.font = "bold 15px Barlow, sans-serif";
-  dir(`ENTREGAS: ${r.entregas} · QTD NAS NOTAS: ${r.qtd}`, W - M - 12, H - 29);
 
   g.fillStyle = cinza; g.font = "12px Barlow, sans-serif"; g.fillText("NC Service · Ficha de viagem · Página 1/1", M, H - 8);
   return new Promise((resolve) => c.toBlob((b) => resolve(b!), "image/png"));
