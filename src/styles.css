@@ -175,56 +175,59 @@
   --stripe: linear-gradient(90deg, var(--neon-blue) 0 50%, var(--neon-pink) 50% 100%);
 }
 
-/* Tema claro: cinza pedra de fundo e azul marinho nos textos. */
+/* Tema claro com a paleta da imagem: cinza oliva, azul marinho e roso/vinho. */
 .tema-claro {
-  /* Neons adaptados para fundo claro; marinho é a cor principal de texto/borda */
-  --neon-blue: oklch(0.45 0.12 255);
-  --neon-pink: oklch(0.58 0.14 350);
-  --marinho: oklch(0.28 0.09 258);
-  --pedra: oklch(0.96 0.004 70);
+  /* Cores extraídas da referência */
+  --neon-blue: #243048;
+  --neon-pink: #782430;
+  --marinho: #243048;
+  --pedra: #d8d8cc;
+  --creme: #f0f0e4;
+  --vinho: #782430;
+  --pessego: #f0c4b4;
 
   --background: var(--pedra);
   --foreground: var(--marinho);
-  --card: oklch(0.985 0.003 70);
+  --card: var(--creme);
   --card-foreground: var(--marinho);
-  --popover: oklch(0.985 0.003 70);
+  --popover: var(--creme);
   --popover-foreground: var(--marinho);
 
   --primary: var(--marinho);
-  --primary-foreground: oklch(0.98 0 0);
+  --primary-foreground: var(--creme);
 
-  --secondary: oklch(0.92 0.006 70);
+  --secondary: #c0c0b4;
   --secondary-foreground: var(--marinho);
 
-  --muted: oklch(0.93 0.005 70);
-  --muted-foreground: oklch(0.44 0.06 258);
+  --muted: #ccccc0;
+  --muted-foreground: #48483c;
 
-  --accent: oklch(0.86 0.05 258);
+  --accent: #d89c90;
   --accent-foreground: var(--marinho);
 
-  --destructive: oklch(0.58 0.20 25);
-  --destructive-foreground: oklch(0.99 0 0);
+  --destructive: var(--vinho);
+  --destructive-foreground: var(--creme);
 
-  --border: oklch(0.80 0.01 70);
-  --input: oklch(0.88 0.006 70);
-  --ring: var(--marinho);
+  --border: #909084;
+  --input: #c0c0b4;
+  --ring: var(--vinho);
 
   --chart-1: var(--marinho);
-  --chart-2: oklch(0.55 0.14 258);
-  --chart-3: oklch(0.62 0.10 230);
-  --chart-4: oklch(0.68 0.12 320);
-  --chart-5: oklch(0.55 0.02 70);
+  --chart-2: var(--vinho);
+  --chart-3: #6c6c60;
+  --chart-4: #d89c90;
+  --chart-5: #909084;
 
-  --sidebar: oklch(0.94 0.005 70);
+  --sidebar: #c0c0b4;
   --sidebar-foreground: var(--marinho);
   --sidebar-primary: var(--marinho);
-  --sidebar-primary-foreground: oklch(0.98 0 0);
-  --sidebar-accent: oklch(0.88 0.03 258);
+  --sidebar-primary-foreground: var(--creme);
+  --sidebar-accent: #d89c90;
   --sidebar-accent-foreground: var(--marinho);
-  --sidebar-border: oklch(0.82 0.01 70);
-  --sidebar-ring: var(--marinho);
+  --sidebar-border: #909084;
+  --sidebar-ring: var(--vinho);
 
-  --stripe: linear-gradient(90deg, var(--marinho) 0 33%, var(--pedra) 33% 100%);
+  --stripe: linear-gradient(90deg, var(--marinho) 0 33%, var(--vinho) 33% 100%);
 }
 
 @layer base {
@@ -343,21 +346,21 @@ div.cartao-azul-corpo [role="combobox"] { background: oklch(0.13 0.01 250) !impo
   color: oklch(0.06 0 0) !important;
   box-shadow: 0 0 12px -3px var(--neon-blue);
 }
-/* Cards no modo claro: cinza pedra com textos azul marinho e negrito. */
-.tema-claro div.cartao-azul { background: #f5f5f4 !important; color: var(--marinho) !important; border-color: var(--marinho) !important; }
-.tema-claro div.cartao-azul-cabecalho { background: #e7e5e4 !important; color: var(--marinho) !important; border-bottom-color: var(--marinho) !important; }
+/* Cards no modo claro: creme oliva com textos azul marinho e borda vinho. */
+.tema-claro div.cartao-azul { background: var(--creme) !important; color: var(--marinho) !important; border-color: var(--vinho) !important; }
+.tema-claro div.cartao-azul-cabecalho { background: #e4e4d8 !important; color: var(--marinho) !important; border-bottom-color: var(--vinho) !important; }
 .tema-claro div.cartao-azul-cabecalho .text-primary,
 .tema-claro div.cartao-azul-cabecalho .text-muted-foreground { color: var(--marinho) !important; opacity: 1 !important; }
-.tema-claro div.cartao-azul-corpo { background: #f5f5f4 !important; color: var(--marinho) !important; }
+.tema-claro div.cartao-azul-corpo { background: var(--creme) !important; color: var(--marinho) !important; }
 .tema-claro div.cartao-azul-corpo .text-foreground,
 .tema-claro div.cartao-azul-corpo .text-muted-foreground,
 .tema-claro div.cartao-azul-corpo .text-primary { color: var(--marinho) !important; }
-.tema-claro div.cartao-azul-corpo .bg-card { background: #fff !important; }
-.tema-claro div.cartao-azul-corpo [class*="bg-muted"] { background: #e7e5e4 !important; }
-.tema-claro div.cartao-azul-corpo [class*="border-"] { border-color: oklch(0.78 0.02 258) !important; }
+.tema-claro div.cartao-azul-corpo .bg-card { background: var(--creme) !important; }
+.tema-claro div.cartao-azul-corpo [class*="bg-muted"] { background: #c0c0b4 !important; }
+.tema-claro div.cartao-azul-corpo [class*="border-"] { border-color: #909084 !important; }
 .tema-claro div.cartao-azul-corpo input,
 .tema-claro div.cartao-azul-corpo textarea,
-.tema-claro div.cartao-azul-corpo [role="combobox"] { background: #fff !important; color: var(--marinho) !important; border-color: oklch(0.78 0.02 258) !important; }
+.tema-claro div.cartao-azul-corpo [role="combobox"] { background: var(--creme) !important; color: var(--marinho) !important; border-color: #909084 !important; }
 /* Faixa do caminhão no modo escuro: preto com halo azul e rosa neon */
 :root .banner-carga {
   background: radial-gradient(ellipse at 50% 45%, oklch(0.20 0.08 250) 0%, oklch(0.05 0.01 250) 72%) !important;
@@ -365,40 +368,40 @@ div.cartao-azul-corpo [role="combobox"] { background: oklch(0.13 0.01 250) !impo
   box-shadow: 0 0 20px -10px var(--neon-blue), inset 0 0 40px -30px var(--neon-pink);
 }
 .tema-claro .banner-carga {
-  background: radial-gradient(ellipse at 50% 45%, #334155 0%, #0f172a 72%) !important;
-  border-color: var(--border) !important;
+  background: radial-gradient(ellipse at 50% 45%, #243048 0%, #0c1830 72%) !important;
+  border-color: var(--vinho) !important;
   box-shadow: none;
 }
 
 .tema-claro header h1 { color: var(--marinho) !important; }
-.tema-claro [role="tablist"] { background: #e7e5e4 !important; border-color: var(--marinho) !important; }
+.tema-claro [role="tablist"] { background: #c0c0b4 !important; border-color: var(--vinho) !important; }
 .tema-claro [role="tablist"] [role="tab"] { color: var(--marinho) !important; }
 .tema-claro [role="tablist"] [role="tab"][data-state="active"] {
-  background: #dbeafe !important;
+  background: var(--pessego) !important;
   color: var(--marinho) !important;
-  border-color: var(--marinho) !important;
+  border-color: var(--vinho) !important;
   border-width: 2px !important;
   box-shadow: none;
 }
 .tema-claro div.cartao-azul-corpo button.cartao-selecionado {
-  background: #dbeafe !important;
-  border-color: var(--marinho) !important;
+  background: var(--pessego) !important;
+  border-color: var(--vinho) !important;
   border-width: 2px !important;
   color: var(--marinho) !important;
 }
 
-/* Ficha compartilhada nos Registros: fundo claro e textos escuros para leitura/impressão. */
-div.cartao-azul.ficha-clara { background: #fff !important; color: #111827 !important; border-color: #2d6fb8 !important; }
-div.cartao-azul.ficha-clara .cartao-azul-cabecalho { background: #f1f5f9 !important; color: #111827 !important; border-bottom-color: #2d6fb8 !important; }
+/* Ficha compartilhada nos Registros: mesma paleta clara da imagem para leitura/impressão. */
+div.cartao-azul.ficha-clara { background: #f0f0e4 !important; color: #243048 !important; border-color: #782430 !important; }
+div.cartao-azul.ficha-clara .cartao-azul-cabecalho { background: #e4e4d8 !important; color: #243048 !important; border-bottom-color: #782430 !important; }
 div.cartao-azul.ficha-clara .cartao-azul-cabecalho .text-primary,
-div.cartao-azul.ficha-clara .cartao-azul-cabecalho .text-muted-foreground { color: #111827 !important; opacity: 1 !important; }
-div.cartao-azul.ficha-clara .cartao-azul-corpo { background: #fff !important; color: #111827 !important; }
+div.cartao-azul.ficha-clara .cartao-azul-cabecalho .text-muted-foreground { color: #243048 !important; opacity: 1 !important; }
+div.cartao-azul.ficha-clara .cartao-azul-corpo { background: #f0f0e4 !important; color: #243048 !important; }
 div.cartao-azul.ficha-clara .cartao-azul-corpo .text-foreground,
 div.cartao-azul.ficha-clara .cartao-azul-corpo .text-muted-foreground,
-div.cartao-azul.ficha-clara .cartao-azul-corpo .text-primary { color: #111827 !important; }
-div.cartao-azul.ficha-clara .cartao-azul-corpo [class*="border-"] { border-color: #94a3b8 !important; }
-div.cartao-azul.ficha-clara .cartao-azul-corpo [class*="bg-muted"] { background: #e2e8f0 !important; color: #111827 !important; }
-div.cartao-azul.ficha-clara .linha-assinatura { border-color: #334155 !important; }
+div.cartao-azul.ficha-clara .cartao-azul-corpo .text-primary { color: #243048 !important; }
+div.cartao-azul.ficha-clara .cartao-azul-corpo [class*="border-"] { border-color: #909084 !important; }
+div.cartao-azul.ficha-clara .cartao-azul-corpo [class*="bg-muted"] { background: #c0c0b4 !important; color: #243048 !important; }
+div.cartao-azul.ficha-clara .linha-assinatura { border-color: #243048 !important; }
 
 /* Estado de escolha: azul neon com contorno rosa neon e fonte escura. */
 div.cartao-azul-corpo button.cartao-selecionado {
