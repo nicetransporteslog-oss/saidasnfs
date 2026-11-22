@@ -75,7 +75,7 @@ function CaminhaoAtego2425({
       </div>
 
       {/* Imagem do Atego 2425 com fundo transparente e overlay de carga */}
-      <div className="relative w-full overflow-hidden rounded-xl border-2 border-border bg-[radial-gradient(ellipse_at_50%_45%,#334155_0%,#0f172a_72%)]">
+      <div className="banner-carga relative w-full overflow-hidden rounded-xl border-2 border-border bg-[radial-gradient(ellipse_at_50%_45%,#334155_0%,#0f172a_72%)]">
         {/* Overlay de preenchimento proporcional ao peso — atrás do caminhão */}
         <div
           className="absolute left-0 bottom-0 bg-foreground/10 transition-all duration-700 ease-out"
@@ -208,7 +208,7 @@ function App() {
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           <div className="rounded-lg bg-accent p-2 text-accent-foreground"><Truck className="h-6 w-6" /></div>
           <div className="min-w-0">
-            <h1 className="font-display text-2xl font-bold uppercase leading-none tracking-wide text-black">NC Service</h1>
+            <h1 className="font-display text-2xl font-bold uppercase leading-none tracking-wide text-neon-blue">NC Service</h1>
             <p className="truncate text-xs opacity-70">Transportes · Controle de cargas</p>
           </div>
           <div className="ml-auto flex items-center gap-1">
