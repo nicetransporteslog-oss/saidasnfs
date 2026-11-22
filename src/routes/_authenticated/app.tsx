@@ -82,7 +82,7 @@ function CaminhaoAtego2425({
       <div className="relative w-full overflow-hidden rounded-xl border-2 border-border bg-[radial-gradient(ellipse_at_50%_45%,#334155_0%,#0f172a_72%)]">
         {/* Overlay de preenchimento proporcional ao peso — atrás do caminhão */}
         <div
-          className="absolute left-0 bottom-0 bg-primary/25 transition-all duration-700 ease-out"
+          className="absolute left-0 bottom-0 bg-foreground/10 transition-all duration-700 ease-out"
           style={{ height: `${pct}%`, width: "100%" }}
         />
         <img
@@ -108,22 +108,22 @@ function CaminhaoAtego2425({
           }}
         >
           <div className="flex w-full flex-col items-center px-2 text-center drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
-            <p className="text-[10px] font-black uppercase tracking-[0.35em] text-white/85">Carga no baú</p>
-            <p className="font-display text-4xl font-black leading-none text-white sm:text-5xl">{kg(peso)}</p>
-            <p className={`mt-1 text-sm font-black uppercase tracking-wide sm:text-base ${sobrecarga ? "text-red-300" : "text-yellow-300"}`}>
+            <p className="text-xs font-black uppercase tracking-[0.35em] text-white/85">Carga no baú</p>
+            <p className="font-display text-5xl font-black leading-none text-white sm:text-6xl">{kg(peso)}</p>
+            <p className={`mt-1 text-base font-black uppercase tracking-wide sm:text-lg ${sobrecarga ? "text-red-300" : "text-yellow-300"}`}>
               {sobrecarga ? `⚠ SOBRECARGA +${kg(peso - capacidade)}` : `${pctReal}% da capacidade`}
             </p>
             <div className="mt-3 flex items-center justify-center gap-5 border-t border-white/30 pt-2 sm:gap-10">
               <div>
-                <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-white/75">Viagens</p>
-                <p className="font-display text-xl font-black leading-tight text-white sm:text-2xl">{viagens}</p>
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/75">Viagens</p>
+                <p className="font-display text-2xl font-black leading-tight text-white sm:text-3xl">{viagens}</p>
               </div>
               <div>
-                <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-white/75">Notas fiscais</p>
-                <p className="font-display text-xl font-black leading-tight text-white sm:text-2xl">{nfs}</p>
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/75">Notas fiscais</p>
+                <p className="font-display text-2xl font-black leading-tight text-white sm:text-3xl">{nfs}</p>
               </div>
               <div>
-                <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-white/75">Saldo livre</p>
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/75">Saldo livre</p>
                 <p className="font-display text-xl font-black leading-tight text-yellow-200 sm:text-2xl">{kg(saldo)}</p>
               </div>
             </div>
@@ -134,22 +134,26 @@ function CaminhaoAtego2425({
   );
 }
 
-function TabelaAcumulado({ titulo, linhas }: { titulo: string; linhas: [string, string, string][] }) {
+function TabelaAcumulado({ titulo, linhas, total }: { titulo: string; linhas: [string, string, string][]; total: string }) {
   return (
-    <div className="overflow-hidden rounded-lg border">
-      <p className="bg-muted/60 px-3 py-1.5 text-[11px] font-black uppercase tracking-wide text-muted-foreground">{titulo}</p>
-      <div className="max-h-64 divide-y overflow-y-auto">
+    <div className="overflow-hidden rounded-lg border-2">
+      <p className="border-b-2 bg-muted/60 px-3 py-2 text-sm font-black uppercase tracking-wide text-foreground">{titulo}</p>
+      <div className="max-h-72 divide-y overflow-y-auto">
         {linhas.length === 0 ? (
-          <p className="p-3 text-xs text-muted-foreground">Sem dados no mês.</p>
+          <p className="p-3 text-sm text-muted-foreground">Sem dados no mês.</p>
         ) : linhas.map(([nome, detalhe, peso]) => (
-          <div key={nome} className="flex items-center justify-between gap-2 px-3 py-1.5 text-xs">
+          <div key={nome} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
             <div className="min-w-0">
-              <p className="truncate font-bold">{nome}</p>
-              <p className="text-[10px] text-muted-foreground">{detalhe}</p>
+              <p className="truncate text-base font-black">{nome}</p>
+              <p className="text-xs font-semibold text-muted-foreground">{detalhe}</p>
             </div>
-            <span className="shrink-0 font-display text-sm font-black text-primary">{peso}</span>
+            <span className="shrink-0 font-display text-lg font-black text-primary">{peso}</span>
           </div>
         ))}
+      </div>
+      <div className="flex items-center justify-between border-t-2 bg-muted/40 px-3 py-2">
+        <span className="text-sm font-black uppercase">Total acumulado</span>
+        <span className="font-display text-lg font-black text-primary">{total}</span>
       </div>
     </div>
   );
@@ -160,26 +164,26 @@ function CartaoViagemPainel({ v }: { v: Viagem }) {
   const naoContam = v.nfs.filter((n) => !contaNf(n)).length;
   const campo = (rotulo: string, valor: string) => (
     <div>
-      <p className="text-[9px] font-bold uppercase tracking-wide text-muted-foreground">{rotulo}</p>
-      <p className="font-semibold text-foreground">{valor}</p>
+      <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{rotulo}</p>
+      <p className="text-base font-bold text-foreground">{valor}</p>
     </div>
   );
   return (
-    <Card className="overflow-hidden">
+    <Card className="overflow-hidden border-2">
       <div className="flex flex-wrap items-center justify-between gap-2 bg-secondary px-3 py-2 text-secondary-foreground">
         <div className="flex items-center gap-2">
           <PlacaVeiculo texto={v.veiculo} compacta />
           <div>
-            <p className="font-display text-sm font-black uppercase">{fmtDataCheio(v.data)}</p>
-            <p className="text-[11px] opacity-80">{v.produto || "SEM PRODUTO"} · {v.motorista || "—"}</p>
+            <p className="font-display text-base font-black uppercase">{fmtDataCheio(v.data)}</p>
+            <p className="text-sm opacity-80">{v.produto || "SEM PRODUTO"} · {v.motorista || "—"}</p>
           </div>
         </div>
         <div className="text-right">
-          <p className="text-[10px] font-black uppercase tracking-wider opacity-75">Peso total NFs</p>
-          <p className="font-display text-xl font-black text-accent">{kg(peso)}</p>
+          <p className="text-xs font-black uppercase tracking-wider opacity-75">Peso total NFs</p>
+          <p className="font-display text-2xl font-black text-primary">{kg(peso)}</p>
         </div>
       </div>
-      <CardContent className="space-y-2 p-3 text-xs">
+      <CardContent className="space-y-2 p-3 text-sm">
         <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-4">
           {campo("Ajudante", v.ajudante || "—")}
           {campo("Paletes", String(v.paletes || 0))}
@@ -240,14 +244,14 @@ function App() {
         <div className="hazard" />
       </header>
       <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); }} className="mx-auto max-w-6xl px-4 pt-4">
-        <TabsList className="fixed inset-x-0 bottom-0 z-20 grid h-16 w-full grid-cols-7 rounded-none border-t bg-card p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-11 md:rounded-xl md:border md:shadow-sm">
-          <TabsTrigger value="dash" className="h-full flex-col gap-0.5 text-[11px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><LayoutDashboard className="h-4 w-4" />Painel</TabsTrigger>
-          <TabsTrigger value="novo" className="h-full flex-col gap-0.5 text-[11px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Plus className="h-4 w-4" />Cadastro</TabsTrigger>
-          <TabsTrigger value="busca" className="h-full flex-col gap-0.5 text-[11px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Search className="h-4 w-4" />Pesquisa</TabsTrigger>
-          <TabsTrigger value="pesos" className="h-full flex-col gap-0.5 text-[11px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Weight className="h-4 w-4" />Por viagem</TabsTrigger>
-          <TabsTrigger value="lista" className="h-full flex-col gap-0.5 text-[11px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><ClipboardList className="h-4 w-4" />Registros</TabsTrigger>
-          <TabsTrigger value="listas" className="h-full flex-col gap-0.5 text-[11px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Users className="h-4 w-4" />Listas</TabsTrigger>
-          <TabsTrigger value="comentarios" className="h-full flex-col gap-0.5 text-[10px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><MessageSquare className="h-4 w-4" />Comentários</TabsTrigger>
+        <TabsList className="fixed inset-x-0 bottom-0 z-20 grid h-16 w-full grid-cols-7 rounded-none border-t-2 bg-card p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:rounded-xl md:border-2 md:p-1.5 md:shadow-sm">
+          <TabsTrigger value="dash" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><LayoutDashboard className="h-4 w-4" />Painel</TabsTrigger>
+          <TabsTrigger value="novo" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Plus className="h-4 w-4" />Cadastro</TabsTrigger>
+          <TabsTrigger value="busca" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Search className="h-4 w-4" />Pesquisa</TabsTrigger>
+          <TabsTrigger value="pesos" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Weight className="h-4 w-4" />Por viagem</TabsTrigger>
+          <TabsTrigger value="lista" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><ClipboardList className="h-4 w-4" />Registros</TabsTrigger>
+          <TabsTrigger value="listas" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Users className="h-4 w-4" />Listas</TabsTrigger>
+          <TabsTrigger value="comentarios" className="h-full flex-col gap-0.5 text-[10px] border-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><MessageSquare className="h-4 w-4" />Comentários</TabsTrigger>
         </TabsList>
         <TabsContent value="dash"><Dashboard vs={vs} /></TabsContent>
         <TabsContent value="novo"><Cadastro key={editando?.id ?? "nova"} listas={listas} inicial={editando} onCancel={() => { setEditando(null); setTab("pesos"); }} onSave={async (v) => {
@@ -319,25 +323,28 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
         <CardHeader className="pb-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <CardTitle className="font-display uppercase">Acumulado mensal</CardTitle>
-              <p className="text-xs text-muted-foreground">
+              <CardTitle className="font-display text-xl uppercase">Acumulado mensal</CardTitle>
+              <p className="text-sm text-muted-foreground">
                 {mesFoco ? mesFoco.split("-").reverse().join("/") : "Sem dados"} · use o filtro de mês acima para trocar
               </p>
             </div>
-            <span className="rounded-md border bg-muted px-2 py-0.5 text-sm font-black text-foreground">{kg(totalMes)}</span>
+            <span className="rounded-md border-2 bg-muted px-3 py-1 text-base font-black text-foreground">{kg(totalMes)}</span>
           </div>
         </CardHeader>
         <CardContent className="grid gap-3 lg:grid-cols-3">
           <TabelaAcumulado
             titulo="Por produto"
+            total={kg(totalMes)}
             linhas={acumProdutos.map((p) => [p.produto, `${p.viagens} viag. · ${p.nfs} NF`, kg(p.peso)])}
           />
           <TabelaAcumulado
             titulo="Por caminhão"
+            total={kg(totalMes)}
             linhas={acumCaminhoes.map((c) => [c.veiculo, `${c.viagens} viag. · ${c.nfs} NF`, kg(c.peso)])}
           />
           <TabelaAcumulado
             titulo="Por dia"
+            total={kg(totalMes)}
             linhas={acumDias.map((d) => [fmtDataCheio(d.data), `${d.viagens} viag. · ${d.nfs} NF`, kg(d.peso)])}
           />
         </CardContent>
@@ -354,10 +361,10 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
           <Card key={l} className={`overflow-hidden ${i === 0 ? "bg-secondary text-secondary-foreground" : ""}`}>
             <CardContent className="flex h-full flex-col justify-between gap-2 p-4">
               <div className="flex items-center justify-between gap-2">
-                <p className={`text-[11px] font-semibold uppercase tracking-wide ${i === 0 ? "opacity-80" : "text-muted-foreground"}`}>{l}</p>
+                <p className={`text-sm font-semibold uppercase tracking-wide ${i === 0 ? "opacity-80" : "text-muted-foreground"}`}>{l}</p>
                 <span className={`rounded-md p-1.5 ${i === 0 ? "bg-accent text-accent-foreground" : "bg-primary/10 text-primary"}`}><Ic className="h-4 w-4" /></span>
               </div>
-              <p className="font-display text-2xl font-bold leading-none">{v}</p>
+              <p className="font-display text-3xl font-black leading-none">{v}</p>
             </CardContent>
           </Card>
         ))}
@@ -390,7 +397,7 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
                     onClick={() => setCam(c.veiculo === cam ? "todos" : c.veiculo)}
                     className={`flex items-center gap-2 rounded-xl border-2 px-3 py-1.5 transition ${
                       veiculoFoco?.veiculo === c.veiculo
-                        ? "border-primary bg-primary/10 shadow-sm"
+                        ? "border-primary bg-transparent"
                         : "border-border bg-card hover:bg-muted"
                     }`}
                   >
@@ -422,7 +429,7 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
 
               {/* Viagens por veículo — todas as informações da viagem */}
               <div className="space-y-4">
-                <h3 className="font-display text-sm font-black uppercase text-muted-foreground">Viagens por veículo</h3>
+                <h3 className="font-display text-base font-black uppercase text-muted-foreground">Viagens por veículo</h3>
                 {porCam.map((c) => {
                   const viagensCam = filtrado
                     .filter((v) => v.veiculo.toUpperCase().trim() === c.veiculo)
@@ -431,8 +438,8 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
                     <div key={c.veiculo} className="space-y-2">
                       <div className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/50 px-2 py-1.5">
                         <PlacaVeiculo texto={c.veiculo} compacta />
-                        <span className="text-xs font-bold text-foreground">{c.viagens} viagem(s) · {c.nfs} NFs</span>
-                        <span className="ml-auto font-display text-base font-black text-primary">{kg(c.peso)}</span>
+                        <span className="text-sm font-bold text-foreground">{c.viagens} viagem(s) · {c.nfs} NFs</span>
+                        <span className="ml-auto font-display text-lg font-black text-primary">{kg(c.peso)}</span>
                       </div>
                       {viagensCam.map((v) => <CartaoViagemPainel key={v.id} v={v} />)}
                     </div>
