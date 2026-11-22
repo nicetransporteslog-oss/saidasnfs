@@ -43,6 +43,7 @@ export function LocalPicker({ value, opcoes, onChange }: { value: string; opcoes
     if (!sel.includes(v)) {
       if (sel.length >= 2) { toast.error("No máximo 2 locais"); return; }
       onChange([...sel, v].join(SEP));
+      toast.success("Local adicionado com sucesso");
     }
     setNovo(""); setBusca("");
   };

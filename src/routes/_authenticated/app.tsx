@@ -230,7 +230,7 @@ function App() {
         </TabsList>
         <TabsContent value="dash"><Dashboard vs={vs} /></TabsContent>
         <TabsContent value="novo"><Cadastro key={editando?.id ?? "nova"} listas={listas} inicial={editando} onCancel={() => { setEditando(null); setTab("lista"); }} onSave={async (v) => {
-          try { await gravarViagem(v); setVs((p) => atualizarViagens(p, v)); toast.success(editando ? "Viagem atualizada" : "Viagem salva"); setTab("lista"); setEditando(null); }
+          try { await gravarViagem(v); setVs((p) => atualizarViagens(p, v)); toast.success(editando ? "Edição salva com sucesso" : "Viagem cadastrada com sucesso"); setTab("lista"); setEditando(null); }
           catch (e) { erro(e); throw e; }
         }} /></TabsContent>
         <TabsContent value="lista">
@@ -500,7 +500,7 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
           {suspensaLista("Forma de pagamento", f.formaPagamento ?? "", listas.formaPagamento, (v) => set("formaPagamento", v))}
         </CardContent></Card>
       <Card className="cartao-azul"><CardHeader className="cartao-azul-cabecalho"><CardTitle className="font-display uppercase">Notas e orçamentos</CardTitle>
-        <Button className="h-9" variant="outline" onClick={() => set("nfs", [...f.nfs, nfVazia()])}><Plus className="h-4 w-4" />Adicionar</Button></CardHeader>
+        <Button className="h-9" variant="outline" onClick={() => { set("nfs", [...f.nfs, nfVazia()]); toast.success("Nota adicionada com sucesso"); }}><Plus className="h-4 w-4" />Adicionar</Button></CardHeader>
         <CardContent className="cartao-azul-corpo space-y-4">
           {f.nfs.map((n, i) => (
             <div key={i} className="grid grid-cols-2 items-end gap-3 rounded-lg border-2 bg-card p-3 shadow-sm sm:grid-cols-3 lg:grid-cols-6">
@@ -597,7 +597,7 @@ function GerenciarListas({ listas, onChange }: { listas: Listas; onChange: (l: L
   const add = (k: keyof Listas) => {
     const v = (txt[k] || "").trim().replace(/\s+/g, " ").toUpperCase();
     if (!v) return; if (listas[k].includes(v)) { toast.error("Já existe na lista"); return; }
-    onChange({ ...listas, [k]: ordenarAlfabetico([...listas[k], v]) }); setTxt({ ...txt, [k]: "" }); toast.success("Adicionado");
+    onChange({ ...listas, [k]: ordenarAlfabetico([...listas[k], v]) }); setTxt({ ...txt, [k]: "" }); toast.success("Adicionado com sucesso");
   };
   return (
     <div className="grid gap-4 md:grid-cols-2">
