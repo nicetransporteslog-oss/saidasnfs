@@ -1,4 +1,5 @@
-export type NF = { nf: string; qtde: number; peso: number; cliente: string; local: string; tipo: string; conferida: boolean; assinada?: string; concluida?: boolean; faturadaPor?: string; obs?: string };
+export type TipoDocumento = "NOTA" | "ORÇAMENTO";
+export type NF = { nf: string; qtde: number; peso: number; cliente: string; local: string; tipo: string; conferida: boolean; assinada?: string; concluida?: boolean; parcial?: boolean; tipoDocumento?: TipoDocumento; faturadaPor?: string; obs?: string };
 export type ComentarioViagem = { id: string; texto: string; criadoEm: string };
 export type Viagem = {
   id: string; data: string; produto: string; veiculo: string; motorista: string; ajudante: string;

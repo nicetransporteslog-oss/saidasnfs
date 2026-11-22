@@ -420,7 +420,7 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
   );
 }
 
-const nfVazia = (): NF => ({ nf: "", qtde: 0, peso: 0, cliente: "", local: "", tipo: "ENTREGA 1", conferida: false, concluida: false, faturadaPor: "", obs: "" });
+const nfVazia = (): NF => ({ nf: "", qtde: 0, peso: 0, cliente: "", local: "", tipo: "ENTREGA 1", conferida: false, concluida: false, parcial: false, tipoDocumento: "NOTA", faturadaPor: "", obs: "" });
 
 function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) => Promise<void>; listas: Listas; inicial: Viagem | null; onCancel: () => void }) {
   const hoje = new Date().toISOString().slice(0, 10);
@@ -482,12 +482,23 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
           {suspensaLista("Local de abastecimento", f.localAbastecimento ?? "", listas.abastecimento, (v) => set("localAbastecimento", v))}
           {suspensaLista("Forma de pagamento", f.formaPagamento ?? "", listas.formaPagamento, (v) => set("formaPagamento", v))}
         </CardContent></Card>
-      <Card className="cartao-azul"><CardHeader className="cartao-azul-cabecalho"><CardTitle className="font-display uppercase">Notas fiscais</CardTitle>
-        <Button className="h-9" variant="outline" onClick={() => set("nfs", [...f.nfs, nfVazia()])}><Plus className="h-4 w-4" />Nota fiscal</Button></CardHeader>
+      <Card className="cartao-azul"><CardHeader className="cartao-azul-cabecalho"><CardTitle className="font-display uppercase">Notas e orçamentos</CardTitle>
+        <Button className="h-9" variant="outline" onClick={() => set("nfs", [...f.nfs, nfVazia()])}><Plus className="h-4 w-4" />Adicionar</Button></CardHeader>
         <CardContent className="cartao-azul-corpo space-y-4">
           {f.nfs.map((n, i) => (
-            <div key={i} className="grid grid-cols-2 items-end gap-3 rounded-lg border-2 border-primary/50 bg-primary/10 p-3 shadow-sm sm:grid-cols-3 lg:grid-cols-6">
-              <div className="space-y-1"><Label htmlFor={`nf-${i}`}>Nota fiscal</Label><Input id={`nf-${i}`} value={n.nf} onChange={(e) => setNf(i, "nf", e.target.value)} /></div>
+            <div key={i} className="grid grid-cols-2 items-end gap-3 rounded-lg border-2 bg-white p-3 shadow-sm sm:grid-cols-3 lg:grid-cols-6">
+              <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-3 lg:col-span-6">
+                <span className="text-xs font-black uppercase">Documento</span>
+                <div className="inline-flex overflow-hidden rounded-md border-2">
+                  {(["NOTA", "ORÇAMENTO"] as const).map((d) => (
+                    <button key={d} type="button" aria-label={`Documento ${d === "NOTA" ? "nota" : "orçamento"} ${i + 1}`} onClick={() => setNf(i, "tipoDocumento", d)}
+                      className={`px-3 py-1 text-xs font-black uppercase transition ${(n.tipoDocumento ?? "NOTA") === d ? "bg-primary text-primary-foreground" : "bg-white text-[#111] hover:bg-muted"}`}>
+                      {d === "NOTA" ? "Nota" : "Orçamento"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="space-y-1"><Label htmlFor={`nf-${i}`}>{n.tipoDocumento === "ORÇAMENTO" ? "Orçamento" : "Nota fiscal"}</Label><Input id={`nf-${i}`} value={n.nf} onChange={(e) => setNf(i, "nf", e.target.value)} /></div>
               <div className="space-y-1"><Label htmlFor={`qtde-${i}`}>Quantidade</Label><Input id={`qtde-${i}`} type="number" inputMode="decimal" value={n.qtde || ""} onChange={(e) => setNf(i, "qtde", Number(e.target.value))} /></div>
               <div className="space-y-1"><Label htmlFor={`peso-${i}`}>Peso (kg)</Label><Input id={`peso-${i}`} type="number" inputMode="decimal" value={n.peso || ""} onChange={(e) => setNf(i, "peso", Number(e.target.value))} /></div>
               <div className="col-span-2 min-w-0 space-y-1 sm:col-span-1"><Label>Local de entrega</Label><LocalPicker value={n.local} opcoes={listas.local} onChange={(v) => setNf(i, "local", v)} /></div>
@@ -502,6 +513,7 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
                 <div className="flex flex-wrap items-center gap-3">
                   <label className="flex items-center gap-2 text-xs">Conferida<Switch checked={n.conferida} onCheckedChange={(c) => setNf(i, "conferida", c)} /></label>
                   <label className="flex items-center gap-2 text-xs">Concluída<Switch checked={!!n.concluida} onCheckedChange={(c) => setNf(i, "concluida", c)} /></label>
+                  <label className="flex items-center gap-2 text-xs">Parcial<Switch checked={!!n.parcial} onCheckedChange={(c) => setNf(i, "parcial", c)} /></label>
                 </div>
                 <Button size="icon" variant="outline" className="h-10 w-10 shrink-0" title="Remover nota" aria-label={`Remover nota ${i + 1}`} onClick={() => set("nfs", f.nfs.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
               </div>
