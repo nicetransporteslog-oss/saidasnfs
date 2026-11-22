@@ -1,4 +1,5 @@
 import { contaNf, diferenca, kg, nfsValidas, pesoLiquido, pesoViagem, type Viagem } from "@/lib/viagens";
+import { Ajudante, Motorista, PlacaVeiculo } from "@/components/Identificacao";
 
 const numeroEntrega = (tipo: string) => (tipo.match(/\d+/) ?? [])[0] ?? "—";
 
@@ -21,7 +22,12 @@ export function FichaViagem({ v }: { v: Viagem }) {
       <div className="flex flex-wrap items-center justify-between gap-2 bg-secondary px-3 py-2 text-secondary-foreground">
         <div className="min-w-0">
           <p className="font-display text-sm font-black uppercase tracking-wide">Viagem {v.data.split("-").reverse().join("/")}</p>
-          <p className="truncate text-xs opacity-80">{v.veiculo || "—"} · {v.produto || "SEM PRODUTO"} · {v.motorista || "—"}</p>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs opacity-90">
+            <PlacaVeiculo texto={v.veiculo || "—"} compacta />
+            <Motorista nome={v.motorista || "—"} />
+            <Ajudante nome={v.ajudante || "—"} />
+            <span>{v.produto || "SEM PRODUTO"}</span>
+          </div>
         </div>
         <div className="text-right">
           <p className="text-[10px] font-bold uppercase tracking-widest opacity-75">Peso total NFs</p>
