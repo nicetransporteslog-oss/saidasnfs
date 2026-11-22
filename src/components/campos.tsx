@@ -1,7 +1,8 @@
 import { useEffect, useId, useState, type ComponentProps } from "react";
 import { toast } from "sonner";
-import { Camera, X } from "lucide-react";
+import { Camera, Plus, Search, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -26,28 +27,50 @@ export function InputComSugestoes({ sugestoes, ...props }: ComponentProps<typeof
   );
 }
 
-/** Lista suspensa de local de entrega: escolhe até 2 locais, exibidos com destaque. */
+/** Lista suspensa de local de entrega: pesquisa, digita um nome e escolhe até 2 locais. */
 export function LocalPicker({ value, opcoes, onChange }: { value: string; opcoes: string[]; onChange: (v: string) => void }) {
+  const [busca, setBusca] = useState("");
+  const [novo, setNovo] = useState("");
   const sel = separar(value ?? "");
   const toggle = (o: string) => {
     if (sel.includes(o)) return onChange(sel.filter((x) => x !== o).join(SEP));
     if (sel.length >= 2) { toast.error("No máximo 2 locais"); return; }
     onChange([...sel, o].join(SEP));
   };
+  const adicionarNovo = () => {
+    const v = novo.trim().replace(/\s+/g, " ").toUpperCase();
+    if (!v) return;
+    if (!sel.includes(v)) {
+      if (sel.length >= 2) { toast.error("No máximo 2 locais"); return; }
+      onChange([...sel, v].join(SEP));
+    }
+    setNovo(""); setBusca("");
+  };
+  const filtradas = opcoes.filter((o) => o.toLocaleUpperCase("pt-BR").includes(busca.toLocaleUpperCase("pt-BR")));
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" className="flex min-h-10 w-full min-w-0 flex-wrap items-center gap-1 rounded-md border-2 border-primary/40 bg-primary/10 px-2 py-1.5 text-left text-xs leading-tight">
+        <button type="button" className="flex min-h-12 w-full min-w-0 flex-wrap items-center gap-2 rounded-md border-2 border-primary/40 bg-primary/10 px-3 py-2 text-left text-sm leading-tight">
           {sel.length === 0
             ? <span className="font-normal text-muted-foreground">Selecione até 2 locais</span>
-            : sel.map((o) => <span key={o} className="rounded bg-primary px-2 py-0.5 font-bold text-primary-foreground">{o}</span>)}
+            : sel.map((o) => <span key={o} className="rounded bg-primary px-2 py-1 font-bold text-primary-foreground">{o}</span>)}
         </button>
       </PopoverTrigger>
-      <PopoverContent className="w-64 space-y-2">
-        {opcoes.length === 0 && <p className="text-sm text-muted-foreground">Adicione locais na aba Listas.</p>}
-        {opcoes.map((o) => (
-          <label key={o} className="flex items-center gap-2 text-sm"><Checkbox checked={sel.includes(o)} onCheckedChange={() => toggle(o)} />{o}</label>
-        ))}
+      <PopoverContent className="w-80 space-y-2">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-label="Pesquisar local" />
+          <Input className="h-10 pl-9" placeholder="Pesquisar local..." value={busca} onChange={(e) => setBusca(e.target.value)} />
+        </div>
+        <div className="flex gap-2">
+          <Input className="h-10 uppercase" placeholder="Novo local" value={novo} onChange={(e) => setNovo(e.target.value)} onKeyDown={(e) => e.key === "Enter" && adicionarNovo()} />
+          <Button size="icon" className="h-10 w-10 shrink-0" onClick={adicionarNovo} aria-label="Adicionar local"><Plus className="h-4 w-4" /></Button>
+        </div>
+        <div className="max-h-64 space-y-1 overflow-y-auto">
+          {filtradas.length === 0 && <p className="text-sm text-muted-foreground">Nenhum local encontrado.</p>}
+          {filtradas.map((o) => (
+            <label key={o} className="flex items-center gap-2 text-sm"><Checkbox checked={sel.includes(o)} onCheckedChange={() => toggle(o)} /><span className="min-w-0 flex-1">{o}</span></label>
+          ))}
+        </div>
       </PopoverContent>
     </Popover>
   );

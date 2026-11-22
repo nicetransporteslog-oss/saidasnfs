@@ -504,7 +504,7 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
         <CardContent className="cartao-azul-corpo space-y-4">
           {f.nfs.map((n, i) => (
             <div key={i} className="grid grid-cols-2 items-end gap-3 rounded-lg border-2 bg-card p-3 shadow-sm sm:grid-cols-3 lg:grid-cols-6">
-              <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-3 lg:col-span-6">
+              <div className="col-span-2 flex h-10 flex-wrap items-center gap-2 sm:col-span-3 lg:col-span-6">
                 <span className="text-xs font-black uppercase">Documento</span>
                 <div className="inline-flex overflow-hidden rounded-md border-2">
                   {(["NOTA", "ORÇAMENTO"] as const).map((d) => (
@@ -518,19 +518,16 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
               <div className="space-y-1"><Label htmlFor={`nf-${i}`}>{n.tipoDocumento === "ORÇAMENTO" ? "Orçamento" : "Nota fiscal"}</Label><Input id={`nf-${i}`} value={n.nf} onChange={(e) => setNf(i, "nf", e.target.value)} /></div>
               <div className="space-y-1"><Label htmlFor={`qtde-${i}`}>Quantidade</Label><Input id={`qtde-${i}`} type="number" inputMode="decimal" value={n.qtde || ""} onChange={(e) => setNf(i, "qtde", Number(e.target.value))} /></div>
               <div className="space-y-1"><Label htmlFor={`peso-${i}`}>Peso (kg)</Label><Input id={`peso-${i}`} type="number" inputMode="decimal" value={n.peso || ""} onChange={(e) => setNf(i, "peso", Number(e.target.value))} /></div>
-              <div className="col-span-2 min-w-0 space-y-1 sm:col-span-1"><Label>Local de entrega</Label><LocalPicker value={n.local} opcoes={listas.local} onChange={(v) => setNf(i, "local", v)} /></div>
+              <div className="col-span-2 min-w-0 space-y-1 lg:col-span-3"><Label>Local de entrega</Label><LocalPicker value={n.local} opcoes={listas.local} onChange={(v) => setNf(i, "local", v)} /></div>
               <div className="min-w-0 space-y-1"><Label>Tipo</Label><Select value={n.tipo} onValueChange={(v) => setNf(i, "tipo", v)}><SelectTrigger aria-label={`Tipo da nota ${i + 1}`}><SelectValue /></SelectTrigger><SelectContent>{TIPOS.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent></Select></div>
-              <div className="col-span-2 min-w-0 space-y-1 sm:col-span-3 lg:col-span-3"><Label>Faturada por</Label>
-                <Select value={n.faturadaPor ?? ""} onValueChange={(v) => setNf(i, "faturadaPor", v)}>
-                  <SelectTrigger aria-label={`Faturada por da nota ${i + 1}`}><SelectValue placeholder={listas.faturadaPor.length ? "Selecione" : "Adicione na aba Listas"} /></SelectTrigger>
-                  <SelectContent>{ordenarAlfabetico([...new Set([...listas.faturadaPor, ...(n.faturadaPor ? [n.faturadaPor] : [])])]).map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
-                </Select>
+              <div className="min-w-0 space-y-1"><Label>Faturada por</Label>
+                <InputComSugestoes aria-label={`Faturada por da nota ${i + 1}`} className="uppercase" placeholder="Nome" value={n.faturadaPor ?? ""} onChange={(e) => setNf(i, "faturadaPor", e.target.value.toUpperCase())} sugestoes={listas.faturadaPor} />
               </div>
-              <div className="flex h-10 flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-3">
-                  <label className="flex items-center gap-2 text-xs">Conferida<Switch checked={n.conferida} onCheckedChange={(c) => setNf(i, "conferida", c)} /></label>
-                  <label className="flex items-center gap-2 text-xs">Concluída<Switch checked={!!n.concluida} onCheckedChange={(c) => setNf(i, "concluida", c)} /></label>
-                  <label className="flex items-center gap-2 text-xs">Parcial<Switch checked={!!n.parcial} onCheckedChange={(c) => setNf(i, "parcial", c)} /></label>
+              <div className="col-span-2 flex h-10 flex-wrap items-center justify-between gap-2 sm:col-span-3 lg:col-span-4">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <label className="flex h-10 items-center gap-2 whitespace-nowrap text-xs font-semibold">Conferida<Switch checked={n.conferida} onCheckedChange={(c) => setNf(i, "conferida", c)} /></label>
+                  <label className="flex h-10 items-center gap-2 whitespace-nowrap text-xs font-semibold">Concluída<Switch checked={!!n.concluida} onCheckedChange={(c) => setNf(i, "concluida", c)} /></label>
+                  <label className="flex h-10 items-center gap-2 whitespace-nowrap text-xs font-semibold">Parcial<Switch checked={!!n.parcial} onCheckedChange={(c) => setNf(i, "parcial", c)} /></label>
                 </div>
                 <Button size="icon" variant="outline" className="h-10 w-10 shrink-0" title="Remover nota" aria-label={`Remover nota ${i + 1}`} onClick={() => set("nfs", f.nfs.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
               </div>
