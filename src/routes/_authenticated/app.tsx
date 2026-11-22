@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel } from "@/lib/viagens-db";
 import { useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
-import { Pencil, Save, X, Share2, LogOut, UserCog, Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Scale, Search, Weight, MessageSquare, Printer, Download } from "lucide-react";
+import { Pencil, Save, X, Share2, LogOut, UserCog, Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Scale, Search, Weight, MessageSquare, Printer, Download, CarFront, HardHat } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
-import { LocalPicker, Upload } from "@/components/campos";
+import { InputComSugestoes, LocalPicker, Upload } from "@/components/campos";
 import { pesoPorProduto, pesquisarNotas, pesoNotasPesquisa, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferenca, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, pesoPorMes, kg, listasPadrao, comPadroes, type Listas, type Viagem, type NF } from "@/lib/viagens";
 
 export const Route = createFileRoute("/_authenticated/app")({
@@ -277,7 +277,7 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
   const [dia, setDia] = useState<string | null>(null);
   const conc = concluidas(vs);
   const produtos = pesoPorProduto(conc).map((p) => p.produto);
-  const base = conc.filter((v) => (mes === "todos" || v.data.startsWith(mes)) && (cam === "todos" || v.veiculo.toUpperCase().trim() === cam) && (produto === "todos" || (v.produto.trim().toUpperCase() || "SEM PRODUTO") === produto));
+  const base = conc.filter((v) => (mes === "todos" || v.data.startsWith(mes)) && (cam === "todos" || v.veiculo.toUpperCase().includes(cam.toUpperCase().trim())) && (produto === "todos" || (v.produto.trim().toUpperCase() || "SEM PRODUTO").includes(produto.toUpperCase().trim())));
   const porDia = pesoPorDia(base);
   const dias = [...new Set(base.map((v) => v.data))].sort().reverse();
   const filtrado = dia ? base.filter((v) => v.data === dia) : base;
@@ -304,18 +304,26 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
           <SelectTrigger className="h-10 w-full bg-card sm:w-44"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="todos">Todos os meses</SelectItem>{meses.map((m) => <SelectItem key={m} value={m}>{m.split("-").reverse().join("/")}</SelectItem>)}</SelectContent>
         </Select>
-        <Select value={cam} onValueChange={(v) => { setCam(v); setDia(null); }}>
-          <SelectTrigger className="h-10 w-full bg-card sm:w-44"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectItem value="todos">Todos os caminhões</SelectItem>{todosCam.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
-        </Select>
+        <InputComSugestoes
+          aria-label="Filtrar caminhão"
+          placeholder="Todos os caminhões"
+          className="h-10 w-full bg-card sm:w-44"
+          value={cam === "todos" ? "" : cam}
+          sugestoes={todosCam}
+          onChange={(e) => { setCam(e.target.value || "todos"); setDia(null); }}
+        />
         <Select value={dia ?? "todos"} onValueChange={(v) => setDia(v === "todos" ? null : v)}>
           <SelectTrigger className="h-10 w-full bg-card sm:w-44"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="todos">Todos os dias</SelectItem>{dias.map((d) => <SelectItem key={d} value={d}>{fmtDataCheio(d)}</SelectItem>)}</SelectContent>
         </Select>
-        <Select value={produto} onValueChange={(v) => { setProduto(v); setDia(null); }}>
-          <SelectTrigger aria-label="Filtrar produto" className="h-10 w-full bg-card sm:w-44"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectItem value="todos">Todos os produtos</SelectItem>{produtos.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
-        </Select>
+        <InputComSugestoes
+          aria-label="Filtrar produto"
+          placeholder="Todos os produtos"
+          className="h-10 w-full bg-card sm:w-44"
+          value={produto === "todos" ? "" : produto}
+          sugestoes={produtos}
+          onChange={(e) => { setProduto(e.target.value || "todos"); setDia(null); }}
+        />
         <p className="col-span-2 w-full text-xs text-muted-foreground sm:order-last">Todas as viagens. NFs reagendadas, canceladas e devolução não entram.</p>
       </div>
 
@@ -609,9 +617,10 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
 function Lista({ vs, onDel }: { vs: Viagem[]; onDel: (id: string) => void }) {
   const [q, setQ] = useState("");
   const l = [...vs].sort((a, b) => b.data.localeCompare(a.data)).filter((v) => JSON.stringify(v).toLowerCase().includes(q.toLowerCase()));
+  const sugestoes = [...vs.flatMap((v) => [v.veiculo, v.motorista, v.ajudante, v.produto, ...v.nfs.map((n) => n.nf)])];
   return (
     <div className="space-y-3">
-      <Input placeholder="Buscar placa, motorista, NF, cliente..." value={q} onChange={(e) => setQ(e.target.value)} className="bg-card" />
+      <InputComSugestoes placeholder="Buscar placa, motorista, NF, cliente..." value={q} onChange={(e) => setQ(e.target.value)} className="bg-card" sugestoes={sugestoes} />
       {l.length === 0 && <p className="py-8 text-center text-muted-foreground">Nenhum registro.</p>}
       {l.map((v) => (
         <Card key={v.id}><CardContent className="space-y-3 p-3">
@@ -634,12 +643,14 @@ function Pesquisa({ vs }: { vs: Viagem[] }) {
   const [veic, setVeic] = useState("");
   const rows = pesquisarNotas(vs, nota, data, veic);
   const total = pesoNotasPesquisa(rows);
+  const sugestoesNf = vs.flatMap((v) => v.nfs.map((n) => n.nf));
+  const sugestoesVeiculo = vs.map((v) => v.veiculo);
   return (
     <div className="space-y-3">
       <Card><CardContent className="grid grid-cols-1 gap-3 p-4 md:grid-cols-4">
-        <div className="space-y-1"><Label htmlFor="pesquisa-nf">Nota fiscal</Label><Input id="pesquisa-nf" value={nota} onChange={(e) => setNota(e.target.value)} /></div>
+        <div className="space-y-1"><Label htmlFor="pesquisa-nf">Nota fiscal</Label><InputComSugestoes id="pesquisa-nf" value={nota} onChange={(e) => setNota(e.target.value)} sugestoes={sugestoesNf} /></div>
         <div className="space-y-1"><Label>Data</Label><Input type="date" value={data} onChange={(e) => setData(e.target.value)} /></div>
-        <div className="space-y-1"><Label>Veículo</Label><Input value={veic} onChange={(e) => setVeic(e.target.value)} /></div>
+        <div className="space-y-1"><Label>Veículo</Label><InputComSugestoes value={veic} onChange={(e) => setVeic(e.target.value)} sugestoes={sugestoesVeiculo} /></div>
         <Button variant="outline" className="h-10 self-end" onClick={() => { setNota(""); setData(""); setVeic(""); }}>Limpar</Button>
       </CardContent></Card>
       <div className="flex justify-between rounded-lg bg-secondary p-3 text-secondary-foreground"><span>{rows.length} nota(s)</span><span className="font-display text-xl font-bold">{kg(total)}</span></div>
@@ -721,7 +732,7 @@ function GerenciarListas({ listas, onChange }: { listas: Listas; onChange: (l: L
               <Button size="icon" className="h-10 w-10 shrink-0" onClick={() => add(k)} aria-label={`Adicionar ${t}`}><Plus className="h-4 w-4" /></Button></div>
             {listas[k].length === 0 && <p className="text-sm text-muted-foreground">Nenhum item ainda.</p>}
             <ul className="space-y-1">{listas[k].map((o) => (
-              <li key={o} className="flex items-center justify-between rounded border px-3 py-1.5 text-sm">{k === "veiculo" ? <PlacaVeiculo texto={o} /> : <span>{o}</span>}
+              <li key={o} className="flex items-center justify-between rounded border px-3 py-1.5 text-sm">{k === "veiculo" ? <PlacaVeiculo texto={o} /> : <span className="flex items-center gap-2">{k === "motorista" && <CarFront className="h-4 w-4 shrink-0 text-primary" aria-label="Motorista" />}{k === "ajudante" && <HardHat className="h-4 w-4 shrink-0 text-primary" aria-label="Ajudante" />}{o}</span>}
                 <Button variant="ghost" size="icon" onClick={() => onChange({ ...listas, [k]: listas[k].filter((x) => x !== o) })} aria-label={`Remover ${o}`}><Trash2 className="h-4 w-4" /></Button></li>))}</ul>
           </CardContent></Card>
       ))}

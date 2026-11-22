@@ -23,7 +23,6 @@ Veículo: ${v.veiculo}
 Motorista: ${v.motorista || "—"}
 Ajudante: ${v.ajudante || "—"}
 Produto: ${v.produto || "—"}
-Entregas: ${r.entregas} | Quantidade nas notas: ${r.qtd}
 
 *Notas fiscais*
 ${notas || "—"}
@@ -32,6 +31,7 @@ Peso total NFs: ${kg(r.peso)}
 Entrada: ${kg(v.entrada)} | Saída: ${kg(v.saida)}
 Peso líquido: ${kg(r.liquido)}
 Diferença: ${kg(r.diferenca)}
+Entregas: ${r.entregas} | Quantidade nas notas: ${r.qtd}
 Paletes: ${v.paletes || 0}
 Situação: ${v.viagem ? "Concluída" : "Em aberto"}${v.obs ? `\n\nObs.: ${v.obs}` : ""}`;
 }
@@ -44,7 +44,7 @@ function css(nome: string, fallback: string) {
 export async function imagemViagem(v: Viagem): Promise<Blob> {
   const r = resumo(v);
   const W = 820;
-  const H = 1160 + v.nfs.length * 58 + (v.obs ? 90 : 0);
+  const H = 1060 + v.nfs.length * 58 + (v.obs ? 90 : 0);
   const c = document.createElement("canvas");
   c.width = W; c.height = H;
   const g = c.getContext("2d")!;
@@ -70,7 +70,6 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   };
   campo("Veículo", v.veiculo, 50); campo("Produto", v.produto, 430); y += 92;
   campo("Motorista", v.motorista, 50); campo("Ajudante", v.ajudante, 430); y += 92;
-  campo("Entregas", r.entregas, 50, true); campo("Qtde. nas notas", String(r.qtd), 430, true); y += 100;
   campo("Peso entrada", kg(v.entrada), 50, true); campo("Peso saída", kg(v.saida), 430, true); y += 92;
   campo("Peso líquido", kg(r.liquido), 50, true); campo("Diferença", kg(r.diferenca), 430, true); y += 110;
 
@@ -99,8 +98,11 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   g.fillStyle = verde; g.fillRect(50, y, W - 100, 76);
   g.fillStyle = "#ffffff"; g.font = "bold 26px Barlow, sans-serif"; g.fillText("PESO TOTAL DAS NFs", 70, y + 48);
   const total = kg(r.peso); g.fillText(total, W - 70 - g.measureText(total).width, y + 48);
+  y += 120;
+  g.fillStyle = verde; g.font = "bold 24px Barlow, sans-serif";
+  g.fillText(`ENTREGAS: ${r.entregas}    ·    QUANTIDADE NAS NOTAS: ${r.qtd}`, 50, y);
   if (v.obs) {
-    y += 120; g.fillStyle = cinza; g.font = "20px Barlow, sans-serif"; g.fillText(`Obs.: ${v.obs}`.slice(0, 82), 50, y);
+    y += 70; g.fillStyle = cinza; g.font = "20px Barlow, sans-serif"; g.fillText(`Obs.: ${v.obs}`.slice(0, 82), 50, y);
   }
   return new Promise((r) => c.toBlob((b) => r(b!), "image/png"));
 }
@@ -141,14 +143,13 @@ export function imprimirViagem(v: Viagem) {
     td { border-bottom: 1px solid #cbd5e1; padding: 7px 8px; }
     .dir { text-align: right; } .negrito { font-weight: 700; } .nao-conta { opacity: .5; text-decoration: line-through; }
     .total { margin-top: 14px; background: #0d4d2c; color: #fff; padding: 11px 14px; display: flex; justify-content: space-between; font-weight: 700; }
+    .entregas { margin: 14px 0 0; padding: 10px 14px; border: 2px solid #b8860b; color: #0d4d2c; font-weight: 700; }
     .obs { margin-top: 16px; color: #475569; }
     @media print { header { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
   </style></head><body>
   <header><h1>NC SERVICE</h1><p>FICHA DE VIAGEM · ${esc(dataBR(v.data))} · ${esc(v.veiculo)}</p></header>
   <div class="faixa"></div>
   <div class="grid">
-    <div class="campo"><span>Entregas</span><strong>${esc(r.entregas)}</strong></div>
-    <div class="campo"><span>Qtde. nas notas</span><strong>${esc(r.qtd)}</strong></div>
     <div class="campo"><span>Motorista</span><strong>${esc(v.motorista || "—")}</strong></div>
     <div class="campo"><span>Produto</span><strong>${esc(v.produto || "—")}</strong></div>
     <div class="campo"><span>Peso entrada</span><strong>${esc(kg(v.entrada))}</strong></div>
@@ -159,6 +160,7 @@ export function imprimirViagem(v: Viagem) {
   <h2>NOTAS FISCAIS</h2>
   <table><thead><tr><th>NF</th><th>Entrega</th><th>Qtd</th><th>Local</th><th class="dir">Peso</th></tr></thead><tbody>${linhas}</tbody></table>
   <div class="total"><span>PESO TOTAL DAS NFs</span><span>${esc(kg(r.peso))}</span></div>
+  <p class="entregas">Entregas: ${esc(r.entregas)} &nbsp;·&nbsp; Quantidade nas notas: ${esc(r.qtd)}</p>
   ${v.obs ? `<p class="obs"><strong>Obs.:</strong> ${esc(v.obs)}</p>` : ""}
   <script>window.onload = function () { window.focus(); window.print(); };</script>
   </body></html>`);

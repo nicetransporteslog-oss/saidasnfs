@@ -1,13 +1,29 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState, type ComponentProps } from "react";
 import { toast } from "sonner";
 import { Camera, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 const SEP = " + ";
+
+/** Campo de texto com sugestões dos valores já cadastrados. */
+export function InputComSugestoes({ sugestoes, ...props }: ComponentProps<typeof Input> & { sugestoes: string[] }) {
+  const id = useId().replace(/:/g, "");
+  const listaId = `sugestoes-${id}`;
+  const opcoes = [...new Set(sugestoes.map((s) => String(s).trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  return (
+    <>
+      <Input {...props} list={listaId} autoComplete="off" />
+      <datalist id={listaId}>
+        {opcoes.map((o) => <option key={o} value={o} />)}
+      </datalist>
+    </>
+  );
+}
 
 /** Lista suspensa de local de entrega: escolhe até 2 locais. */
 export function LocalPicker({ value, opcoes, onChange }: { value: string; opcoes: string[]; onChange: (v: string) => void }) {

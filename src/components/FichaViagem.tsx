@@ -30,8 +30,6 @@ export function FichaViagem({ v }: { v: Viagem }) {
       </div>
 
       <div className="grid grid-cols-2 gap-x-3 gap-y-2 border-b-2 px-3 py-2 sm:grid-cols-4">
-        {campo("Entregas", entregas)}
-        {campo("Qtde. nas notas", String(qtdTotal))}
         {campo("Peso entrada", kg(v.entrada), true)}
         {campo("Peso saída", kg(v.saida), true)}
         {campo("Peso líquido", kg(pesoLiquido(v)), true)}
@@ -64,6 +62,10 @@ export function FichaViagem({ v }: { v: Viagem }) {
             {v.nfs.length === 0 && <tr><td colSpan={5} className="px-2 py-2 text-muted-foreground">Sem notas fiscais.</td></tr>}
           </tbody>
         </table>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 bg-muted/40 px-3 py-2">
+        <span className="text-xs font-black uppercase tracking-wide text-muted-foreground">Entregas · Qtde. nas notas</span>
+        <span className="font-display text-base font-black text-primary">{entregas} · {qtdTotal}</span>
       </div>
       {v.obs && <p className="border-t px-3 py-2 text-xs italic">Obs.: {v.obs}</p>}
     </div>
