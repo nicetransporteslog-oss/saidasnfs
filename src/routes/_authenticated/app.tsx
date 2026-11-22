@@ -135,31 +135,6 @@ function CaminhaoAtego2425({
   );
 }
 
-function TabelaAcumulado({ titulo, linhas, total }: { titulo: string; linhas: [string, string, string][]; total: string }) {
-  return (
-    <div className="overflow-hidden rounded-lg border-2">
-      <p className="border-b-2 bg-muted/60 px-3 py-2 text-sm font-black uppercase tracking-wide text-foreground">{titulo}</p>
-      <div className="max-h-72 divide-y overflow-y-auto">
-        {linhas.length === 0 ? (
-          <p className="p-3 text-sm text-muted-foreground">Sem dados no mês.</p>
-        ) : linhas.map(([nome, detalhe, peso]) => (
-          <div key={nome} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
-            <div className="min-w-0">
-              <p className="truncate text-base font-black">{nome}</p>
-              <p className="text-xs font-semibold text-muted-foreground">{detalhe}</p>
-            </div>
-            <span className="shrink-0 font-display text-lg font-black text-primary">{peso}</span>
-          </div>
-        ))}
-      </div>
-      <div className="flex items-center justify-between border-t-2 bg-muted/40 px-3 py-2">
-        <span className="text-sm font-black uppercase">Total acumulado</span>
-        <span className="font-display text-lg font-black text-primary">{total}</span>
-      </div>
-    </div>
-  );
-}
-
 function CartaoViagemPainel({ v }: { v: Viagem }) {
   const peso = pesoViagem(v);
   const naoContam = v.nfs.filter((n) => !contaNf(n)).length;
@@ -287,13 +262,6 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
   const total = filtrado.reduce((s, v) => s + pesoViagem(v), 0);
   const nfs = filtrado.reduce((s, v) => s + nfsValidas(v).length, 0);
 
-  const mesFoco = mes === "todos" ? (meses[meses.length - 1] ?? "") : mes;
-  const acumulado = conc.filter((v) => v.data.startsWith(mesFoco));
-  const acumProdutos = pesoPorProduto(acumulado);
-  const acumCaminhoes = pesoPorCaminhao(acumulado);
-  const acumDias = pesoPorDia(acumulado).slice().reverse();
-  const totalMes = acumulado.reduce((s, v) => s + pesoViagem(v), 0);
-
   const veiculoFoco = (cam !== "todos" ? porCam.find((c) => c.veiculo === cam) : null) ?? porCam[0];
   const pesoExibido = veiculoFoco?.peso ?? 0;
 
@@ -326,38 +294,6 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
         />
         <p className="col-span-2 w-full text-xs text-muted-foreground sm:order-last">Todas as viagens. NFs reagendadas, canceladas e devolução não entram.</p>
       </div>
-
-      {/* Acumulado mensal: produto, caminhão e dia */}
-      <Card>
-        <CardHeader className="pb-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <CardTitle className="font-display text-xl uppercase">Acumulado mensal</CardTitle>
-              <p className="text-sm text-muted-foreground">
-                {mesFoco ? mesFoco.split("-").reverse().join("/") : "Sem dados"} · use o filtro de mês acima para trocar
-              </p>
-            </div>
-            <span className="rounded-md border-2 bg-muted px-3 py-1 text-base font-black text-foreground">{kg(totalMes)}</span>
-          </div>
-        </CardHeader>
-        <CardContent className="grid gap-3 lg:grid-cols-3">
-          <TabelaAcumulado
-            titulo="Por produto"
-            total={kg(totalMes)}
-            linhas={acumProdutos.map((p) => [p.produto, `${p.viagens} viag. · ${p.nfs} NF`, kg(p.peso)])}
-          />
-          <TabelaAcumulado
-            titulo="Por caminhão"
-            total={kg(totalMes)}
-            linhas={acumCaminhoes.map((c) => [c.veiculo, `${c.viagens} viag. · ${c.nfs} NF`, kg(c.peso)])}
-          />
-          <TabelaAcumulado
-            titulo="Por dia"
-            total={kg(totalMes)}
-            linhas={acumDias.map((d) => [fmtDataCheio(d.data), `${d.viagens} viag. · ${d.nfs} NF`, kg(d.peso)])}
-          />
-        </CardContent>
-      </Card>
 
       {/* Cards de resumo: Peso NFs, Viagens, Notas e Veículos */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
