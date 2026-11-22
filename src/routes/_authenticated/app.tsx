@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel } from "@/lib/viagens-db";
 import { useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
-import { Pencil, Save, X, Share2, LogOut, UserCog, Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Scale, Search, Weight } from "lucide-react";
+import { Pencil, Save, X, Share2, LogOut, UserCog, Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Scale, Search, Weight, MessageSquare } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -36,6 +36,13 @@ export const Route = createFileRoute("/_authenticated/app")({
 const fmtData = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
 const fmtDataCheio = (d: string) => d.split("-").reverse().join("/");
 const cfg = { peso: { label: "Peso NFs (kg)", color: "var(--chart-1)" }, saida: { label: "Saída (kg)", color: "var(--chart-3)" } } satisfies ChartConfig;
+
+function PlacaVeiculo({ texto, compacta = false }: { texto: string; compacta?: boolean }) {
+  return <span className={`inline-flex min-w-[112px] flex-col overflow-hidden rounded-md border-2 border-[#202020] bg-white align-middle text-center shadow-sm ${compacta ? "min-w-[96px]" : ""}`}>
+    <span className="flex h-4 items-center justify-between bg-[#0756a3] px-2 text-[8px] font-bold tracking-[0.18em] text-white"><span>BRASIL</span><span className="text-[7px] tracking-normal">🇧🇷</span></span>
+    <span className={`px-2 font-mono font-black leading-tight tracking-[0.12em] text-[#111] ${compacta ? "text-sm" : "text-base"}`}>{texto}</span>
+  </span>;
+}
 
 function App() {
   const [vs, setVs] = useState<Viagem[]>([]);
@@ -72,13 +79,14 @@ function App() {
         <div className="hazard" />
       </header>
       <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); }} className="mx-auto max-w-6xl px-4 pt-4">
-        <TabsList className="fixed inset-x-0 bottom-0 z-20 grid h-16 w-full grid-cols-6 rounded-none border-t bg-card p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-11 md:rounded-xl md:border md:shadow-sm">
+        <TabsList className="fixed inset-x-0 bottom-0 z-20 grid h-16 w-full grid-cols-7 rounded-none border-t bg-card p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-11 md:rounded-xl md:border md:shadow-sm">
           <TabsTrigger value="dash" className="h-full flex-col gap-0.5 text-[11px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><LayoutDashboard className="h-4 w-4" />Painel</TabsTrigger>
           <TabsTrigger value="novo" className="h-full flex-col gap-0.5 text-[11px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Plus className="h-4 w-4" />Cadastro</TabsTrigger>
           <TabsTrigger value="busca" className="h-full flex-col gap-0.5 text-[11px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Search className="h-4 w-4" />Pesquisa</TabsTrigger>
           <TabsTrigger value="pesos" className="h-full flex-col gap-0.5 text-[11px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Weight className="h-4 w-4" />Por viagem</TabsTrigger>
           <TabsTrigger value="lista" className="h-full flex-col gap-0.5 text-[11px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><ClipboardList className="h-4 w-4" />Registros</TabsTrigger>
           <TabsTrigger value="listas" className="h-full flex-col gap-0.5 text-[11px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Users className="h-4 w-4" />Listas</TabsTrigger>
+          <TabsTrigger value="comentarios" className="h-full flex-col gap-0.5 text-[10px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><MessageSquare className="h-4 w-4" />Comentários</TabsTrigger>
         </TabsList>
         <TabsContent value="dash"><Dashboard vs={vs} /></TabsContent>
         <TabsContent value="novo"><Cadastro key={editando?.id ?? "nova"} listas={listas} inicial={editando} onCancel={() => { setEditando(null); setTab("pesos"); }} onSave={async (v) => {
@@ -89,6 +97,7 @@ function App() {
         <TabsContent value="busca"><Pesquisa vs={vs} /></TabsContent>
         <TabsContent value="lista"><Lista vs={vs} onDel={(id) => apagarViagem(id).then(() => setVs((p) => p.filter((x) => x.id !== id))).catch(erro)} /></TabsContent>
         <TabsContent value="listas"><GerenciarListas listas={listas} onChange={mudarListas} /></TabsContent>
+        <TabsContent value="comentarios"><Comentarios vs={vs} onSave={async (v) => { try { await gravarViagem(v); setVs((p) => atualizarViagens(p, v)); toast.success("Comentário salvo"); } catch (e) { erro(e); throw e; } }} /></TabsContent>
       </Tabs>
     </div>
   );
@@ -134,7 +143,7 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
           <SelectTrigger aria-label="Filtrar produto" className="h-10 w-full bg-card sm:w-44"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="todos">Todos os produtos</SelectItem>{produtos.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
         </Select>
-        <p className="col-span-2 w-full text-xs text-muted-foreground sm:order-last">Só viagens concluídas. NFs reagendadas, canceladas e devolução não entram.</p>
+        <p className="col-span-2 w-full text-xs text-muted-foreground sm:order-last">Todas as viagens. NFs reagendadas, canceladas e devolução não entram.</p>
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
         {([["Peso total NFs", kg(total), Weight], ["Saída total", kg(filtrado.reduce((s, v) => s + (Number(v.saida) || 0), 0)), Truck], ["Notas fiscais", nfs, ClipboardList], ["Viagens", filtrado.length, Scale], ["Veículos que saíram", new Set(filtrado.map((v) => v.veiculo.toUpperCase().trim())).size, Truck], ["Peso líquido", kg(filtrado.reduce((s, v) => s + pesoLiquido(v), 0)), Scale]] as const).map(([l, v, Ic], i) => (
@@ -186,7 +195,7 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
           <tbody>{porProduto.map((p) => <tr key={p.produto} className="border-t"><td className="py-2"><Button variant="link" className="h-10 px-0" onClick={() => { setProduto(p.produto); setDia(null); }}>{p.produto}</Button></td><td>{p.viagens}</td><td>{p.nfs}</td><td className="text-right">{kg(p.saida)}</td><td className="text-right font-semibold">{kg(p.peso)}</td></tr>)}</tbody>
           <tfoot><tr className="border-t-2 font-bold"><td className="py-3">Total</td><td>{filtrado.length}</td><td>{nfs}</td><td className="text-right">{kg(saiDia)}</td><td className="text-right">{kg(total)}</td></tr></tfoot>
         </table></div>
-        {porProduto.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma viagem concluída neste período.</p>}
+        {porProduto.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma viagem neste período.</p>}
         {produto !== "todos" && <div className="divide-y">{filtrado.map((v) => <div key={v.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm"><span className="font-semibold">{fmtDataCheio(v.data)} · {v.veiculo} · {v.motorista}</span><span>{v.nfs.length} nota(s) · {kg(pesoViagem(v))}</span></div>)}</div>}
       </section>
       <Card><CardHeader><CardTitle className="font-display uppercase">Evolução acumulada</CardTitle></CardHeader>
@@ -210,7 +219,7 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
       <Card><CardHeader><CardTitle className="font-display uppercase">Viagens por veículo e notas</CardTitle></CardHeader>
         <CardContent className="space-y-3">{porCam.map((c) => (
           <div key={c.veiculo} className="rounded-lg border p-3">
-            <div className="flex justify-between font-semibold"><span>{c.veiculo}</span><span>{c.viagens} viagem(ns) · {kg(c.peso)}</span></div>
+            <div className="flex flex-wrap items-center justify-between gap-2 font-semibold"><PlacaVeiculo texto={c.veiculo} /><span>{c.viagens} viagem(ns) · {kg(c.peso)}</span></div>
             {filtrado.filter((v) => v.veiculo.toUpperCase().trim() === c.veiculo).map((v) => (
               <div key={v.id} className="mt-2 border-t pt-2 text-sm">
                 <p className="text-muted-foreground">{fmtData(v.data)} · {v.motorista} · líquido {kg(pesoLiquido(v))}</p>
@@ -220,7 +229,7 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
       <Card><CardHeader><CardTitle className="font-display uppercase">Resumo por caminhão</CardTitle></CardHeader>
         <CardContent className="overflow-x-auto"><table className="w-full text-sm">
           <thead className="text-left text-muted-foreground"><tr><th className="py-2">Caminhão</th><th>Viagens</th><th>NFs</th><th className="text-right">Peso</th></tr></thead>
-          <tbody>{porCam.map((c) => <tr key={c.veiculo} className="border-t"><td className="py-2 font-semibold">{c.veiculo}</td><td>{c.viagens}</td><td>{c.nfs}</td><td className="text-right">{kg(c.peso)}</td></tr>)}</tbody>
+          <tbody>{porCam.map((c) => <tr key={c.veiculo} className="border-t"><td className="py-2"><PlacaVeiculo texto={c.veiculo} compacta /></td><td>{c.viagens}</td><td>{c.nfs}</td><td className="text-right">{kg(c.peso)}</td></tr>)}</tbody>
         </table></CardContent></Card>
     </div>
   );
@@ -230,7 +239,7 @@ const nfVazia = (): NF => ({ nf: "", qtde: 0, peso: 0, cliente: "", local: "", t
 
 function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) => Promise<void>; listas: Listas; inicial: Viagem | null; onCancel: () => void }) {
   const hoje = new Date().toISOString().slice(0, 10);
-  const vazio = (): Omit<Viagem, "id"> => ({ data: hoje, produto: "", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagem: false, nfAcompanhar: "", nfs: [nfVazia()], fotosCarga: [], romaneio: [] });
+  const vazio = (): Omit<Viagem, "id"> => ({ data: hoje, produto: "", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagemLonga: false, nfs: [nfVazia()], fotosCarga: [], romaneio: [] });
   const [f, setF] = useState<Omit<Viagem, "id">>(() => inicial ? { ...inicial, nfs: inicial.nfs.map((n) => ({ ...n })) } : vazio());
   const [salvando, setSalvando] = useState(false);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }));
@@ -240,7 +249,7 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
     <div className="space-y-1"><Label>{label}</Label>
       <Select value={f[k]} onValueChange={(v) => set(k, v)}>
         <SelectTrigger aria-label={label}><SelectValue placeholder={listas[k].length ? "Selecione" : "Adicione na aba Listas"} /></SelectTrigger>
-        <SelectContent>{[...new Set([...listas[k], ...(f[k] ? [f[k]] : [])])].map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
+        <SelectContent>{[...new Set([...listas[k], ...(f[k] ? [f[k]] : [])])].map((o) => <SelectItem key={o} value={o}>{k === "veiculo" ? <PlacaVeiculo texto={o} compacta /> : o}</SelectItem>)}</SelectContent>
       </Select></div>
   );
   const salvarForm = async () => {
@@ -262,10 +271,9 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
           <div className="space-y-1"><Label>Peso saída (kg)</Label><Input type="number" inputMode="decimal" value={f.saida || ""} onChange={(e) => set("saida", Number(e.target.value))} /></div>
           <div className="space-y-1"><Label>Diferença (kg)</Label><Input readOnly value={kg(diferenca(f.entrada, f.saida, peso))} className="bg-muted" /></div>
           <div className="space-y-1"><Label>Peso líquido</Label><Input readOnly value={kg(pesoLiquido(f))} className="bg-muted font-semibold" /></div>
-          {(["celular", "cartao", "rastreado"] as const).map((k) => (
-            <label key={k} className="flex h-10 items-center justify-between gap-2 rounded-md border bg-card px-3 text-sm capitalize">{k === "cartao" ? "Cartão" : k}<Switch checked={f[k]} onCheckedChange={(c) => set(k, c)} /></label>
+          {(["celular", "cartao", "rastreado", "viagemLonga"] as const).map((k) => (
+            <label key={k} className="flex min-h-11 items-center justify-between gap-2 rounded-md border-2 border-primary/35 bg-card px-3 text-sm font-semibold">{({ celular: "Celular", cartao: "Cartão", rastreado: "Rastreado", viagemLonga: "Viagem longa" })[k]}<Switch checked={!!f[k]} onCheckedChange={(c) => set(k, c)} /></label>
           ))}
-          <div className="space-y-1 sm:col-span-2 lg:col-span-4"><Label htmlFor="obs">Observações</Label><Textarea id="obs" rows={3} placeholder="Anotações sobre a viagem..." value={f.obs ?? ""} onChange={(e) => set("obs", e.target.value)} /></div>
         </CardContent></Card>
       <Card><CardHeader><CardTitle className="font-display uppercase">Fotos e documentos</CardTitle></CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-2">
@@ -275,10 +283,7 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
       <Card><CardHeader className="flex-row flex-wrap items-center justify-between gap-3"><CardTitle className="font-display uppercase">Notas fiscais</CardTitle>
         <Button className="h-10" variant="outline" onClick={() => set("nfs", [...f.nfs, nfVazia()])}><Plus className="h-4 w-4" />Nota fiscal</Button></CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
-            <div className="space-y-1"><Label htmlFor="nf-acompanhar">NF para acompanhar</Label><Input id="nf-acompanhar" value={f.nfAcompanhar} onChange={(e) => set("nfAcompanhar", e.target.value)} /></div>
-            <label className="flex h-10 items-center justify-between gap-3 rounded-md border px-3 text-sm">Viagem concluída<Switch checked={f.viagem} onCheckedChange={(c) => set("viagem", c)} /></label>
-          </div>
+          <div className="space-y-1"><Label htmlFor="obs">Observações</Label><Textarea id="obs" rows={3} placeholder="Anotações sobre as notas fiscais..." value={f.obs ?? ""} onChange={(e) => set("obs", e.target.value)} /></div>
           {f.nfs.map((n, i) => (
             <div key={i} className="grid grid-cols-2 items-end gap-3 border-t pt-4 sm:grid-cols-3 lg:grid-cols-6">
               <div className="space-y-1"><Label htmlFor={`nf-${i}`}>Nota fiscal</Label><Input id={`nf-${i}`} value={n.nf} onChange={(e) => setNf(i, "nf", e.target.value)} /></div>
@@ -317,7 +322,7 @@ function Lista({ vs, onDel }: { vs: Viagem[]; onDel: (id: string) => void }) {
         <Card key={v.id}><CardContent className="p-4">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="font-display text-lg font-bold">{v.veiculo} · {v.data.split("-").reverse().join("/")}</p>
+              <div className="flex flex-wrap items-center gap-2"><PlacaVeiculo texto={v.veiculo} /><span className="font-display text-sm font-bold">{v.data.split("-").reverse().join("/")}</span></div>
               <p className="text-sm text-muted-foreground">{v.motorista}{v.ajudante && ` / ${v.ajudante}`} · {v.nfs.length} NF(s)</p>
             </div>
             <p className="font-display text-xl font-bold text-primary">{kg(pesoViagem(v))}</p>
@@ -349,14 +354,63 @@ function Pesquisa({ vs }: { vs: Viagem[] }) {
         <Button variant="outline" className="h-10 self-end" onClick={() => { setNota(""); setData(""); setVeic(""); }}>Limpar</Button>
       </CardContent></Card>
       <div className="flex justify-between rounded-lg bg-secondary p-3 text-secondary-foreground"><span>{rows.length} nota(s)</span><span className="font-display text-xl font-bold">{kg(total)}</span></div>
-      <p className="text-xs text-muted-foreground">Total de viagens concluídas, sem notas reagendadas, canceladas ou de devolução.</p>
+      <p className="text-xs text-muted-foreground">Todas as viagens cadastradas, sem notas reagendadas, canceladas ou de devolução.</p>
       {rows.map(({ v, n }, i) => (
         <Card key={v.id + i}><CardContent className="flex justify-between gap-2 p-4 text-sm">
           <div><p className="font-display text-lg font-bold">NF {n.nf}</p>
-            <p className="text-muted-foreground">{v.data.split("-").reverse().join("/")} · {v.veiculo} · {v.motorista}</p>
-            <p>{n.local} · {n.tipo} {n.conferida && "✓ conferida"}</p><p className="text-muted-foreground">{v.viagem ? "Viagem concluída" : "Viagem em aberto"}</p></div>
+            <p className="flex flex-wrap items-center gap-2 text-muted-foreground">{v.data.split("-").reverse().join("/")} · <PlacaVeiculo texto={v.veiculo} compacta /> · {v.motorista}</p>
+            <p>{n.local} · {n.tipo} {n.conferida && "✓ conferida"}</p></div>
           <div className="text-right"><p className="font-semibold">{kg(n.peso)}</p><p className="text-muted-foreground">Quantidade {n.qtde}</p></div>
         </CardContent></Card>))}
+    </div>
+  );
+}
+
+
+function Comentarios({ vs, onSave }: { vs: Viagem[]; onSave: (v: Viagem) => Promise<void> }) {
+  const [selecionada, setSelecionada] = useState("");
+  const [texto, setTexto] = useState("");
+  const [salvando, setSalvando] = useState(false);
+  const ordenadas = [...vs].sort((a, b) => b.data.localeCompare(a.data));
+  const viagem = ordenadas.find((v) => v.id === selecionada) ?? ordenadas[0];
+  const enviar = async () => {
+    if (!viagem || !texto.trim()) { toast.error("Selecione uma viagem e escreva o comentário"); return; }
+    setSalvando(true);
+    try {
+      await onSave({ ...viagem, comentarios: [...(viagem.comentarios ?? []), { id: crypto.randomUUID(), texto: texto.trim(), criadoEm: new Date().toISOString() }] });
+      setTexto("");
+    } finally { setSalvando(false); }
+  };
+  return (
+    <div className="space-y-4">
+      <Card className="border-2 border-primary/35">
+        <CardHeader><CardTitle className="font-display uppercase">Novo comentário ou observação</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          <div className="space-y-1"><Label>Viagem</Label>
+            <Select value={viagem?.id ?? ""} onValueChange={setSelecionada}>
+              <SelectTrigger className="border-2"><SelectValue placeholder="Selecione uma viagem" /></SelectTrigger>
+              <SelectContent>{ordenadas.map((v) => <SelectItem key={v.id} value={v.id}><span className="flex items-center gap-2"><PlacaVeiculo texto={v.veiculo} compacta /> · {fmtDataCheio(v.data)} · {v.motorista || "Sem motorista"}</span></SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <Textarea rows={3} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Digite o comentário, ocorrência ou observação..." />
+          <Button className="h-11 w-full sm:w-auto" disabled={!viagem || !texto.trim() || salvando} onClick={enviar}><MessageSquare className="h-4 w-4" />{salvando ? "Salvando..." : "Adicionar comentário"}</Button>
+        </CardContent>
+      </Card>
+      {ordenadas.map((v) => {
+        const comentarios = v.comentarios ?? [];
+        if (!comentarios.length && !v.obs) return null;
+        return <Card key={v.id} className="border-2 border-border">
+          <CardHeader><CardTitle className="flex flex-wrap items-center gap-2 text-base"><PlacaVeiculo texto={v.veiculo} compacta /> · {fmtDataCheio(v.data)}</CardTitle><p className="text-sm text-muted-foreground">{v.motorista}{v.viagemLonga ? " · Viagem longa" : ""}</p></CardHeader>
+          <CardContent className="space-y-3">
+            {v.obs && <div className="rounded-md border-2 border-dashed p-3"><p className="mb-1 text-xs font-bold uppercase text-muted-foreground">Observações</p><p className="whitespace-pre-wrap text-sm">{v.obs}</p></div>}
+            {comentarios.map((item) => <div key={item.id} className="rounded-md border-2 border-primary/25 bg-card p-3">
+              <p className="whitespace-pre-wrap text-sm">{item.texto}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{new Date(item.criadoEm).toLocaleString("pt-BR")}</p>
+            </div>)}
+          </CardContent>
+        </Card>;
+      })}
+      {!ordenadas.some((v) => v.obs || (v.comentarios?.length ?? 0) > 0) && <p className="py-8 text-center text-muted-foreground">Ainda não há comentários ou observações cadastrados.</p>}
     </div>
   );
 }
@@ -378,7 +432,7 @@ function GerenciarListas({ listas, onChange }: { listas: Listas; onChange: (l: L
               <Button size="icon" className="h-10 w-10 shrink-0" onClick={() => add(k)} aria-label={`Adicionar ${t}`}><Plus className="h-4 w-4" /></Button></div>
             {listas[k].length === 0 && <p className="text-sm text-muted-foreground">Nenhum item ainda.</p>}
             <ul className="space-y-1">{listas[k].map((o) => (
-              <li key={o} className="flex items-center justify-between rounded border px-3 py-1.5 text-sm">{o}
+              <li key={o} className="flex items-center justify-between rounded border px-3 py-1.5 text-sm">{k === "veiculo" ? <PlacaVeiculo texto={o} /> : <span>{o}</span>}
                 <Button variant="ghost" size="icon" onClick={() => onChange({ ...listas, [k]: listas[k].filter((x) => x !== o) })} aria-label={`Remover ${o}`}><Trash2 className="h-4 w-4" /></Button></li>))}</ul>
           </CardContent></Card>
       ))}
@@ -395,7 +449,7 @@ function PorViagem({ vs, onEdit }: { vs: Viagem[]; onEdit: (v: Viagem) => void }
         <Card key={v.id}><CardContent className="space-y-2 p-4 text-sm">
           <div className="flex justify-between gap-2"><div>
             <p className="font-display text-lg font-bold">{v.veiculo} · {v.data.split("-").reverse().join("/")}</p>
-            <p className="text-muted-foreground">{v.motorista} · {v.viagem ? "Concluída" : "Em aberto"}</p></div>
+            <p className="text-muted-foreground">{v.motorista}</p></div>
             <div className="text-right"><p className="text-xs uppercase text-muted-foreground">Peso total NFs</p><p className="font-display text-xl font-bold text-primary">{kg(pesoViagem(v))}</p></div></div>
           {v.nfs.map((n, i) => <div key={i} className={`flex justify-between border-t pt-1 ${contaNf(n) ? "" : "text-muted-foreground line-through"}`}><span>NF {n.nf} · {n.tipo}</span><span>{kg(n.peso)}</span></div>)}
           <div className="grid grid-cols-3 gap-2 border-t pt-2 text-xs"><span>Entrada {kg(v.entrada)}</span><span>Saída {kg(v.saida)}</span><span className="text-right font-semibold">Diferença {kg(diferenca(v.entrada, v.saida, pesoViagem(v)))}</span></div>
