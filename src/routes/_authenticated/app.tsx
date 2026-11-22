@@ -110,7 +110,7 @@ function CaminhaoAtego2425({
           <div className="flex w-full flex-col items-center px-2 text-center drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
             <p className="text-xs font-black uppercase tracking-[0.35em] text-white/85">Carga no baú</p>
             <p className="font-display text-5xl font-black leading-none text-white sm:text-6xl">{kg(peso)}</p>
-            <p className={`mt-1 text-base font-black uppercase tracking-wide sm:text-lg ${sobrecarga ? "text-red-300" : "text-blue-200"}`}>
+            <p className={`mt-1 text-base font-black uppercase tracking-wide sm:text-lg ${sobrecarga ? "text-red-300" : "text-white"}`}>
               {sobrecarga ? `⚠ SOBRECARGA +${kg(peso - capacidade)}` : `${pctReal}% da capacidade`}
             </p>
             <div className="mt-3 flex items-center justify-center gap-5 border-t border-white/30 pt-2 sm:gap-10">
@@ -124,7 +124,7 @@ function CaminhaoAtego2425({
               </div>
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/75">Saldo livre</p>
-                <p className="font-display text-xl font-black leading-tight text-blue-200 sm:text-2xl">{kg(saldo)}</p>
+                <p className="font-display text-xl font-black leading-tight text-white sm:text-2xl">{kg(saldo)}</p>
               </div>
             </div>
           </div>
@@ -180,7 +180,7 @@ function CartaoViagemPainel({ v }: { v: Viagem }) {
         </div>
         <div className="text-right">
           <p className="text-xs font-black uppercase tracking-wider opacity-75">Peso total NFs</p>
-          <p className="font-display text-2xl font-black text-accent">{kg(peso)}</p>
+          <p className="font-display text-2xl font-black text-primary">{kg(peso)}</p>
         </div>
       </div>
       <CardContent className="space-y-2 p-3 text-sm">
@@ -244,14 +244,14 @@ function App() {
         <div className="hazard" />
       </header>
       <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); }} className="mx-auto max-w-6xl px-4 pt-4">
-        <TabsList className="fixed inset-x-0 bottom-0 z-20 grid h-16 w-full grid-cols-7 rounded-none border-t-2 bg-slate-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:rounded-xl md:border-2 md:p-1.5 md:shadow-sm">
-          <TabsTrigger value="dash" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-slate-100 data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><LayoutDashboard className="h-4 w-4" />Painel</TabsTrigger>
-          <TabsTrigger value="novo" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-slate-100 data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Plus className="h-4 w-4" />Cadastro</TabsTrigger>
-          <TabsTrigger value="busca" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-slate-100 data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Search className="h-4 w-4" />Pesquisa</TabsTrigger>
-          <TabsTrigger value="pesos" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-slate-100 data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Weight className="h-4 w-4" />Por viagem</TabsTrigger>
-          <TabsTrigger value="lista" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-slate-100 data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><ClipboardList className="h-4 w-4" />Registros</TabsTrigger>
-          <TabsTrigger value="listas" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-slate-100 data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Users className="h-4 w-4" />Listas</TabsTrigger>
-          <TabsTrigger value="comentarios" className="h-full flex-col gap-0.5 text-[10px] border-2 border-transparent text-slate-100 data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><MessageSquare className="h-4 w-4" />Comentários</TabsTrigger>
+        <TabsList className="fixed inset-x-0 bottom-0 z-20 grid h-16 w-full grid-cols-7 rounded-none border-t-2 bg-neutral-950 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:rounded-xl md:border-2 md:p-1.5 md:shadow-sm">
+          <TabsTrigger value="dash" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-neutral-100 data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><LayoutDashboard className="h-4 w-4" />Painel</TabsTrigger>
+          <TabsTrigger value="novo" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-neutral-100 data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Plus className="h-4 w-4" />Cadastro</TabsTrigger>
+          <TabsTrigger value="busca" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-neutral-100 data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Search className="h-4 w-4" />Pesquisa</TabsTrigger>
+          <TabsTrigger value="pesos" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-neutral-100 data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Weight className="h-4 w-4" />Por viagem</TabsTrigger>
+          <TabsTrigger value="lista" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-neutral-100 data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><ClipboardList className="h-4 w-4" />Registros</TabsTrigger>
+          <TabsTrigger value="listas" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-neutral-100 data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><Users className="h-4 w-4" />Listas</TabsTrigger>
+          <TabsTrigger value="comentarios" className="h-full flex-col gap-0.5 text-[10px] border-2 border-transparent text-neutral-100 data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:flex-row md:gap-2 md:text-sm"><MessageSquare className="h-4 w-4" />Comentários</TabsTrigger>
         </TabsList>
         <TabsContent value="dash"><Dashboard vs={vs} /></TabsContent>
         <TabsContent value="novo"><Cadastro key={editando?.id ?? "nova"} listas={listas} inicial={editando} onCancel={() => { setEditando(null); setTab("pesos"); }} onSave={async (v) => {
