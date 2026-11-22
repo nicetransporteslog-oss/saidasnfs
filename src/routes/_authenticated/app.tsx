@@ -110,7 +110,7 @@ function CaminhaoAtego2425({
           <div className="flex w-full flex-col items-center px-2 text-center drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
             <p className="text-xs font-black uppercase tracking-[0.35em] text-white/85">Carga no baú</p>
             <p className="font-display text-5xl font-black leading-none text-white sm:text-6xl">{kg(peso)}</p>
-            <p className={`mt-1 text-base font-black uppercase tracking-wide sm:text-lg ${sobrecarga ? "text-red-300" : "text-yellow-300"}`}>
+            <p className={`mt-1 text-base font-black uppercase tracking-wide sm:text-lg ${sobrecarga ? "text-red-300" : "text-blue-200"}`}>
               {sobrecarga ? `⚠ SOBRECARGA +${kg(peso - capacidade)}` : `${pctReal}% da capacidade`}
             </p>
             <div className="mt-3 flex items-center justify-center gap-5 border-t border-white/30 pt-2 sm:gap-10">
@@ -124,7 +124,7 @@ function CaminhaoAtego2425({
               </div>
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/75">Saldo livre</p>
-                <p className="font-display text-xl font-black leading-tight text-yellow-200 sm:text-2xl">{kg(saldo)}</p>
+                <p className="font-display text-xl font-black leading-tight text-blue-200 sm:text-2xl">{kg(saldo)}</p>
               </div>
             </div>
           </div>
