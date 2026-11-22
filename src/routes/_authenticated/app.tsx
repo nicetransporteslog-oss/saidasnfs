@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel } from "@/lib/viagens-db";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
-import { Pencil, Save, X, Share2, LogOut, UserCog, Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Scale, Search, Weight, MessageSquare, Printer, Download, CarFront } from "lucide-react";
+import { Pencil, Save, X, Share2, LogOut, UserCog, Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Scale, Weight, Printer, Download, CarFront } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -213,25 +213,24 @@ function App() {
         <div className="hazard" />
       </header>
       <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); }} className="mx-auto max-w-6xl px-4 pt-4">
-        <TabsList className="fixed inset-x-0 bottom-0 z-20 grid h-16 w-full grid-cols-7 rounded-none border-t-2 border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:rounded-xl md:border-2 md:p-1.5 md:shadow-sm">
+        <TabsList className="fixed inset-x-0 bottom-0 z-20 grid h-16 w-full grid-cols-4 rounded-none border-t-2 border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:rounded-xl md:border-2 md:p-1.5 md:shadow-sm">
           <TabsTrigger value="dash" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><LayoutDashboard className="h-4 w-4" />Painel</TabsTrigger>
           <TabsTrigger value="novo" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Plus className="h-4 w-4" />Cadastro</TabsTrigger>
-          <TabsTrigger value="busca" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Search className="h-4 w-4" />Pesquisa</TabsTrigger>
-          <TabsTrigger value="pesos" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Weight className="h-4 w-4" />Por viagem</TabsTrigger>
           <TabsTrigger value="lista" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ClipboardList className="h-4 w-4" />Registros</TabsTrigger>
           <TabsTrigger value="listas" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Users className="h-4 w-4" />Listas</TabsTrigger>
-          <TabsTrigger value="comentarios" className="h-full flex-col gap-0.5 text-[10px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><MessageSquare className="h-4 w-4" />Comentários</TabsTrigger>
         </TabsList>
         <TabsContent value="dash"><Dashboard vs={vs} /></TabsContent>
-        <TabsContent value="novo"><Cadastro key={editando?.id ?? "nova"} listas={listas} inicial={editando} onCancel={() => { setEditando(null); setTab("pesos"); }} onSave={async (v) => {
-          try { await gravarViagem(v); setVs((p) => atualizarViagens(p, v)); toast.success(editando ? "Viagem atualizada" : "Viagem salva"); setTab(editando ? "pesos" : "lista"); setEditando(null); }
+        <TabsContent value="novo"><Cadastro key={editando?.id ?? "nova"} listas={listas} inicial={editando} onCancel={() => { setEditando(null); setTab("lista"); }} onSave={async (v) => {
+          try { await gravarViagem(v); setVs((p) => atualizarViagens(p, v)); toast.success(editando ? "Viagem atualizada" : "Viagem salva"); setTab("lista"); setEditando(null); }
           catch (e) { erro(e); throw e; }
         }} /></TabsContent>
-        <TabsContent value="pesos"><PorViagem vs={concluidas(vs)} onEdit={(v) => { setEditando(v); setTab("novo"); window.scrollTo({ top: 0, behavior: "smooth" }); }} /></TabsContent>
-        <TabsContent value="busca"><Pesquisa vs={vs} /></TabsContent>
-        <TabsContent value="lista"><Lista vs={vs} onEdit={(v) => { setEditando(v); setTab("novo"); window.scrollTo({ top: 0, behavior: "smooth" }); }} onDel={(id) => apagarViagem(id).then(() => setVs((p) => p.filter((x) => x.id !== id))).catch(erro)} /></TabsContent>
+        <TabsContent value="lista">
+          <div className="space-y-4">
+            <Pesquisa vs={vs} />
+            <Lista vs={vs} onEdit={(v) => { setEditando(v); setTab("novo"); window.scrollTo({ top: 0, behavior: "smooth" }); }} onDel={(id) => apagarViagem(id).then(() => setVs((p) => p.filter((x) => x.id !== id))).catch(erro)} />
+          </div>
+        </TabsContent>
         <TabsContent value="listas"><GerenciarListas listas={listas} onChange={mudarListas} /></TabsContent>
-        <TabsContent value="comentarios"><Comentarios vs={vs} onSave={async (v) => { try { await gravarViagem(v); setVs((p) => atualizarViagens(p, v)); toast.success("Comentário salvo"); } catch (e) { erro(e); throw e; } }} /></TabsContent>
       </Tabs>
     </div>
   );
@@ -566,54 +565,6 @@ function Pesquisa({ vs }: { vs: Viagem[] }) {
 }
 
 
-function Comentarios({ vs, onSave }: { vs: Viagem[]; onSave: (v: Viagem) => Promise<void> }) {
-  const [selecionada, setSelecionada] = useState("");
-  const [texto, setTexto] = useState("");
-  const [salvando, setSalvando] = useState(false);
-  const ordenadas = [...vs].sort((a, b) => b.data.localeCompare(a.data));
-  const viagem = ordenadas.find((v) => v.id === selecionada) ?? ordenadas[0];
-  const enviar = async () => {
-    if (!viagem || !texto.trim()) { toast.error("Selecione uma viagem e escreva o comentário"); return; }
-    setSalvando(true);
-    try {
-      await onSave({ ...viagem, comentarios: [...(viagem.comentarios ?? []), { id: crypto.randomUUID(), texto: texto.trim(), criadoEm: new Date().toISOString() }] });
-      setTexto("");
-    } finally { setSalvando(false); }
-  };
-  return (
-    <div className="space-y-4">
-      <Card className="border-2 border-primary/35">
-        <CardHeader><CardTitle className="font-display uppercase">Novo comentário ou observação</CardTitle></CardHeader>
-        <CardContent className="space-y-3">
-          <div className="space-y-1"><Label>Viagem</Label>
-            <Select value={viagem?.id ?? ""} onValueChange={setSelecionada}>
-              <SelectTrigger className="border-2"><SelectValue placeholder="Selecione uma viagem" /></SelectTrigger>
-              <SelectContent>{ordenadas.map((v) => <SelectItem key={v.id} value={v.id}><span className="flex flex-wrap items-center gap-2"><PlacaVeiculo texto={v.veiculo} compacta /> · {fmtDataCheio(v.data)} · <Motorista nome={v.motorista || "Sem motorista"} /><Ajudante nome={v.ajudante || ""} /></span></SelectItem>)}</SelectContent>
-            </Select>
-          </div>
-          <Textarea rows={3} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Digite o comentário, ocorrência ou observação..." />
-          <Button className="h-11 w-full sm:w-auto" disabled={!viagem || !texto.trim() || salvando} onClick={enviar}><MessageSquare className="h-4 w-4" />{salvando ? "Salvando..." : "Adicionar comentário"}</Button>
-        </CardContent>
-      </Card>
-      {ordenadas.map((v) => {
-        const comentarios = v.comentarios ?? [];
-        if (!comentarios.length && !v.obs) return null;
-        return <Card key={v.id} className="border-2 border-border">
-          <CardHeader><CardTitle className="flex flex-wrap items-center gap-2 text-base"><PlacaVeiculo texto={v.veiculo} compacta /> · {fmtDataCheio(v.data)}</CardTitle><p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><Motorista nome={v.motorista || "—"} /><Ajudante nome={v.ajudante || ""} />{v.viagemLonga ? " · Viagem longa" : ""}</p></CardHeader>
-          <CardContent className="space-y-3">
-            {v.obs && <div className="rounded-md border-2 border-dashed p-3"><p className="mb-1 text-xs font-bold uppercase text-muted-foreground">Observações</p><p className="whitespace-pre-wrap text-sm">{v.obs}</p></div>}
-            {comentarios.map((item) => <div key={item.id} className="rounded-md border-2 border-primary/25 bg-card p-3">
-              <p className="whitespace-pre-wrap text-sm">{item.texto}</p>
-              <p className="mt-2 text-xs text-muted-foreground">{new Date(item.criadoEm).toLocaleString("pt-BR")}</p>
-            </div>)}
-          </CardContent>
-        </Card>;
-      })}
-      {!ordenadas.some((v) => v.obs || (v.comentarios?.length ?? 0) > 0) && <p className="py-8 text-center text-muted-foreground">Ainda não há comentários ou observações cadastrados.</p>}
-    </div>
-  );
-}
-
 function GerenciarListas({ listas, onChange }: { listas: Listas; onChange: (l: Listas) => void }) {
   const [txt, setTxt] = useState<Record<string, string>>({});
   const grupos: [keyof Listas, string][] = [["veiculo", "Veículos (placa)"], ["motorista", "Motoristas"], ["ajudante", "Ajudantes"], ["faturadaPor", "Faturada por"], ["produto", "Produtos"], ["local", "Locais de entrega"]];
@@ -639,21 +590,3 @@ function GerenciarListas({ listas, onChange }: { listas: Listas; onChange: (l: L
   );
 }
 
-function PorViagem({ vs, onEdit }: { vs: Viagem[]; onEdit: (v: Viagem) => void }) {
-  const l = [...vs].sort((a, b) => b.data.localeCompare(a.data));
-  return (
-    <div className="space-y-3">
-      {l.length === 0 && <p className="py-8 text-center text-muted-foreground">Nenhuma viagem.</p>}
-      {l.map((v) => (
-        <Card key={v.id}><CardContent className="space-y-3 p-3">
-          <FichaViagem v={v} />
-          <div className="grid gap-2 sm:grid-cols-4">
-            <Button variant="outline" className="h-10 w-full" onClick={() => onEdit(v)}><Pencil className="h-4 w-4" />Editar</Button>
-            <Button variant="outline" className="h-10 w-full" onClick={() => baixarImagemViagem(v).catch(() => toast.error("Não foi possível gerar a imagem"))}><Download className="h-4 w-4" />Imagem</Button>
-            <Button variant="outline" className="h-10 w-full" onClick={() => imprimirViagem(v).catch(() => toast.error("Não foi possível abrir a impressão"))}><Printer className="h-4 w-4" />PDF / Imprimir</Button>
-            <Button className="h-10 w-full" onClick={() => compartilharViagem(v).catch(() => toast.error("Não foi possível compartilhar"))}><Share2 className="h-4 w-4" />WhatsApp</Button>
-          </div>
-        </CardContent></Card>))}
-    </div>
-  );
-}
