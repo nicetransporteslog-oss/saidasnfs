@@ -29,13 +29,15 @@ type SuspensaProps = {
   className?: string;
   ariaLabel?: string;
   disabled?: boolean;
+  /** Chamado quando um valor novo é digitado no campo "Novo", para persistir na lista mestra. */
+  aoAdicionar?: ((v: string) => void) | undefined;
 };
 
 /** Modelo único de lista suspensa: botão azul claro, busca, campo para adicionar e opções com marcador. */
 export function ListaSuspensa({
   valor, opcoes, aoMudar, placeholder = "Selecione", rotuloBusca = "Pesquisar...", rotuloNovo = "Novo",
   permitirNovo = false, multiplo = false, limite, mensagemSucesso = "Adicionado com sucesso",
-  renderizar, formatarNovo, className = "", ariaLabel, disabled = false,
+  renderizar, formatarNovo, className = "", ariaLabel, disabled = false, aoAdicionar,
 }: SuspensaProps) {
   const [busca, setBusca] = useState("");
   const [novo, setNovo] = useState("");
@@ -57,6 +59,7 @@ export function ListaSuspensa({
     if (!sel.includes(v)) {
       if (limite && sel.length >= limite) { toast.error(`No máximo ${limite} itens`); return; }
       aplicar([...sel, v]);
+      aoAdicionar?.(v);
       toast.success(mensagemSucesso);
     }
     setNovo(""); setBusca("");
@@ -109,12 +112,12 @@ export function InputComSugestoes({ sugestoes, ...props }: ComponentProps<typeof
 }
 
 /** Lista suspensa de local de entrega: escolhe até 2 locais, pesquisa e digita nome novo. */
-export function LocalPicker({ value, opcoes, onChange }: { value: string; opcoes: string[]; onChange: (v: string) => void }) {
+export function LocalPicker({ value, opcoes, onChange, aoAdicionar }: { value: string; opcoes: string[]; onChange: (v: string) => void; aoAdicionar?: ((v: string) => void) | undefined }) {
   return (
     <ListaSuspensa
       valor={value} opcoes={opcoes} aoMudar={onChange} placeholder="Selecione até 2 locais"
       rotuloBusca="Pesquisar local..." rotuloNovo="Novo local" permitirNovo multiplo limite={2}
-      mensagemSucesso="Local adicionado com sucesso" ariaLabel="Local de entrega"
+      mensagemSucesso="Local adicionado com sucesso" ariaLabel="Local de entrega" aoAdicionar={aoAdicionar}
     />
   );
 }

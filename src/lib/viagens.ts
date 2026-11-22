@@ -2,7 +2,7 @@ import { LOCAIS_ENTREGA_PADRAO } from "./locais-padrao";
 import { PLACAS_PADRAO } from "./placas-padrao";
 
 export type TipoDocumento = "NOTA" | "ORÇAMENTO";
-export type NF = { nf: string; qtde: number; peso: number; cliente: string; local: string; tipo: string; conferida: boolean; assinada?: string; concluida?: boolean; parcial?: boolean; tipoDocumento?: TipoDocumento; faturadaPor?: string; obs?: string };
+export type NF = { id?: string; nf: string; qtde: number; peso: number; cliente: string; local: string; tipo: string; conferida: boolean; assinada?: string; concluida?: boolean; parcial?: boolean; tipoDocumento?: TipoDocumento; faturadaPor?: string; obs?: string };
 export type ComentarioViagem = { id: string; texto: string; criadoEm: string };
 export type Viagem = {
   id: string; data: string; produto: string; veiculo: string; motorista: string; ajudante: string;
@@ -64,6 +64,36 @@ export function pesoPorProduto(vs: Viagem[]) {
     grupos.set(produto, grupo);
   }
   return [...grupos.values()].sort((a, b) => b.peso - a.peso);
+}
+
+/** Abastecimento acumulado por mês e veículo (valor em R$, litros e abastecimentos). */
+export function abastecimentoAcumulado(vs: Viagem[]) {
+  const m = new Map<string, { mes: string; veiculo: string; valor: number; litros: number; abastecimentos: number }>();
+  for (const v of vs) {
+    const valor = Number(v.valorAbastecido) || 0;
+    const litros = Number(v.litrosCombustivel) || 0;
+    if (!valor && !litros) continue;
+    const mes = v.data.slice(0, 7);
+    const veiculo = v.veiculo.toUpperCase().trim() || "—";
+    const k = `${mes}|${veiculo}`;
+    const e = m.get(k) ?? { mes, veiculo, valor: 0, litros: 0, abastecimentos: 0 };
+    e.valor += valor; e.litros += litros; e.abastecimentos += 1; m.set(k, e);
+  }
+  return [...m.values()].sort((a, b) => b.mes.localeCompare(a.mes) || a.veiculo.localeCompare(b.veiculo, "pt-BR"));
+}
+
+/** Peso acumulado por produto, mês e veículo. */
+export function pesoProdutoMesVeiculo(vs: Viagem[]) {
+  const m = new Map<string, { produto: string; mes: string; veiculo: string; peso: number; nfs: number; viagens: number }>();
+  for (const v of vs) {
+    const mes = v.data.slice(0, 7);
+    const produto = v.produto.trim().toUpperCase() || "SEM PRODUTO";
+    const veiculo = v.veiculo.toUpperCase().trim() || "—";
+    const k = `${produto}|${mes}|${veiculo}`;
+    const e = m.get(k) ?? { produto, mes, veiculo, peso: 0, nfs: 0, viagens: 0 };
+    e.peso += pesoViagem(v); e.nfs += nfsValidas(v).length; e.viagens += 1; m.set(k, e);
+  }
+  return [...m.values()].sort((a, b) => b.mes.localeCompare(a.mes) || a.produto.localeCompare(b.produto, "pt-BR") || a.veiculo.localeCompare(b.veiculo, "pt-BR"));
 }
 
 export function pesquisarNotas(vs: Viagem[], nota: string, data: string, veiculo: string) {

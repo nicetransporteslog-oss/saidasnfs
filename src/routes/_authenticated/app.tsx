@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel } from "@/lib/viagens-db";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import { Pencil, Save, X, Share2, LogOut, UserCog, Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Scale, Weight, Printer, Download, Sun, Moon } from "lucide-react";
 import { toast } from "sonner";
@@ -18,7 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { ListaSuspensa, LocalPicker, Upload } from "@/components/campos";
 import { Ajudante, Motorista, PlacaVeiculo } from "@/components/Identificacao";
-import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferenca, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, pesoPorMes, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, type Listas, type Viagem, type NF } from "@/lib/viagens";
+import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferenca, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, pesoPorMes, abastecimentoAcumulado, pesoProdutoMesVeiculo, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, type Listas, type Viagem, type NF } from "@/lib/viagens";
 
 export const Route = createFileRoute("/_authenticated/app")({
   head: () => ({
@@ -36,6 +36,8 @@ export const Route = createFileRoute("/_authenticated/app")({
 
 const fmtData = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
 const fmtDataCheio = (d: string) => d.split("-").reverse().join("/");
+const fmtMes = (m: string) => m.split("-").reverse().join("/");
+const dinheiro = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const cfg = { peso: { label: "Peso NFs (kg)", color: "var(--chart-1)" } } satisfies ChartConfig;
 
 function CaminhaoAtego2425({
@@ -228,7 +230,12 @@ function App() {
           <TabsTrigger value="listas" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Users className="h-4 w-4" />Listas</TabsTrigger>
         </TabsList>
         <TabsContent value="dash"><Dashboard vs={vs} /></TabsContent>
-        <TabsContent value="novo"><Cadastro key={editando?.id ?? "nova"} listas={listas} inicial={editando} onCancel={() => { setEditando(null); setTab("lista"); }} onSave={async (v) => {
+        <TabsContent value="novo"><Cadastro key={editando?.id ?? "nova"} listas={listas} inicial={editando} onCancel={() => { setEditando(null); setTab("lista"); }}
+          onAdicionarLista={(chave, valor) => {
+            if (listas[chave].some((x) => x.toLocaleUpperCase("pt-BR") === valor.toLocaleUpperCase("pt-BR"))) return;
+            mudarListas({ ...listas, [chave]: ordenarAlfabetico([...listas[chave], valor]) });
+          }}
+          onSave={async (v) => {
           try { await gravarViagem(v); setVs((p) => atualizarViagens(p, v)); toast.success(editando ? "Edição salva com sucesso" : "Viagem cadastrada com sucesso"); setTab("lista"); setEditando(null); }
           catch (e) { erro(e); throw e; }
         }} /></TabsContent>
@@ -257,6 +264,11 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
   const todosCam = pesoPorCaminhao(conc).map((c) => c.veiculo);
   const total = filtrado.reduce((s, v) => s + pesoViagem(v), 0);
   const nfs = filtrado.reduce((s, v) => s + nfsValidas(v).length, 0);
+  const abastecimentos = abastecimentoAcumulado(base);
+  const pesoProdMesVeic = pesoProdutoMesVeiculo(base);
+  const totalAbastecido = abastecimentos.reduce((s, a) => s + a.valor, 0);
+  const totalLitros = abastecimentos.reduce((s, a) => s + a.litros, 0);
+  const totalPesoAcumulado = pesoProdMesVeic.reduce((s, p) => s + p.peso, 0);
 
   const veiculoFoco = (cam !== "todos" ? porCam.find((c) => c.veiculo === cam) : null) ?? porCam[0];
   const pesoExibido = veiculoFoco?.peso ?? 0;
@@ -319,6 +331,105 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
           </Card>
         ))}
       </div>
+
+      {/* Abastecimento acumulado por mês e veículo */}
+      <Card className="cartao-azul">
+        <CardHeader className="cartao-azul-cabecalho">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="font-display uppercase">Abastecimento acumulado por mês e veículo</CardTitle>
+              <p className="text-xs text-muted-foreground">Valor em R$ e litros por mês e placa</p>
+            </div>
+            <div className="flex flex-wrap gap-2 text-right">
+              <span className="rounded-md border bg-muted px-2 py-0.5 text-xs font-bold">{totalAbastecido > 0 ? dinheiro(totalAbastecido) : "R$ 0,00"}</span>
+              <span className="rounded-md border bg-muted px-2 py-0.5 text-xs font-bold">{totalLitros.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} L</span>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="cartao-azul-corpo overflow-x-auto">
+          {abastecimentos.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">Nenhum abastecimento registrado neste período.</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead className="text-left text-muted-foreground">
+                <tr>
+                  <th className="py-2">Mês</th>
+                  <th>Veículo</th>
+                  <th className="text-right">Abastec.</th>
+                  <th className="text-right">Litros</th>
+                  <th className="text-right">Valor total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {abastecimentos.map((a) => (
+                  <tr key={`${a.mes}-${a.veiculo}`} className="border-t">
+                    <td className="py-2 font-semibold">{fmtMes(a.mes)}</td>
+                    <td><PlacaVeiculo texto={a.veiculo} compacta /></td>
+                    <td className="text-right">{a.abastecimentos}</td>
+                    <td className="text-right">{a.litros.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}</td>
+                    <td className="text-right font-semibold">{dinheiro(a.valor)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot className="border-t-2 font-black">
+                <tr>
+                  <td colSpan={4} className="py-2 text-right">Total geral</td>
+                  <td className="text-right">{dinheiro(totalAbastecido)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Peso acumulado por produto, mês e veículo */}
+      <Card className="cartao-azul">
+        <CardHeader className="cartao-azul-cabecalho">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="font-display uppercase">Peso acumulado por produto, mês e veículo</CardTitle>
+              <p className="text-xs text-muted-foreground">Peso das NFs por produto, mês e placa</p>
+            </div>
+            <span className="rounded-md border bg-muted px-2 py-0.5 text-xs font-bold">{kg(totalPesoAcumulado)}</span>
+          </div>
+        </CardHeader>
+        <CardContent className="cartao-azul-corpo overflow-x-auto">
+          {pesoProdMesVeic.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">Nenhum peso registrado neste período.</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead className="text-left text-muted-foreground">
+                <tr>
+                  <th className="py-2">Produto</th>
+                  <th>Mês</th>
+                  <th>Veículo</th>
+                  <th className="text-right">Viagens</th>
+                  <th className="text-right">NFs</th>
+                  <th className="text-right">Peso acumulado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pesoProdMesVeic.map((p) => (
+                  <tr key={`${p.produto}-${p.mes}-${p.veiculo}`} className="border-t">
+                    <td className="py-2 font-semibold">{p.produto}</td>
+                    <td>{fmtMes(p.mes)}</td>
+                    <td><PlacaVeiculo texto={p.veiculo} compacta /></td>
+                    <td className="text-right">{p.viagens}</td>
+                    <td className="text-right">{p.nfs}</td>
+                    <td className="text-right font-semibold">{kg(p.peso)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot className="border-t-2 font-black">
+                <tr>
+                  <td colSpan={5} className="py-2 text-right">Total geral</td>
+                  <td className="text-right">{kg(totalPesoAcumulado)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Peso por caminhão */}
       <Card className="cartao-azul">
@@ -434,15 +545,27 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
   );
 }
 
-const nfVazia = (): NF => ({ nf: "", qtde: 0, peso: 0, cliente: "", local: "", tipo: "ENTREGA 1", conferida: false, concluida: false, parcial: false, tipoDocumento: "NOTA", faturadaPor: "", obs: "" });
+const nfVazia = (): NF => ({ id: crypto.randomUUID(), nf: "", qtde: 0, peso: 0, cliente: "", local: "", tipo: "ENTREGA 1", conferida: false, concluida: false, parcial: false, tipoDocumento: "NOTA", faturadaPor: "", obs: "" });
 
-function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) => Promise<void>; listas: Listas; inicial: Viagem | null; onCancel: () => void }) {
+function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista }: { onSave: (v: Viagem) => Promise<void>; listas: Listas; inicial: Viagem | null; onCancel: () => void; onAdicionarLista: (chave: keyof Listas, valor: string) => void }) {
   const hoje = new Date().toISOString().slice(0, 10);
   const vazio = (): Omit<Viagem, "id"> => ({ data: hoje, produto: "", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagemLonga: false, nfs: [nfVazia()], fotosCarga: [], romaneio: [], litrosCombustivel: 0, valorAbastecido: 0, kmAbastecido: 0, localAbastecimento: "", formaPagamento: "" });
-  const [f, setF] = useState<Omit<Viagem, "id">>(() => inicial ? { ...inicial, nfs: inicial.nfs.map((n) => ({ ...n })) } : vazio());
+  const [f, setF] = useState<Omit<Viagem, "id">>(() => inicial ? { ...inicial, nfs: inicial.nfs.map((n) => ({ ...n, id: n.id ?? crypto.randomUUID() })) } : vazio());
   const [salvando, setSalvando] = useState(false);
+  const notasRef = useRef<HTMLDivElement>(null);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }));
   const setNf = (i: number, k: keyof NF, v: string | number | boolean) => setF((p) => ({ ...p, nfs: p.nfs.map((n, j) => (j === i ? { ...n, [k]: v } : n)) }));
+  /** Garante que todo valor novo digitado nas suspensas entre na lista mestra e apareça na próxima vez. */
+  const adicionarNaLista = (chave: keyof Listas) => (valor: string) => {
+    const v = (valor || "").trim();
+    if (!v || listas[chave].some((x) => x.toLocaleUpperCase("pt-BR") === v.toLocaleUpperCase("pt-BR"))) return;
+    onAdicionarLista(chave, chave === "veiculo" ? formatarPlaca(v) : v.toUpperCase());
+  };
+  const adicionarNota = () => {
+    setF((p) => ({ ...p, nfs: [...p.nfs, nfVazia()] }));
+    toast.success("Nota adicionada com sucesso");
+    requestAnimationFrame(() => notasRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }));
+  };
   const peso = f.nfs.filter(contaNf).reduce((s, n) => s + (Number(n.peso) || 0), 0);
   const suspensa = (label: string, k: "veiculo" | "motorista" | "ajudante" | "produto") => (
     <div className="space-y-1"><Label>{label}</Label>
@@ -450,20 +573,20 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
         ariaLabel={label} valor={f[k] ?? ""} opcoes={listas[k]} aoMudar={(v) => set(k, v)}
         placeholder={listas[k].length ? `Selecione ${label.toLowerCase()}` : "Adicione na aba Listas"}
         rotuloBusca={`Pesquisar ${label.toLowerCase()}...`} permitirNovo rotuloNovo={`Novo ${label.toLowerCase()}`}
-        mensagemSucesso="Adicionado com sucesso"
+        mensagemSucesso="Adicionado com sucesso" aoAdicionar={adicionarNaLista(k)}
         renderizar={k === "veiculo" ? (o) => <PlacaVeiculo texto={o} compacta /> : k === "motorista" ? (o) => <Motorista nome={o} /> : k === "ajudante" ? (o) => <Ajudante nome={o} /> : undefined}
         formatarNovo={k === "veiculo" ? formatarPlaca : undefined}
       />
     </div>
   );
   /** Dropdown alimentado por uma lista cadastrada na aba Listas. */
-  const suspensaLista = (label: string, valor: string, opcoes: string[], aoMudar: (v: string) => void) => (
+  const suspensaLista = (label: string, chave: keyof Listas, valor: string, aoMudar: (v: string) => void) => (
     <div className="space-y-1"><Label>{label}</Label>
       <ListaSuspensa
-        ariaLabel={label} valor={valor} opcoes={opcoes} aoMudar={aoMudar}
-        placeholder={opcoes.length ? `Selecione ${label.toLowerCase()}` : "Adicione na aba Listas"}
+        ariaLabel={label} valor={valor} opcoes={listas[chave]} aoMudar={aoMudar}
+        placeholder={listas[chave].length ? `Selecione ${label.toLowerCase()}` : "Adicione na aba Listas"}
         rotuloBusca={`Pesquisar ${label.toLowerCase()}...`} permitirNovo rotuloNovo={`Novo ${label.toLowerCase()}`}
-        mensagemSucesso="Adicionado com sucesso"
+        mensagemSucesso="Adicionado com sucesso" aoAdicionar={adicionarNaLista(chave)}
       />
     </div>
   );
@@ -508,14 +631,14 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
           <div className="space-y-1"><Label>Litros de combustível abastecidos</Label><Input type="number" inputMode="decimal" value={f.litrosCombustivel || ""} onChange={(e) => set("litrosCombustivel", Number(e.target.value))} placeholder="0" /></div>
           <div className="space-y-1"><Label>Valor abastecido (R$)</Label><Input type="number" inputMode="decimal" value={f.valorAbastecido || ""} onChange={(e) => set("valorAbastecido", Number(e.target.value))} placeholder="0,00" /></div>
           <div className="space-y-1"><Label>KM abastecido</Label><Input type="number" inputMode="decimal" value={f.kmAbastecido || ""} onChange={(e) => set("kmAbastecido", Number(e.target.value))} placeholder="0" /></div>
-          {suspensaLista("Local de abastecimento", f.localAbastecimento ?? "", listas.abastecimento, (v) => set("localAbastecimento", v))}
-          {suspensaLista("Forma de pagamento", f.formaPagamento ?? "", listas.formaPagamento, (v) => set("formaPagamento", v))}
+          {suspensaLista("Local de abastecimento", "abastecimento", f.localAbastecimento ?? "", (v) => set("localAbastecimento", v))}
+          {suspensaLista("Forma de pagamento", "formaPagamento", f.formaPagamento ?? "", (v) => set("formaPagamento", v))}
         </CardContent></Card>
-      <Card className="cartao-azul"><CardHeader className="cartao-azul-cabecalho"><CardTitle className="font-display uppercase">Notas e orçamentos</CardTitle>
-        <Button className="h-9" variant="outline" onClick={() => { set("nfs", [...f.nfs, nfVazia()]); toast.success("Nota adicionada com sucesso"); }}><Plus className="h-4 w-4" />Adicionar</Button></CardHeader>
-        <CardContent className="cartao-azul-corpo space-y-4">
+      <Card className="cartao-azul"><CardHeader className="cartao-azul-cabecalho"><CardTitle className="font-display uppercase">Notas e orçamentos <span className="ml-1 text-sm">({f.nfs.length})</span></CardTitle>
+        <Button className="h-9" variant="outline" onClick={adicionarNota}><Plus className="h-4 w-4" />Adicionar</Button></CardHeader>
+        <CardContent className="cartao-azul-corpo space-y-4" ref={notasRef}>
           {f.nfs.map((n, i) => (
-            <div key={i} className="grid grid-cols-2 items-end gap-3 rounded-lg border-2 bg-card p-3 shadow-sm sm:grid-cols-3 lg:grid-cols-6">
+            <div key={n.id ?? i} className="grid grid-cols-2 items-end gap-3 rounded-lg border-2 bg-card p-3 shadow-sm sm:grid-cols-3 lg:grid-cols-6">
               <div className="col-span-2 flex h-10 flex-wrap items-center gap-2 sm:col-span-3 lg:col-span-6">
                 <span className="text-xs font-black uppercase">Documento</span>
                 <div className="inline-flex overflow-hidden rounded-md border-2">
@@ -530,7 +653,7 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
               <div className="space-y-1"><Label htmlFor={`nf-${i}`}>{n.tipoDocumento === "ORÇAMENTO" ? "Orçamento" : "Nota fiscal"}</Label><Input id={`nf-${i}`} value={n.nf} onChange={(e) => setNf(i, "nf", e.target.value)} /></div>
               <div className="space-y-1"><Label htmlFor={`qtde-${i}`}>Quantidade</Label><Input id={`qtde-${i}`} type="number" inputMode="decimal" value={n.qtde || ""} onChange={(e) => setNf(i, "qtde", Number(e.target.value))} /></div>
               <div className="space-y-1"><Label htmlFor={`peso-${i}`}>Peso (kg)</Label><Input id={`peso-${i}`} type="number" inputMode="decimal" value={n.peso || ""} onChange={(e) => setNf(i, "peso", Number(e.target.value))} /></div>
-              <div className="col-span-2 min-w-0 space-y-1 lg:col-span-3"><Label>Local de entrega</Label><LocalPicker value={n.local} opcoes={listas.local} onChange={(v) => setNf(i, "local", v)} /></div>
+              <div className="col-span-2 min-w-0 space-y-1 lg:col-span-3"><Label>Local de entrega</Label><LocalPicker value={n.local} opcoes={listas.local} onChange={(v) => setNf(i, "local", v)} aoAdicionar={adicionarNaLista("local")} /></div>
               <div className="min-w-0 space-y-1"><Label>Tipo</Label>
                 <ListaSuspensa ariaLabel={`Tipo da nota ${i + 1}`} valor={n.tipo} opcoes={TIPOS} aoMudar={(v) => setNf(i, "tipo", v)} placeholder="Selecione o tipo" rotuloBusca="Pesquisar tipo..." />
               </div>
@@ -538,7 +661,7 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
                 <ListaSuspensa
                   ariaLabel={`Faturada por da nota ${i + 1}`} valor={n.faturadaPor ?? ""} opcoes={listas.faturadaPor}
                   aoMudar={(v) => setNf(i, "faturadaPor", v.toUpperCase())} placeholder="Selecione" rotuloBusca="Pesquisar nome..."
-                  permitirNovo rotuloNovo="Novo nome" mensagemSucesso="Adicionado com sucesso"
+                  permitirNovo rotuloNovo="Novo nome" mensagemSucesso="Adicionado com sucesso" aoAdicionar={adicionarNaLista("faturadaPor")}
                 />
               </div>
               <div className="col-span-2 flex h-10 flex-wrap items-center justify-between gap-2 sm:col-span-3 lg:col-span-4">
