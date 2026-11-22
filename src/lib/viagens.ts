@@ -89,7 +89,9 @@ export const PRODUTOS_PADRAO = ["PERFIL", "SUCATA", "TARUGO", "LINGOTE", "RETIRA
 export const listasPadrao: Listas = { veiculo: [], motorista: [], ajudante: [], produto: PRODUTOS_PADRAO, local: [], faturadaPor: [] };
 /** Junta os produtos padrão com os que a equipe adicionou. */
 /** Caixa alta, sem espaços sobrando e sem itens repetidos. */
-export const normalizarLista = (xs: string[]) => [...new Set(xs.map((x) => x.trim().replace(/\s+/g, " ").toUpperCase()).filter(Boolean))].sort();
+/** Ordenação alfabética pt-BR (respeita acentos como REFUSÃO/REAGENDADA). */
+export const ordenarAlfabetico = (xs: string[]) => [...xs].sort((a, b) => String(a).localeCompare(String(b), "pt-BR", { sensitivity: "base" }));
+export const normalizarLista = (xs: string[]) => ordenarAlfabetico([...new Set(xs.map((x) => x.trim().replace(/\s+/g, " ").toUpperCase()).filter(Boolean))]);
 export const comPadroes = (l: Listas): Listas => ({
   veiculo: normalizarLista(l.veiculo ?? []), motorista: normalizarLista(l.motorista ?? []), ajudante: normalizarLista(l.ajudante ?? []),
   local: normalizarLista(l.local ?? []), faturadaPor: normalizarLista(l.faturadaPor ?? []), produto: normalizarLista([...PRODUTOS_PADRAO, ...(l.produto ?? [])]),

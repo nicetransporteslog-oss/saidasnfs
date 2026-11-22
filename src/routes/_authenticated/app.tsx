@@ -19,7 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { InputComSugestoes, LocalPicker, Upload } from "@/components/campos";
 import { Ajudante, Motorista, PlacaVeiculo } from "@/components/Identificacao";
-import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferenca, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, pesoPorMes, kg, listasPadrao, comPadroes, formatarPlaca, type Listas, type Viagem, type NF } from "@/lib/viagens";
+import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferenca, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, pesoPorMes, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, type Listas, type Viagem, type NF } from "@/lib/viagens";
 
 export const Route = createFileRoute("/_authenticated/app")({
   head: () => ({
@@ -434,7 +434,7 @@ function Cadastro({ onSave, listas, inicial, onCancel }: { onSave: (v: Viagem) =
     <div className="space-y-1"><Label>{label}</Label>
       <Select value={f[k] ?? ""} onValueChange={(v) => set(k, v)}>
         <SelectTrigger aria-label={label}><SelectValue placeholder={listas[k].length ? "Selecione" : "Adicione na aba Listas"} /></SelectTrigger>
-        <SelectContent>{[...new Set([...listas[k], ...(f[k] ? [f[k]] : [])])].map((o) => <SelectItem key={o} value={o}>{k === "veiculo" ? <PlacaVeiculo texto={o} compacta /> : k === "motorista" ? <Motorista nome={o} /> : k === "ajudante" ? <Ajudante nome={o} /> : o}</SelectItem>)}</SelectContent>
+        <SelectContent>{ordenarAlfabetico([...new Set([...listas[k], ...(f[k] ? [f[k]] : [])])]).map((o) => <SelectItem key={o} value={o}>{k === "veiculo" ? <PlacaVeiculo texto={o} compacta /> : k === "motorista" ? <Motorista nome={o} /> : k === "ajudante" ? <Ajudante nome={o} /> : o}</SelectItem>)}</SelectContent>
       </Select></div>
   );
   const salvarForm = async () => {
@@ -563,7 +563,7 @@ function GerenciarListas({ listas, onChange }: { listas: Listas; onChange: (l: L
   const add = (k: keyof Listas) => {
     const v = (txt[k] || "").trim().replace(/\s+/g, " ").toUpperCase();
     if (!v) return; if (listas[k].includes(v)) { toast.error("Já existe na lista"); return; }
-    onChange({ ...listas, [k]: [...listas[k], v].sort() }); setTxt({ ...txt, [k]: "" }); toast.success("Adicionado");
+    onChange({ ...listas, [k]: ordenarAlfabetico([...listas[k], v]) }); setTxt({ ...txt, [k]: "" }); toast.success("Adicionado");
   };
   return (
     <div className="grid gap-4 md:grid-cols-2">
@@ -573,7 +573,7 @@ function GerenciarListas({ listas, onChange }: { listas: Listas; onChange: (l: L
             <div className="flex gap-2"><Input value={txt[k] || ""} placeholder="Novo nome" className="uppercase" onChange={(e) => setTxt({ ...txt, [k]: e.target.value.toUpperCase() })} onKeyDown={(e) => e.key === "Enter" && add(k)} />
               <Button size="icon" className="h-10 w-10 shrink-0" onClick={() => add(k)} aria-label={`Adicionar ${t}`}><Plus className="h-4 w-4" /></Button></div>
             {listas[k].length === 0 && <p className="text-sm text-muted-foreground">Nenhum item ainda.</p>}
-            <ul className="space-y-1">{listas[k].map((o) => (
+            <ul className="space-y-1">{ordenarAlfabetico(listas[k]).map((o) => (
               <li key={o} className="flex items-center justify-between rounded border px-3 py-1.5 text-sm">{k === "veiculo" ? <PlacaVeiculo texto={o} /> : k === "motorista" ? <Motorista nome={o} /> : k === "ajudante" ? <Ajudante nome={o} /> : <span>{o}</span>}
                 <Button variant="ghost" size="icon" onClick={() => onChange({ ...listas, [k]: listas[k].filter((x) => x !== o) })} aria-label={`Remover ${o}`}><Trash2 className="h-4 w-4" /></Button></li>))}</ul>
           </CardContent></Card>
