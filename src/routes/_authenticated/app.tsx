@@ -644,9 +644,12 @@ const notaVazia = (n: NF) => !n.nf.trim() && !n.qtde && !n.peso && !n.cliente?.t
 function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista }: { onSave: (v: Viagem) => Promise<void>; listas: Listas; inicial: Viagem | null; onCancel: () => void; onAdicionarLista: (chave: keyof Listas, valor: string) => void }) {
   const hoje = new Date().toISOString().slice(0, 10);
   const vazio = (): Omit<Viagem, "id"> => ({ data: hoje, produto: "", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagemLonga: false, nfs: [nfVazia()], fotosCarga: [], romaneio: [], litrosCombustivel: 0, valorAbastecido: 0, kmAbastecido: 0, localAbastecimento: "", formaPagamento: "" });
-  const [f, setF] = useState<Omit<Viagem, "id">>(() => inicial ? { ...inicial, nfs: inicial.nfs.map((n) => ({ ...n, id: n.id ?? crypto.randomUUID() })) } : vazio());
+  const [f, setF] = useState<Omit<Viagem, "id">>(() => inicial
+    ? { ...inicial, nfs: [...inicial.nfs.map((n) => ({ ...n, id: n.id ?? crypto.randomUUID() })), nfVazia()] }
+    : vazio());
   const [salvando, setSalvando] = useState(false);
   const notasRef = useRef<HTMLDivElement>(null);
+  const notaFormRef = useRef<HTMLDivElement>(null);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }));
   const setNf = (i: number, k: keyof NF, v: string | number | boolean) => setF((p) => ({ ...p, nfs: p.nfs.map((n, j) => (j === i ? { ...n, [k]: v } : n)) }));
   /** Garante que todo valor novo digitado nas suspensas entre na lista mestra e apareça na próxima vez. */
@@ -659,7 +662,7 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista }: { onS
   const adicionarNota = () => {
     setF((p) => ({ ...p, nfs: [...p.nfs, nfVazia()] }));
     toast.success("Nota adicionada com sucesso");
-    requestAnimationFrame(() => notasRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }));
+    requestAnimationFrame(() => notaFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
   /** Limpa somente os dados da última nota (a atual), mantendo a nota na lista e as demais intactas. */
   const limparNotaAtual = () => {
@@ -701,6 +704,54 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista }: { onS
     catch { /* Preserve form so the user can retry. */ }
     finally { setSalvando(false); }
   };
+  /** Formulário reutilizado pela nota em edição (topo) e pelas notas já adicionadas (abaixo). */
+  const indiceAtual = f.nfs.length - 1;
+  const notaAtual = f.nfs[indiceAtual] ?? nfVazia();
+  const adicionadas = f.nfs.slice(0, indiceAtual);
+  const renderNota = (n: NF, i: number, atual = false) => (
+    <div key={n.id ?? i} className="grid grid-cols-2 items-end gap-3 rounded-lg border-2 bg-card p-3 shadow-sm sm:grid-cols-3 lg:grid-cols-6">
+      <div className="col-span-2 flex h-10 flex-wrap items-center gap-2 sm:col-span-3 lg:col-span-6">
+        <span className="text-xs font-black uppercase">Documento</span>
+        <div className="inline-flex overflow-hidden rounded-md border-2">
+          {(["NOTA", "ORÇAMENTO"] as const).map((d) => (
+            <button key={d} type="button" aria-label={`Documento ${d === "NOTA" ? "nota" : "orçamento"} ${i + 1}`} onClick={() => setNf(i, "tipoDocumento", d)}
+              className={`px-3 py-1 font-black uppercase transition ${(n.tipoDocumento ?? "NOTA") === d ? "cartao-selecionado text-sm" : "bg-card text-xs text-white hover:bg-muted"}`}>
+              {d === "NOTA" ? "Nota" : "Orçamento"}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="space-y-1"><Label htmlFor={`nf-${i}`}>{n.tipoDocumento === "ORÇAMENTO" ? "Orçamento" : "Nota fiscal"}</Label><Input id={`nf-${i}`} value={n.nf} onChange={(e) => setNf(i, "nf", e.target.value)} /></div>
+      <div className="space-y-1"><Label htmlFor={`qtde-${i}`}>Quantidade</Label><Input id={`qtde-${i}`} type="number" inputMode="decimal" value={n.qtde || ""} onChange={(e) => setNf(i, "qtde", Number(e.target.value))} /></div>
+      <div className="space-y-1"><Label htmlFor={`peso-${i}`}>Peso (kg)</Label><Input id={`peso-${i}`} type="number" inputMode="decimal" value={n.peso || ""} onChange={(e) => setNf(i, "peso", Number(e.target.value))} /></div>
+      <div className="col-span-2 min-w-0 space-y-1 lg:col-span-3"><Label>Local de entrega</Label><LocalPicker value={n.local} opcoes={listas.local} onChange={(v) => setNf(i, "local", v)} aoAdicionar={adicionarNaLista("local")} /></div>
+      <div className="min-w-0 space-y-1"><Label>Tipo</Label>
+        <ListaSuspensa ariaLabel={`Tipo da nota ${i + 1}`} valor={n.tipo} opcoes={TIPOS} aoMudar={(v) => setNf(i, "tipo", v)} placeholder="Selecione o tipo" rotuloBusca="Pesquisar tipo..." />
+      </div>
+      <div className="min-w-0 space-y-1"><Label>Faturada por</Label>
+        <ListaSuspensa
+          ariaLabel={`Faturada por da nota ${i + 1}`} valor={n.faturadaPor ?? ""} opcoes={listas.faturadaPor}
+          aoMudar={(v) => setNf(i, "faturadaPor", v.toUpperCase())} placeholder="Selecione" rotuloBusca="Pesquisar nome..."
+          permitirNovo rotuloNovo="Novo nome" mensagemSucesso="Adicionado com sucesso" aoAdicionar={adicionarNaLista("faturadaPor")}
+        />
+      </div>
+      <div className="col-span-2 flex h-10 flex-wrap items-center justify-between gap-2 sm:col-span-3 lg:col-span-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <label className="flex h-10 items-center gap-2 whitespace-nowrap text-xs font-semibold">Conferida<Switch checked={n.conferida} onCheckedChange={(c) => setNf(i, "conferida", c)} /></label>
+          <label className="flex h-10 items-center gap-2 whitespace-nowrap text-xs font-semibold">Concluída<Switch checked={!!n.concluida} onCheckedChange={(c) => setNf(i, "concluida", c)} /></label>
+          <label className="flex h-10 items-center gap-2 whitespace-nowrap text-xs font-semibold">Parcial<Switch checked={!!n.parcial} onCheckedChange={(c) => setNf(i, "parcial", c)} /></label>
+        </div>
+        {atual
+          ? <span className="text-[11px] font-semibold text-muted-foreground">Preencha e clique em Adicionar</span>
+          : <Button size="icon" variant="outline" className="h-10 w-10 shrink-0" title="Remover nota" aria-label={`Remover nota ${i + 1}`} onClick={() => set("nfs", f.nfs.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>}
+      </div>
+      <div className="col-span-2 sm:col-span-3 lg:col-span-6"><Upload label="NF assinada" multiplo={false} value={n.assinada ? [n.assinada] : []} onChange={(a) => setNf(i, "assinada", a[0] ?? "")} /></div>
+      <div className="col-span-2 space-y-1 sm:col-span-3 lg:col-span-6">
+        <Label htmlFor={`nf-obs-${i}`}>Observação</Label>
+        <Textarea id={`nf-obs-${i}`} rows={2} placeholder="Observação desta nota..." value={n.obs ?? ""} onChange={(e) => setNf(i, "obs", e.target.value)} />
+      </div>
+    </div>
+  );
   return (
     <div className="space-y-4 [&_input]:h-10 [&_button[role=combobox]]:h-10 [&_label]:leading-5">
       <Card className="cartao-azul"><CardHeader className="cartao-azul-cabecalho"><CardTitle className="font-display uppercase">{inicial ? "Editar viagem" : "Dados da viagem"}</CardTitle></CardHeader>
@@ -738,55 +789,22 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista }: { onS
           {suspensaLista("Local de abastecimento", "abastecimento", f.localAbastecimento ?? "", (v) => set("localAbastecimento", v))}
           {suspensaLista("Forma de pagamento", "formaPagamento", f.formaPagamento ?? "", (v) => set("formaPagamento", v))}
         </CardContent></Card>
-      <Card className="cartao-azul"><CardHeader className="cartao-azul-cabecalho"><CardTitle className="font-display uppercase">Notas e orçamentos <span className="ml-1 text-sm">({f.nfs.length})</span></CardTitle>
+      <Card className="cartao-azul"><CardHeader className="cartao-azul-cabecalho"><CardTitle className="font-display uppercase">Notas e orçamentos <span className="ml-1 text-sm">({adicionadas.length})</span></CardTitle>
         <div className="flex items-center gap-2">
           <Button className="h-9" variant="ghost" onClick={limparNotaAtual} title="Limpar dados da nota atual"><X className="h-4 w-4" />Limpar dados</Button>
           <Button className="h-9" variant="outline" onClick={adicionarNota}><Plus className="h-4 w-4" />Adicionar</Button>
         </div>
       </CardHeader>
         <CardContent className="cartao-azul-corpo space-y-4" ref={notasRef}>
-          {f.nfs.map((n, i) => (
-            <div key={n.id ?? i} className="grid grid-cols-2 items-end gap-3 rounded-lg border-2 bg-card p-3 shadow-sm sm:grid-cols-3 lg:grid-cols-6">
-              <div className="col-span-2 flex h-10 flex-wrap items-center gap-2 sm:col-span-3 lg:col-span-6">
-                <span className="text-xs font-black uppercase">Documento</span>
-                <div className="inline-flex overflow-hidden rounded-md border-2">
-                  {(["NOTA", "ORÇAMENTO"] as const).map((d) => (
-                    <button key={d} type="button" aria-label={`Documento ${d === "NOTA" ? "nota" : "orçamento"} ${i + 1}`} onClick={() => setNf(i, "tipoDocumento", d)}
-                      className={`px-3 py-1 font-black uppercase transition ${(n.tipoDocumento ?? "NOTA") === d ? "cartao-selecionado text-sm" : "bg-card text-xs text-white hover:bg-muted"}`}>
-                      {d === "NOTA" ? "Nota" : "Orçamento"}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="space-y-1"><Label htmlFor={`nf-${i}`}>{n.tipoDocumento === "ORÇAMENTO" ? "Orçamento" : "Nota fiscal"}</Label><Input id={`nf-${i}`} value={n.nf} onChange={(e) => setNf(i, "nf", e.target.value)} /></div>
-              <div className="space-y-1"><Label htmlFor={`qtde-${i}`}>Quantidade</Label><Input id={`qtde-${i}`} type="number" inputMode="decimal" value={n.qtde || ""} onChange={(e) => setNf(i, "qtde", Number(e.target.value))} /></div>
-              <div className="space-y-1"><Label htmlFor={`peso-${i}`}>Peso (kg)</Label><Input id={`peso-${i}`} type="number" inputMode="decimal" value={n.peso || ""} onChange={(e) => setNf(i, "peso", Number(e.target.value))} /></div>
-              <div className="col-span-2 min-w-0 space-y-1 lg:col-span-3"><Label>Local de entrega</Label><LocalPicker value={n.local} opcoes={listas.local} onChange={(v) => setNf(i, "local", v)} aoAdicionar={adicionarNaLista("local")} /></div>
-              <div className="min-w-0 space-y-1"><Label>Tipo</Label>
-                <ListaSuspensa ariaLabel={`Tipo da nota ${i + 1}`} valor={n.tipo} opcoes={TIPOS} aoMudar={(v) => setNf(i, "tipo", v)} placeholder="Selecione o tipo" rotuloBusca="Pesquisar tipo..." />
-              </div>
-              <div className="min-w-0 space-y-1"><Label>Faturada por</Label>
-                <ListaSuspensa
-                  ariaLabel={`Faturada por da nota ${i + 1}`} valor={n.faturadaPor ?? ""} opcoes={listas.faturadaPor}
-                  aoMudar={(v) => setNf(i, "faturadaPor", v.toUpperCase())} placeholder="Selecione" rotuloBusca="Pesquisar nome..."
-                  permitirNovo rotuloNovo="Novo nome" mensagemSucesso="Adicionado com sucesso" aoAdicionar={adicionarNaLista("faturadaPor")}
-                />
-              </div>
-              <div className="col-span-2 flex h-10 flex-wrap items-center justify-between gap-2 sm:col-span-3 lg:col-span-4">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                  <label className="flex h-10 items-center gap-2 whitespace-nowrap text-xs font-semibold">Conferida<Switch checked={n.conferida} onCheckedChange={(c) => setNf(i, "conferida", c)} /></label>
-                  <label className="flex h-10 items-center gap-2 whitespace-nowrap text-xs font-semibold">Concluída<Switch checked={!!n.concluida} onCheckedChange={(c) => setNf(i, "concluida", c)} /></label>
-                  <label className="flex h-10 items-center gap-2 whitespace-nowrap text-xs font-semibold">Parcial<Switch checked={!!n.parcial} onCheckedChange={(c) => setNf(i, "parcial", c)} /></label>
-                </div>
-                <Button size="icon" variant="outline" className="h-10 w-10 shrink-0" title="Remover nota" aria-label={`Remover nota ${i + 1}`} onClick={() => set("nfs", f.nfs.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
-              </div>
-              <div className="col-span-2 sm:col-span-3 lg:col-span-6"><Upload label="NF assinada" multiplo={false} value={n.assinada ? [n.assinada] : []} onChange={(a) => setNf(i, "assinada", a[0] ?? "")} /></div>
-              <div className="col-span-2 space-y-1 sm:col-span-3 lg:col-span-6">
-                <Label htmlFor={`nf-obs-${i}`}>Observação</Label>
-                <Textarea id={`nf-obs-${i}`} rows={2} placeholder="Observação desta nota..." value={n.obs ?? ""} onChange={(e) => setNf(i, "obs", e.target.value)} />
-              </div>
-            </div>
-          ))}
+          <div ref={notaFormRef} className="space-y-2 rounded-lg border-2 border-primary/50 bg-card/40 p-3">
+            <p className="text-xs font-black uppercase tracking-wide text-primary">A ser adicionada</p>
+            {renderNota(notaAtual, indiceAtual, true)}
+          </div>
+          <div className="space-y-2">
+            <p className="text-xs font-black uppercase tracking-wide">Adicionadas ({adicionadas.length})</p>
+            {adicionadas.length === 0 && <p className="py-3 text-center text-xs text-muted-foreground">Nenhuma nota adicionada ainda.</p>}
+            {adicionadas.map((n, i) => renderNota(n, i))}
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-secondary p-4 text-secondary-foreground">
             <span className="flex items-center gap-2"><Scale className="h-5 w-5" />Peso total das NFs</span>
             <span className="font-display text-2xl font-bold">{kg(peso)}</span>
