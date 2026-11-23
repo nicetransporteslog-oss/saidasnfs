@@ -823,18 +823,21 @@ function Lista({ vs, onEdit, onDel }: { vs: Viagem[]; onEdit: (v: Viagem) => voi
   const [nota, setNota] = useState("");
   const [data, setData] = useState("");
   const [veic, setVeic] = useState("");
-  const sugestoes = [...vs.flatMap((v) => [v.veiculo, v.motorista, v.ajudante, v.produto, ...v.nfs.map((n) => n.nf)])];
+  const [local, setLocal] = useState("");
+  const sugestoes = [...vs.flatMap((v) => [v.veiculo, v.motorista, v.ajudante, v.produto, ...v.nfs.map((n) => n.nf), ...v.nfs.map((n) => n.local)])];
   const sugestoesNf = vs.flatMap((v) => v.nfs.map((n) => n.nf));
   const sugestoesVeiculo = vs.map((v) => v.veiculo);
+  const sugestoesLocal = ordenarAlfabetico([...new Set(vs.flatMap((v) => v.nfs.map((n) => n.local).filter(Boolean)))]);
   const l = [...vs]
     .sort((a, b) => b.data.localeCompare(a.data))
     .filter((v) => JSON.stringify(v).toLowerCase().includes(q.toLowerCase()))
     .filter((v) => !nota.trim() || v.nfs.some((n) => n.nf.toUpperCase().includes(nota.trim().toUpperCase())))
     .filter((v) => !data || v.data === data)
-    .filter((v) => !veic.trim() || v.veiculo.toUpperCase().includes(veic.trim().toUpperCase()));
+    .filter((v) => !veic.trim() || v.veiculo.toUpperCase().includes(veic.trim().toUpperCase()))
+    .filter((v) => !local.trim() || v.nfs.some((n) => [n.local, n.cliente].some((campo) => campo.toUpperCase().includes(local.trim().toUpperCase()))));
   return (
     <div className="space-y-3">
-      <Card className="cartao-azul"><div className="cartao-azul-cabecalho"><p className="font-display text-sm font-black uppercase tracking-wide">Pesquisa e filtros</p><span className="text-xs opacity-80">NF · Data · Veículo</span></div><CardContent className="cartao-azul-corpo grid grid-cols-1 gap-3 md:grid-cols-4">
+      <Card className="cartao-azul"><div className="cartao-azul-cabecalho"><p className="font-display text-sm font-black uppercase tracking-wide">Pesquisa e filtros</p><span className="text-xs opacity-80">NF · Data · Veículo · Local</span></div><CardContent className="cartao-azul-corpo grid grid-cols-1 gap-3 md:grid-cols-5">
         <div className="space-y-1"><Label>Nota fiscal</Label>
           <ListaSuspensa ariaLabel="Nota fiscal" valor={nota} opcoes={sugestoesNf} aoMudar={setNota}
             placeholder="Pesquisar nota fiscal..." rotuloBusca="Pesquisar nota fiscal..." permitirNovo rotuloNovo="Número da nota" mensagemSucesso="Nota adicionada com sucesso" />
@@ -845,10 +848,14 @@ function Lista({ vs, onEdit, onDel }: { vs: Viagem[]; onEdit: (v: Viagem) => voi
             placeholder="Pesquisar placa..." rotuloBusca="Pesquisar placa..." permitirNovo rotuloNovo="Nova placa" mensagemSucesso="Placa adicionada com sucesso"
             renderizar={(o) => <PlacaVeiculo texto={o} compacta />} formatarNovo={formatarPlaca} />
         </div>
-        <Button variant="outline" className="h-10 self-end" onClick={() => { setQ(""); setNota(""); setData(""); setVeic(""); }}>Limpar</Button>
+        <div className="space-y-1"><Label>Local</Label>
+          <ListaSuspensa ariaLabel="Local" valor={local} opcoes={sugestoesLocal} aoMudar={setLocal}
+            placeholder="Pesquisar local..." rotuloBusca="Pesquisar local..." permitirNovo rotuloNovo="Novo local" mensagemSucesso="Filtro aplicado" />
+        </div>
+        <Button variant="outline" className="h-10 self-end" onClick={() => { setQ(""); setNota(""); setData(""); setVeic(""); setLocal(""); }}>Limpar</Button>
       </CardContent></Card>
       <ListaSuspensa ariaLabel="Buscar registro" valor={q} opcoes={sugestoes} aoMudar={setQ}
-        placeholder="Buscar placa, motorista, NF, cliente..." rotuloBusca="Buscar placa, motorista, NF, cliente..."
+        placeholder="Buscar placa, motorista, NF, cliente, local..." rotuloBusca="Buscar placa, motorista, NF, cliente, local..."
         permitirNovo rotuloNovo="Novo termo" mensagemSucesso="Pesquisa aplicada" />
       {l.length === 0 && <p className="py-8 text-center text-muted-foreground">Nenhum registro.</p>}
       {l.map((v) => (
