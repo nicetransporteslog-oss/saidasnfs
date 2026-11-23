@@ -443,3 +443,10 @@ div.cartao-azul-corpo button.cartao-selecionado > span:last-child { color: oklch
     color: #111 !important;
   }
 }
+
+/* Oculta o selo "Edit with Lovable" injetado pelo hosting na parte inferior da página. */
+#lovable-badge,
+#lovable-badge-cta,
+#lovable-badge-logo {
+  display: none !important;
+}
