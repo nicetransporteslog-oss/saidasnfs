@@ -44,6 +44,7 @@ export function FichaViagem({ v }: { v: Viagem }) {
         <div className="text-right">
           <p className="text-xs font-bold uppercase tracking-widest opacity-75">Peso total NFs</p>
           <p className="font-display text-xl font-black text-primary">{kg(peso)}</p>
+          <p className="text-xs font-black uppercase tracking-wide">Qtde. total de NFs: {v.nfs.length}</p>
         </div>
       </div>
 

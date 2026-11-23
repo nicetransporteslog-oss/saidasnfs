@@ -32,7 +32,7 @@ Produto: ${v.produto || "—"}
 *Notas fiscais*
 ${notas || "—"}
 
-Peso total NFs: ${kg(r.peso)}
+Peso total NFs: ${kg(r.peso)} | Qtde. total de NFs: ${v.nfs.length}
 Entrada: ${kg(v.entrada)} | Saída: ${kg(v.saida)}
 Peso líquido: ${kg(r.liquido)}
 Diferença: ${kg(r.diferenca)}
@@ -206,6 +206,8 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   g.fillStyle = azul; g.fillRect(M, H - 52, W - M * 2, 34);
   g.fillStyle = "#ffffff"; g.font = "bold 19px Barlow, sans-serif";
   g.fillText(`PESO TOTAL DAS NFs: ${kg(r.peso)}`, M + 12, H - 29);
+  g.font = "bold 15px Barlow, sans-serif";
+  dir(`QTDE. TOTAL DE NFs: ${v.nfs.length}`, W - M - 12, H - 29);
 
   g.fillStyle = cinza; g.font = "12px Barlow, sans-serif"; g.fillText("NC Service · Ficha de viagem · Página 1/1", M, H - 8);
   return new Promise((resolve) => c.toBlob((b) => resolve(b!), "image/png"));
