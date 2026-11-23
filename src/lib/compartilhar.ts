@@ -1,4 +1,4 @@
-import { kg, pesoViagem, pesoLiquido, diferenca, contaNf, formatarPlaca, nfsValidas, type Viagem, type NF } from "./viagens";
+import { kg, pesoViagem, pesoLiquido, diferenca, contaNf, formatarPlaca, nfsValidas, ordenarNotasPorEntrega, type Viagem, type NF } from "./viagens";
 
 const dataBR = (d: string) => d.split("-").reverse().join("/");
 const numeroEntrega = (n: NF) => (n.tipo.match(/\d+/) ?? [])[0] ?? "—";
@@ -23,7 +23,7 @@ function resumo(v: Viagem) {
 
 export function textoViagem(v: Viagem) {
   const r = resumo(v);
-  const notas = v.nfs.map((n) => `• NF ${n.nf} — Qtd ${n.qtde || 0} — ${kg(Number(n.peso) || 0)}${n.local ? ` — ${n.local}` : ""} (${n.tipo})${n.faturadaPor ? ` — Faturada por: ${n.faturadaPor}` : ""}${n.parcial ? " (Parcial)" : ""}${n.concluida ? " ✓ concluída" : ""}${n.obs ? ` — Obs.: ${n.obs}` : ""}${contaNf(n) ? "" : " [não conta]"} — Entrega ${numeroEntrega(n)} — OK: ${n.conferida ? "✓" : "☐"}`).join("\n");
+  const notas = ordenarNotasPorEntrega(v.nfs).map((n) => `• NF ${n.nf} — Qtd ${n.qtde || 0} — ${kg(Number(n.peso) || 0)}${n.local ? ` — ${n.local}` : ""} (${n.tipo})${n.faturadaPor ? ` — Faturada por: ${n.faturadaPor}` : ""}${n.parcial ? " (Parcial)" : ""}${n.concluida ? " ✓ concluída" : ""}${n.obs ? ` — Obs.: ${n.obs}` : ""}${contaNf(n) ? "" : " [não conta]"} — Entrega ${numeroEntrega(n)} — OK: ${n.conferida ? "✓" : "☐"}`).join("\n");
   return `*NC Service — Viagem ${dataBR(v.data)}*
 🚚 Veículo: ${formatarPlaca(v.veiculo)}
 👤 Motorista: ${v.motorista || "—"}
@@ -70,6 +70,7 @@ function desenharPessoa(g: CanvasRenderingContext2D, x: number, y: number, cor: 
 /** Desenha a ficha em uma única folha A4 paisagem (1123 x 794), compacta para caber ~40 notas. */
 export async function imagemViagem(v: Viagem): Promise<Blob> {
   const r = resumo(v);
+  const nfs = ordenarNotasPorEntrega(v.nfs);
   const W = 1123;
   const H = 794;
   const c = document.createElement("canvas");
@@ -162,10 +163,10 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
 
   // Altura das linhas se adapta para manter tudo em uma única página A4 paisagem.
   const fimNotas = H - 148;
-  const altLinha = Math.max(6, Math.min(30, (fimNotas - y) / Math.max(v.nfs.length, 1)));
+  const altLinha = Math.max(6, Math.min(30, (fimNotas - y) / Math.max(nfs.length, 1)));
   const tamFonte = Math.max(9, Math.min(16, Math.round(altLinha * 0.85)));
 
-  for (const n of v.nfs) {
+  for (const n of nfs) {
     g.fillStyle = linha; g.fillRect(M, y + altLinha - 1, W - M * 2, 1);
     g.globalAlpha = 1;
     g.fillStyle = texto; g.font = `${tamFonte}px Barlow, sans-serif`;
@@ -190,7 +191,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
     }
     y += altLinha;
   }
-  if (v.nfs.length === 0) {
+  if (nfs.length === 0) {
     g.fillStyle = cinza; g.font = "16px Barlow, sans-serif"; g.fillText("Sem notas fiscais.", xNf, y + 18);
   }
 

@@ -29,6 +29,13 @@ export const formatarPlaca = (texto: string) => {
 export const NAO_CONTA = ["REAGENDADA", "CANCELADA", "DEVOLUÇÃO"];
 export const contaNf = (n: NF) => !NAO_CONTA.includes(n.tipo);
 export const nfsValidas = (v: Viagem) => v.nfs.filter(contaNf);
+
+/** Ordena as notas por número de entrega (Entrega 1, Entrega 2...), com parciais e sem número depois. */
+export const ordenarNotasPorEntrega = (nfs: NF[]) => [...nfs].sort((a, b) => {
+  const num = (n: NF) => Number((n.tipo.match(/\d+/) ?? [Number.MAX_SAFE_INTEGER])[0]);
+  const parcial = (n: NF) => (/PARCIAL/i.test(n.tipo) ? 1 : 0);
+  return num(a) - num(b) || parcial(a) - parcial(b) || a.tipo.localeCompare(b.tipo, "pt-BR");
+});
 export const concluidas = (vs: Viagem[]) => vs;
 export const pesoViagem = (v: Viagem) => nfsValidas(v).reduce((s, n) => s + (Number(n.peso) || 0), 0);
 

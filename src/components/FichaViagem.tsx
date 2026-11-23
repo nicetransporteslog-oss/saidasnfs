@@ -1,4 +1,4 @@
-import { contaNf, diferenca, kg, nfsValidas, pesoLiquido, pesoViagem, type Viagem } from "@/lib/viagens";
+import { contaNf, diferenca, kg, nfsValidas, ordenarNotasPorEntrega, pesoLiquido, pesoViagem, type Viagem } from "@/lib/viagens";
 import { Ajudante, Motorista, PlacaVeiculo } from "@/components/Identificacao";
 
 const numeroEntrega = (tipo: string) => (tipo.match(/\d+/) ?? [])[0] ?? "—";
@@ -7,6 +7,7 @@ const numeroEntrega = (tipo: string) => (tipo.match(/\d+/) ?? [])[0] ?? "—";
 export function FichaViagem({ v }: { v: Viagem }) {
   const peso = pesoViagem(v);
   const qtdTotal = nfsValidas(v).reduce((s, n) => s + (Number(n.qtde) || 0), 0);
+  const nfsOrdenadas = ordenarNotasPorEntrega(v.nfs);
 
   const campo = (rotulo: string, valor: string, destaque = false) => (
     <div className="min-w-0">
@@ -91,7 +92,7 @@ export function FichaViagem({ v }: { v: Viagem }) {
             </tr>
           </thead>
           <tbody className="divide-y">
-            {v.nfs.map((n, i) => (
+            {nfsOrdenadas.map((n, i) => (
               <tr key={i} className={contaNf(n) ? "" : "text-muted-foreground line-through"}>
                 <td className="px-2 py-1.5 font-bold">{n.tipoDocumento === "ORÇAMENTO" && <span className="mr-1 rounded bg-primary/20 px-1 text-[9px] font-black uppercase">Orç</span>}{n.nf || "—"}</td>
                 <td className="px-2 py-1.5 font-bold">{Number(n.qtde) || 0}</td>
