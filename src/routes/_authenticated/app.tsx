@@ -884,6 +884,7 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao }: {
       && (!data || v.data === data))
     .sort((a, b) => b.v.data.localeCompare(a.v.data)), [vs, nota, veic, data]);
   const pesoTotal = linhas.filter(({ n }) => contaNf(n)).reduce((s, { n }) => s + (Number(n.peso) || 0), 0);
+  const qtdTotal = linhas.filter(({ n }) => contaNf(n)).reduce((s, { n }) => s + (Number(n.qtde) || 0), 0);
   const cab = "px-1.5 py-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground";
   const cel = "px-1.5 py-1 align-middle";
   return (
@@ -907,7 +908,10 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao }: {
       <Card className="cartao-azul">
         <CardHeader className="cartao-azul-cabecalho">
           <CardTitle className="font-display uppercase">Notas inseridas <span className="ml-1 text-sm">({linhas.length})</span></CardTitle>
-          <span className="text-sm font-black">{kg(pesoTotal)}</span>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="rounded-md border bg-muted px-2 py-0.5 text-xs font-bold">Qtde. total nas notas: {qtdTotal}</span>
+            <span className="text-sm font-black">{kg(pesoTotal)}</span>
+          </div>
         </CardHeader>
         <CardContent className="cartao-azul-corpo overflow-x-auto">
           <table className="w-full min-w-[700px] table-fixed text-[11px] leading-tight">
@@ -960,6 +964,14 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao }: {
                 </tr>
               ))}
             </tbody>
+            <tfoot className="border-t-2 font-black">
+              <tr>
+                <td colSpan={5} className="py-2 text-right">Total</td>
+                <td className="text-right">{qtdTotal}</td>
+                <td className="text-right">{kg(pesoTotal)}</td>
+                <td colSpan={2} />
+              </tr>
+            </tfoot>
           </table>
           {linhas.length === 0 && <p className="py-8 text-center text-muted-foreground">Nenhuma nota encontrada.</p>}
         </CardContent>

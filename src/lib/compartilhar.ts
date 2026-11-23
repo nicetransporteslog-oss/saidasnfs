@@ -1,4 +1,4 @@
-import { kg, pesoViagem, pesoLiquido, diferenca, contaNf, formatarPlaca, type Viagem, type NF } from "./viagens";
+import { kg, pesoViagem, pesoLiquido, diferenca, contaNf, formatarPlaca, nfsValidas, type Viagem, type NF } from "./viagens";
 
 const dataBR = (d: string) => d.split("-").reverse().join("/");
 const numeroEntrega = (n: NF) => (n.tipo.match(/\d+/) ?? [])[0] ?? "—";
@@ -15,6 +15,7 @@ const resumoAbastecimento = (v: Viagem) => [
 function resumo(v: Viagem) {
   return {
     peso: pesoViagem(v),
+    qtd: nfsValidas(v).reduce((s, n) => s + (Number(n.qtde) || 0), 0),
     liquido: pesoLiquido(v),
     diferenca: diferenca(v.entrada, v.saida, pesoViagem(v)),
   };
@@ -32,7 +33,7 @@ Produto: ${v.produto || "—"}
 *Notas fiscais*
 ${notas || "—"}
 
-Peso total NFs: ${kg(r.peso)} | Qtde. total de NFs: ${v.nfs.length}
+Peso total NFs: ${kg(r.peso)} | Qtde. total de NFs: ${v.nfs.length} | Qtde. total nas notas: ${r.qtd}
 Entrada: ${kg(v.entrada)} | Saída: ${kg(v.saida)}
 Peso líquido: ${kg(r.liquido)}
 Diferença: ${kg(r.diferenca)}
@@ -83,6 +84,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   const linha = "#cbd5e1";
   const M = 40;
   const dir = (s: string, x: number, y: number) => g.fillText(s, x - g.measureText(s).width, y);
+  const cen = (s: string, x: number, y: number) => g.fillText(s, x - g.measureText(s).width / 2, y);
 
   g.fillStyle = "#ffffff"; g.fillRect(0, 0, W, H);
   g.fillStyle = azul; g.fillRect(0, 0, W, 54);
@@ -207,6 +209,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   g.fillStyle = "#ffffff"; g.font = "bold 19px Barlow, sans-serif";
   g.fillText(`PESO TOTAL DAS NFs: ${kg(r.peso)}`, M + 12, H - 29);
   g.font = "bold 15px Barlow, sans-serif";
+  cen(`QTD TOTAL NAS NOTAS: ${r.qtd}`, W / 2, H - 29);
   dir(`QTDE. TOTAL DE NFs: ${v.nfs.length}`, W - M - 12, H - 29);
 
   g.fillStyle = cinza; g.font = "12px Barlow, sans-serif"; g.fillText("NC Service · Ficha de viagem · Página 1/1", M, H - 8);

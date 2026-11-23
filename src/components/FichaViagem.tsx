@@ -1,4 +1,4 @@
-import { contaNf, diferenca, kg, pesoLiquido, pesoViagem, type Viagem } from "@/lib/viagens";
+import { contaNf, diferenca, kg, nfsValidas, pesoLiquido, pesoViagem, type Viagem } from "@/lib/viagens";
 import { Ajudante, Motorista, PlacaVeiculo } from "@/components/Identificacao";
 
 const numeroEntrega = (tipo: string) => (tipo.match(/\d+/) ?? [])[0] ?? "—";
@@ -6,6 +6,7 @@ const numeroEntrega = (tipo: string) => (tipo.match(/\d+/) ?? [])[0] ?? "—";
 /** Mesmo layout usado nas abas Registros e Por viagem e na ficha de impressão. */
 export function FichaViagem({ v }: { v: Viagem }) {
   const peso = pesoViagem(v);
+  const qtdTotal = nfsValidas(v).reduce((s, n) => s + (Number(n.qtde) || 0), 0);
 
   const campo = (rotulo: string, valor: string, destaque = false) => (
     <div className="min-w-0">
@@ -45,6 +46,7 @@ export function FichaViagem({ v }: { v: Viagem }) {
           <p className="text-xs font-bold uppercase tracking-widest opacity-75">Peso total NFs</p>
           <p className="font-display text-xl font-black text-primary">{kg(peso)}</p>
           <p className="text-xs font-black uppercase tracking-wide">Qtde. total de NFs: {v.nfs.length}</p>
+          <p className="text-xs font-black uppercase tracking-wide">Qtde. total nas notas: {qtdTotal}</p>
         </div>
       </div>
 
