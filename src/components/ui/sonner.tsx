@@ -10,7 +10,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast:
-            "group toast !min-w-[min(90vw,32rem)] !justify-center !rounded-2xl !border-white/25 !bg-black !px-8 !py-6 !text-center !text-2xl !font-bold !text-white !shadow-2xl group-[.toaster]:!bg-black group-[.toaster]:!text-white group-[.toaster]:!border-white/25",
+            "group toast !min-w-[min(90vw,32rem)] !justify-center !rounded-2xl !border-white/25 !bg-[var(--cinza-escuro)] !px-8 !py-6 !text-center !text-2xl !font-bold !text-white !shadow-2xl group-[.toaster]:!bg-[var(--cinza-escuro)] group-[.toaster]:!text-white group-[.toaster]:!border-white/25",
           title: "!text-2xl !font-bold !text-white",
           description: "!text-lg !font-medium !text-white group-[.toast]:!text-white",
           actionButton: "group-[.toast]:!bg-white group-[.toast]:!text-black",

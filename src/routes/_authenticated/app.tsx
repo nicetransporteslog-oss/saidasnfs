@@ -101,7 +101,7 @@ function CaminhaoAtego2425({
       </div>
 
       {/* Imagem do Atego 2425 com fundo transparente e overlay de carga */}
-      <div className="banner-carga relative w-full overflow-hidden rounded-xl border-2 border-border bg-[radial-gradient(ellipse_at_50%_45%,#334155_0%,#0f172a_72%)]">
+      <div className="banner-carga relative w-full overflow-hidden rounded-xl border-2 border-border bg-[radial-gradient(ellipse_at_50%_45%,#3a3a3a_0%,#262626_72%)]">
         {/* Overlay de preenchimento proporcional ao peso — atrás do caminhão */}
         <div
           className="absolute left-0 bottom-0 bg-foreground/10 transition-all duration-700 ease-out"

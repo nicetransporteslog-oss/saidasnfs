@@ -126,6 +126,10 @@
   --sidebar-ring: var(--neon-blue);
 
   --stripe: linear-gradient(90deg, var(--neon-blue) 0 50%, var(--neon-pink) 50% 100%);
+
+  /* Preto do modo escuro substituído por cinza escuro (toasts e sobreposições). */
+  --cinza-escuro: oklch(0.25 0 0);
+  --overlay-escuro: oklch(0.18 0 0 / 0.82);
 }
 
 .dark {
@@ -175,6 +179,10 @@
   --sidebar-ring: var(--neon-blue);
 
   --stripe: linear-gradient(90deg, var(--neon-blue) 0 50%, var(--neon-pink) 50% 100%);
+
+  /* Preto do modo escuro substituído por cinza escuro (toasts e sobreposições). */
+  --cinza-escuro: oklch(0.25 0 0);
+  --overlay-escuro: oklch(0.18 0 0 / 0.82);
 }
 
 /* Tema claro: azul escuro, preto e branco (sem azul claro). */
@@ -229,6 +237,10 @@
   --sidebar-ring: var(--azul-escuro);
 
   --stripe: linear-gradient(90deg, var(--azul-escuro) 0 50%, var(--branco) 50% 100%);
+
+  /* No tema claro, mantém o fundo preto dos toasts/sobreposições. */
+  --cinza-escuro: #2b2b2b;
+  --overlay-escuro: rgb(0 0 0 / 0.8);
 }
 
 @layer base {
