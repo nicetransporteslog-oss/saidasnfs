@@ -260,15 +260,15 @@ export async function imprimirViagem(v: Viagem): Promise<void> {
 }
 
 export async function compartilharViagem(v: Viagem) {
-  const texto = textoViagem(v);
   const blob = await imagemViagem(v);
   const file = new File([blob], `viagem-${v.veiculo}-${v.data}.png`, { type: "image/png" });
+  // Compartilha somente a imagem, sem nenhum texto.
   if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], text: texto }); return; } catch (e) { if ((e as Error).name === "AbortError") return; }
+    try { await navigator.share({ files: [file] }); return; } catch (e) { if ((e as Error).name === "AbortError") return; }
   }
-  // Computador: baixa a imagem paisagem e abre o WhatsApp com o texto.
+  // Computador: baixa a imagem paisagem e abre o WhatsApp para anexá-la manualmente.
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a"); a.href = url; a.download = file.name; a.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank");
+  window.open("https://web.whatsapp.com/", "_blank");
 }
