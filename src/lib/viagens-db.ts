@@ -1,13 +1,16 @@
 import { supabase } from "@/integrations/supabase/client";
-import { comPadroes, listasPadrao, type Listas, type Viagem } from "./viagens";
+import { comPadroes, formatarPlaca, listasPadrao, type Listas, type Viagem } from "./viagens";
 
 export async function carregarViagens(): Promise<Viagem[]> {
   const { data, error } = await supabase.from("viagens").select("dados").order("criado_em");
   if (error) throw error;
-  return (data ?? []).map((r) => r.dados as unknown as Viagem);
+  return (data ?? []).map((r) => {
+    const v = r.dados as unknown as Viagem;
+    return { ...v, veiculo: formatarPlaca(v.veiculo) };
+  });
 }
 export async function gravarViagem(v: Viagem) {
-  const { error } = await supabase.from("viagens").upsert({ id: v.id, dados: v as never });
+  const { error } = await supabase.from("viagens").upsert({ id: v.id, dados: { ...v, veiculo: formatarPlaca(v.veiculo) } as never });
   if (error) throw error;
 }
 export async function apagarViagem(id: string) {

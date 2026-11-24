@@ -22,7 +22,7 @@ export type Viagem = {
 export const formatarPlaca = (texto: string) => {
   const s = String(texto ?? "").trim();
   if (s === "" || s === "—") return s;
-  const limpo = s.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 7);
+  const limpo = s.toUpperCase().replace(/[^A-Z0-9]/g, "");
   return limpo.length > 3 ? `${limpo.slice(0, 3)}-${limpo.slice(3)}` : limpo;
 };
 
@@ -130,7 +130,7 @@ const seed: Viagem[] = [{
 }];
 export function carregar(): Viagem[] {
   try { const r = localStorage.getItem(KEY); if (!r) return seed;
-    return (JSON.parse(r) as Viagem[]).map((v) => ({ ...v, entrada: Number(v.entrada) || 0, saida: Number(v.saida) || 0 })); } catch { return seed; }
+    return (JSON.parse(r) as Viagem[]).map((v) => ({ ...v, veiculo: formatarPlaca(v.veiculo), entrada: Number(v.entrada) || 0, saida: Number(v.saida) || 0 })); } catch { return seed; }
 }
 export function salvar(vs: Viagem[]) { localStorage.setItem(KEY, JSON.stringify(vs)); }
 export const kg = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " kg";
@@ -144,8 +144,10 @@ export const listasPadrao: Listas = { veiculo: PLACAS_PADRAO, motorista: [], aju
 /** Ordenação alfabética pt-BR (respeita acentos como REFUSÃO/REAGENDADA). */
 export const ordenarAlfabetico = (xs: string[]) => [...xs].sort((a, b) => String(a).localeCompare(String(b), "pt-BR", { sensitivity: "base" }));
 export const normalizarLista = (xs: string[]) => ordenarAlfabetico([...new Set(xs.map((x) => x.trim().replace(/\s+/g, " ").toUpperCase()).filter(Boolean))]);
+/** Placas em um único padrão (ABC-1D23), sem duplicatas e em ordem alfabética pt-BR. */
+export const normalizarVeiculos = (xs: string[]) => ordenarAlfabetico([...new Set(xs.map(formatarPlaca).filter(Boolean))]);
 export const comPadroes = (l: Listas): Listas => ({
-  veiculo: normalizarLista([...PLACAS_PADRAO, ...(l.veiculo ?? [])]), motorista: normalizarLista(l.motorista ?? []), ajudante: normalizarLista(l.ajudante ?? []),
+  veiculo: normalizarVeiculos([...PLACAS_PADRAO, ...(l.veiculo ?? [])]), motorista: normalizarLista(l.motorista ?? []), ajudante: normalizarLista(l.ajudante ?? []),
   local: normalizarLista([...LOCAIS_ENTREGA_PADRAO, ...(l.local ?? [])]), faturadaPor: normalizarLista(l.faturadaPor ?? []),
   abastecimento: normalizarLista(l.abastecimento ?? []), formaPagamento: normalizarLista(l.formaPagamento ?? []),
   situacao: normalizarLista([...SITUACOES_NOTA, ...(l.situacao ?? [])]),
