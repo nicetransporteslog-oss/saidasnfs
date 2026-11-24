@@ -18,7 +18,7 @@ import { registrarLog } from "@/lib/logs";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
-import { ListaSuspensa, LocalPicker, Upload } from "@/components/campos";
+import { CampoData, ListaSuspensa, LocalPicker, Upload } from "@/components/campos";
 import { Ajudante, Motorista, PlacaVeiculo } from "@/components/Identificacao";
 import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferencaViagem, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, pesoPorMes, abastecimentoAcumulado, pesoProdutoMesVeiculo, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, situacoesNota, aplicarSituacoesNota, type Listas, type Viagem, type NF } from "@/lib/viagens";
 
@@ -760,7 +760,7 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista }: { onS
       </div>
       <Card className="cartao-azul"><CardHeader className="cartao-azul-cabecalho"><CardTitle className="font-display uppercase">{inicial ? "Editar viagem" : "Dados da viagem"}</CardTitle></CardHeader>
         <CardContent className="cartao-azul-corpo grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="space-y-1"><Label>Data</Label><Input type="date" value={f.data} onChange={(e) => set("data", e.target.value)} /></div>
+          <div className="space-y-1"><Label>Data</Label><CampoData value={f.data} onChange={(v) => set("data", v)} /></div>
           <div className="space-y-1"><Label>Veículo (placa)</Label>
             <ListaSuspensa
               ariaLabel="Veículo (placa)" valor={f.veiculo} opcoes={listas.veiculo.map(formatarPlaca)} aoMudar={(v) => set("veiculo", formatarPlaca(v))}
@@ -842,7 +842,7 @@ function Lista({ vs, onEdit, onDel }: { vs: Viagem[]; onEdit: (v: Viagem) => voi
           <ListaSuspensa ariaLabel="Nota fiscal" valor={nota} opcoes={sugestoesNf} aoMudar={setNota}
             placeholder="Pesquisar nota fiscal..." rotuloBusca="Pesquisar nota fiscal..." permitirNovo rotuloNovo="Número da nota" mensagemSucesso="Nota adicionada com sucesso" />
         </div>
-        <div className="space-y-1"><Label>Data</Label><Input type="date" value={data} onChange={(e) => setData(e.target.value)} /></div>
+        <div className="space-y-1"><Label>Data</Label><CampoData value={data} onChange={setData} /></div>
         <div className="space-y-1"><Label>Veículo</Label>
           <ListaSuspensa ariaLabel="Veículo" valor={veic} opcoes={sugestoesVeiculo} aoMudar={setVeic}
             placeholder="Pesquisar placa..." rotuloBusca="Pesquisar placa..." permitirNovo rotuloNovo="Nova placa" mensagemSucesso="Placa adicionada com sucesso"
@@ -908,7 +908,7 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao }: {
               placeholder="Pesquisar placa..." rotuloBusca="Pesquisar placa..." permitirNovo rotuloNovo="Nova placa" mensagemSucesso="Pesquisa aplicada"
               renderizar={(o) => <PlacaVeiculo texto={o} compacta />} formatarNovo={formatarPlaca} />
           </div>
-          <div className="space-y-1"><Label>Data</Label><Input type="date" value={data} onChange={(e) => setData(e.target.value)} /></div>
+          <div className="space-y-1"><Label>Data</Label><CampoData value={data} onChange={setData} /></div>
           <Button variant="outline" className="h-10 self-end" onClick={() => { setNota(""); setVeic(""); setData(""); }}>Limpar pesquisa</Button>
         </CardContent>
       </Card>

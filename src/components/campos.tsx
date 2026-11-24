@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Camera, Plus, Search, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { registrarLog } from "@/lib/logs";
+import { aplicarMascaraData, brParaISO, isoParaBR } from "@/lib/datas";
 
 const SEP = " / ";
 /** Aceita também o separador antigo (+) para não perder locais já salvos. */
@@ -111,6 +112,49 @@ export function InputComSugestoes({ sugestoes, ...props }: ComponentProps<typeof
         {opcoes.map((o) => <option key={o} value={o} />)}
       </datalist>
     </>
+  );
+}
+
+type CampoDataProps = Omit<ComponentProps<typeof Input>, "value" | "onChange" | "type"> & {
+  value: string;
+  onChange: (iso: string) => void;
+};
+
+/** Data sempre no formato brasileiro (dd/mm/aaaa), armazenada internamente como ISO. */
+export function CampoData({ value, onChange, placeholder = "dd/mm/aaaa", onBlur, ...props }: CampoDataProps) {
+  const [texto, setTexto] = useState(() => isoParaBR(value));
+  const ultimoISO = useRef(value);
+
+  useEffect(() => {
+    if (value !== ultimoISO.current) {
+      ultimoISO.current = value;
+      setTexto(isoParaBR(value));
+    }
+  }, [value]);
+
+  const aoDigitar = (bruto: string) => {
+    const proximo = aplicarMascaraData(bruto);
+    setTexto(proximo);
+    if (proximo.length === 10) {
+      const iso = brParaISO(proximo);
+      if (iso) { ultimoISO.current = iso; onChange(iso); }
+    } else if (!proximo) {
+      ultimoISO.current = "";
+      onChange("");
+    }
+  };
+
+  return (
+    <Input
+      {...props}
+      type="text"
+      inputMode="numeric"
+      autoComplete="off"
+      placeholder={placeholder}
+      value={texto}
+      onChange={(e) => aoDigitar(e.target.value)}
+      onBlur={(e) => { onBlur?.(e); setTexto(isoParaBR(ultimoISO.current)); }}
+    />
   );
 }
 
