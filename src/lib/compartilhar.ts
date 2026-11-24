@@ -1,4 +1,4 @@
-import { kg, pesoViagem, pesoLiquido, diferenca, contaNf, formatarPlaca, nfsValidas, ordenarNotasPorEntrega, type Viagem, type NF } from "./viagens";
+import { kg, pesoViagem, pesoLiquido, diferencaViagem, contaNf, formatarPlaca, nfsValidas, ordenarNotasPorEntrega, type Viagem, type NF } from "./viagens";
 
 const dataBR = (d: string) => d.split("-").reverse().join("/");
 const numeroEntrega = (n: NF) => (n.tipo.match(/\d+/) ?? [])[0] ?? "—";
@@ -17,7 +17,7 @@ function resumo(v: Viagem) {
     peso: pesoViagem(v),
     qtd: nfsValidas(v).reduce((s, n) => s + (Number(n.qtde) || 0), 0),
     liquido: pesoLiquido(v),
-    diferenca: diferenca(v.entrada, v.saida, pesoViagem(v)),
+    diferenca: diferencaViagem(v),
   };
 }
 

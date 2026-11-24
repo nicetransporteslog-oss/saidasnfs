@@ -1,4 +1,4 @@
-import { contaNf, diferenca, kg, nfsValidas, ordenarNotasPorEntrega, pesoLiquido, pesoViagem, type Viagem } from "@/lib/viagens";
+import { contaNf, diferencaViagem, kg, nfsValidas, ordenarNotasPorEntrega, pesoLiquido, pesoViagem, type Viagem } from "@/lib/viagens";
 import { Ajudante, Motorista, PlacaVeiculo } from "@/components/Identificacao";
 
 const numeroEntrega = (tipo: string) => (tipo.match(/\d+/) ?? [])[0] ?? "—";
@@ -56,7 +56,7 @@ export function FichaViagem({ v }: { v: Viagem }) {
         {campo("Peso entrada", kg(v.entrada), true)}
         {campo("Peso saída", kg(v.saida), true)}
         {campo("Peso líquido", kg(pesoLiquido(v)), true)}
-        {campo("Diferença", kg(diferenca(v.entrada, v.saida, peso)), true)}
+        {campo("Diferença", kg(diferencaViagem(v)), true)}
       </div>
 
       <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 border-b-2 pb-2 sm:grid-cols-4 lg:grid-cols-8">

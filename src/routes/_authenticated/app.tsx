@@ -20,7 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { ListaSuspensa, LocalPicker, Upload } from "@/components/campos";
 import { Ajudante, Motorista, PlacaVeiculo } from "@/components/Identificacao";
-import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferenca, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, pesoPorMes, abastecimentoAcumulado, pesoProdutoMesVeiculo, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, situacoesNota, aplicarSituacoesNota, type Listas, type Viagem, type NF } from "@/lib/viagens";
+import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferencaViagem, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, pesoPorMes, abastecimentoAcumulado, pesoProdutoMesVeiculo, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, situacoesNota, aplicarSituacoesNota, type Listas, type Viagem, type NF } from "@/lib/viagens";
 
 export const Route = createFileRoute("/_authenticated/app")({
   head: () => ({
@@ -200,7 +200,7 @@ function CartaoViagemPainel({ v }: { v: Viagem }) {
           {campo("Entrada", kg(v.entrada))}
           {campo("Saída", kg(v.saida))}
           {campo("Peso líquido", kg(pesoLiquido(v)))}
-          {campo("Diferença", kg(diferenca(v.entrada, v.saida, peso)))}
+          {campo("Diferença", kg(diferencaViagem(v)))}
         </div>
         <div className="grid grid-cols-2 gap-x-3 gap-y-1 border-t pt-2 sm:grid-cols-4 lg:grid-cols-8">
           {mini("Paletes", String(v.paletes || 0))}
@@ -774,7 +774,7 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista }: { onS
           <div className="space-y-1"><Label>Paletes</Label><Input type="number" inputMode="numeric" value={f.paletes || ""} onChange={(e) => set("paletes", Number(e.target.value))} /></div>
           <div className="space-y-1"><Label>Peso entrada (kg)</Label><Input type="number" inputMode="decimal" value={f.entrada || ""} onChange={(e) => set("entrada", Number(e.target.value))} /></div>
           <div className="space-y-1"><Label>Peso saída (kg)</Label><Input type="number" inputMode="decimal" value={f.saida || ""} onChange={(e) => set("saida", Number(e.target.value))} /></div>
-          <div className="space-y-1"><Label>Diferença (kg)</Label><Input readOnly value={kg(diferenca(f.entrada, f.saida, peso))} className="bg-muted" /></div>
+          <div className="space-y-1"><Label>Diferença (kg)</Label><Input readOnly value={kg(diferencaViagem(f))} className="bg-muted" /></div>
           <div className="space-y-1"><Label>Peso líquido</Label><Input readOnly value={kg(pesoLiquido(f))} className="bg-muted font-semibold" /></div>
           {(["celular", "cartao", "rastreado", "viagemLonga"] as const).map((k) => (
             <label key={k} className="flex min-h-11 items-center justify-between gap-2 rounded-md border-2 border-primary/35 bg-card px-3 text-sm font-semibold">{({ celular: "Celular", cartao: "Cartão", rastreado: "Rastreado", viagemLonga: "Viagem longa" })[k]}<Switch checked={!!f[k]} onCheckedChange={(c) => set(k, c)} /></label>

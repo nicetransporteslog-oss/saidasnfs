@@ -28,7 +28,7 @@ export const formatarPlaca = (texto: string) => {
 
 export const NAO_CONTA = ["REAGENDADA", "CANCELADA", "DEVOLUÇÃO"];
 export const contaNf = (n: NF) => !NAO_CONTA.includes(n.tipo);
-export const nfsValidas = (v: Viagem) => v.nfs.filter(contaNf);
+export const nfsValidas = (v: Pick<Viagem, "nfs">) => v.nfs.filter(contaNf);
 
 /** Ordena as notas por número de entrega (Entrega 1, Entrega 2...), com parciais e sem número depois. */
 export const ordenarNotasPorEntrega = (nfs: NF[]) => [...nfs].sort((a, b) => {
@@ -37,12 +37,15 @@ export const ordenarNotasPorEntrega = (nfs: NF[]) => [...nfs].sort((a, b) => {
   return num(a) - num(b) || parcial(a) - parcial(b) || a.tipo.localeCompare(b.tipo, "pt-BR");
 });
 export const concluidas = (vs: Viagem[]) => vs;
-export const pesoViagem = (v: Viagem) => nfsValidas(v).reduce((s, n) => s + (Number(n.peso) || 0), 0);
+export const pesoViagem = (v: Pick<Viagem, "nfs">) => nfsValidas(v).reduce((s, n) => s + (Number(n.peso) || 0), 0);
 
 export const TIPOS = ["ENTREGA 1", "ENTREGA 2", "ENTREGA 3", "ENTREGA 4", "ENTREGA PARCIAL 1", "ENTREGA PARCIAL 2", "ENTREGA PARCIAL 3", "ENTREGA PARCIAL 4", "RETIRA PARCIAL", "COLETA", "REAGENDADA", "CANCELADA", "DEVOLUÇÃO"];
 export const pesoLiquido = (v: Pick<Viagem, "entrada" | "saida">) => Math.abs((Number(v.saida) || 0) - (Number(v.entrada) || 0));
 /** Diferença = saída − peso total das NFs − entrada */
 export const diferenca = (entrada: number, saida: number, pesoNfs: number) => (Number(saida) || 0) - (Number(pesoNfs) || 0) - (Number(entrada) || 0);
+/** Diferença exibida = peso líquido − peso total das NFs válidas − paletes */
+export const diferencaViagem = (v: Pick<Viagem, "entrada" | "saida" | "paletes" | "nfs">) =>
+  pesoLiquido(v) - pesoViagem(v) - (Number(v.paletes) || 0);
 export function pesoPorMes(vs: Viagem[]) {
   const m = new Map<string, { mes: string; peso: number; viagens: number }>();
   for (const v of vs) { const k = v.data.slice(0, 7); const e = m.get(k) ?? { mes: k, peso: 0, viagens: 0 }; e.peso += pesoViagem(v); e.viagens += 1; m.set(k, e); }
