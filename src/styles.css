@@ -79,28 +79,29 @@
 :root {
   --radius: 0.75rem;
 
-  /* Modo escuro: preto com azul e rosa neon para contraste */
+  /* Modo escuro: cinza escuro com azul e vinho para contraste */
   --neon-blue: oklch(0.74 0.19 250);
-  --neon-pink: oklch(0.72 0.25 348);
+  --vinho: oklch(0.50 0.16 12);
+  --neon-pink: var(--vinho);
 
-  --background: oklch(0.09 0.01 250);
+  --background: oklch(0.19 0.012 250);
   --foreground: oklch(0.98 0 0);
-  --card: oklch(0.13 0.01 250);
+  --card: oklch(0.23 0.012 250);
   --card-foreground: oklch(0.98 0 0);
-  --popover: oklch(0.11 0.01 250);
+  --popover: oklch(0.21 0.012 250);
   --popover-foreground: oklch(0.98 0 0);
 
   --primary: var(--neon-blue);
-  --primary-foreground: oklch(0.06 0 0);
+  --primary-foreground: oklch(0.18 0 0);
 
-  --secondary: oklch(0.16 0.01 250);
+  --secondary: oklch(0.26 0.012 250);
   --secondary-foreground: oklch(0.98 0 0);
 
-  --muted: oklch(0.15 0.01 250);
+  --muted: oklch(0.25 0.012 250);
   --muted-foreground: oklch(0.82 0.02 250);
 
   --accent: var(--neon-pink);
-  --accent-foreground: oklch(0.06 0 0);
+  --accent-foreground: oklch(0.18 0 0);
 
   --destructive: oklch(0.70 0.22 25);
   --destructive-foreground: oklch(0.98 0 0);
@@ -115,12 +116,12 @@
   --chart-4: oklch(0.84 0.12 320);
   --chart-5: oklch(0.50 0.10 250);
 
-  --sidebar: oklch(0.07 0.01 250);
+  --sidebar: oklch(0.17 0.012 250);
   --sidebar-foreground: oklch(0.98 0 0);
   --sidebar-primary: var(--neon-blue);
-  --sidebar-primary-foreground: oklch(0.06 0 0);
+  --sidebar-primary-foreground: oklch(0.18 0 0);
   --sidebar-accent: var(--neon-pink);
-  --sidebar-accent-foreground: oklch(0.06 0 0);
+  --sidebar-accent-foreground: oklch(0.18 0 0);
   --sidebar-border: oklch(0.45 0.10 250);
   --sidebar-ring: var(--neon-blue);
 
@@ -129,26 +130,27 @@
 
 .dark {
   --neon-blue: oklch(0.74 0.19 250);
-  --neon-pink: oklch(0.72 0.25 348);
+  --vinho: oklch(0.50 0.16 12);
+  --neon-pink: var(--vinho);
 
-  --background: oklch(0.09 0.01 250);
+  --background: oklch(0.19 0.012 250);
   --foreground: oklch(0.98 0 0);
-  --card: oklch(0.13 0.01 250);
+  --card: oklch(0.23 0.012 250);
   --card-foreground: oklch(0.98 0 0);
-  --popover: oklch(0.11 0.01 250);
+  --popover: oklch(0.21 0.012 250);
   --popover-foreground: oklch(0.98 0 0);
 
   --primary: var(--neon-blue);
-  --primary-foreground: oklch(0.06 0 0);
+  --primary-foreground: oklch(0.18 0 0);
 
-  --secondary: oklch(0.16 0.01 250);
+  --secondary: oklch(0.26 0.012 250);
   --secondary-foreground: oklch(0.98 0 0);
 
-  --muted: oklch(0.15 0.01 250);
+  --muted: oklch(0.25 0.012 250);
   --muted-foreground: oklch(0.82 0.02 250);
 
   --accent: var(--neon-pink);
-  --accent-foreground: oklch(0.06 0 0);
+  --accent-foreground: oklch(0.18 0 0);
 
   --destructive: oklch(0.70 0.22 25);
   --destructive-foreground: oklch(0.98 0 0);
@@ -163,12 +165,12 @@
   --chart-4: oklch(0.84 0.12 320);
   --chart-5: oklch(0.50 0.10 250);
 
-  --sidebar: oklch(0.07 0.01 250);
+  --sidebar: oklch(0.17 0.012 250);
   --sidebar-foreground: oklch(0.98 0 0);
   --sidebar-primary: var(--neon-blue);
-  --sidebar-primary-foreground: oklch(0.06 0 0);
+  --sidebar-primary-foreground: oklch(0.18 0 0);
   --sidebar-accent: var(--neon-pink);
-  --sidebar-accent-foreground: oklch(0.06 0 0);
+  --sidebar-accent-foreground: oklch(0.18 0 0);
   --sidebar-border: oklch(0.45 0.10 250);
   --sidebar-ring: var(--neon-blue);
 
@@ -292,12 +294,12 @@
 
 .hazard { background: var(--stripe); height: 6px; }
 
-/* Tema dos cards: preto com borda azul neon e brilho rosa neon */
+/* Tema dos cards: cinza escuro com borda azul neon e brilho vinho */
 div.cartao-azul {
   overflow: hidden;
   border: 2px solid var(--neon-blue);
   border-radius: var(--radius-lg);
-  background: oklch(0.08 0.01 250);
+  background: oklch(0.18 0.012 250);
   color: #fff;
   box-shadow: 0 0 18px -8px var(--neon-blue), inset 0 0 30px -24px var(--neon-pink);
 }
@@ -310,7 +312,7 @@ div.cartao-azul-cabecalho {
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.5rem 0.85rem;
-  background: oklch(0.12 0.01 250);
+  background: oklch(0.22 0.012 250);
   color: #fff;
   border-bottom: 2px solid var(--neon-pink);
 }
@@ -320,7 +322,7 @@ div.cartao-azul-cabecalho .text-muted-foreground { color: #fff !important; opaci
 
 div.cartao-azul-corpo {
   padding: 0.85rem;
-  background: oklch(0.08 0.01 250);
+  background: oklch(0.18 0.012 250);
   color: #fff;
   font-weight: 700;
 }
@@ -329,20 +331,20 @@ div.cartao-azul-corpo {
 div.cartao-azul-corpo .text-foreground { color: #fff !important; }
 div.cartao-azul-corpo .text-muted-foreground { color: #d6d6e4 !important; }
 div.cartao-azul-corpo .text-primary { color: var(--neon-blue) !important; }
-div.cartao-azul-corpo .bg-card { background: oklch(0.16 0.01 250) !important; }
+div.cartao-azul-corpo .bg-card { background: oklch(0.26 0.012 250) !important; }
 div.cartao-azul-corpo [class*="bg-muted"] { background: rgba(0, 212, 255, 0.10) !important; }
 div.cartao-azul-corpo [class*="border-"] { border-color: rgba(0, 212, 255, 0.38) !important; }
 div.cartao-azul-corpo input,
 div.cartao-azul-corpo textarea,
-div.cartao-azul-corpo [role="combobox"] { background: oklch(0.13 0.01 250) !important; color: #fff !important; border-color: rgba(0, 212, 255, 0.45) !important; }
+div.cartao-azul-corpo [role="combobox"] { background: oklch(0.22 0.012 250) !important; color: #fff !important; border-color: rgba(0, 212, 255, 0.45) !important; }
 
-/* Abas no modo escuro: azul neon ativo com contorno rosa neon */
+/* Abas no modo escuro: azul neon ativo com contorno vinho */
 [role="tablist"] { background: var(--sidebar) !important; border-color: var(--neon-blue) !important; }
 [role="tablist"] [role="tab"] { color: #fff !important; }
 [role="tablist"] [role="tab"][data-state="active"] {
   background: var(--neon-blue) !important;
   border-color: var(--neon-pink) !important;
-  color: oklch(0.06 0 0) !important;
+  color: oklch(0.18 0 0) !important;
   box-shadow: 0 0 12px -3px var(--neon-blue);
 }
 /* Cards no modo claro: branco com azul escuro e fontes pretas. */
@@ -378,9 +380,9 @@ div.cartao-azul-corpo [role="combobox"] { background: oklch(0.13 0.01 250) !impo
   color: var(--texto) !important;
   border-color: var(--azul-escuro) !important;
 }
-/* Faixa do caminhão no modo escuro: preto com halo azul e rosa neon */
+/* Faixa do caminhão no modo escuro: cinza escuro com halo azul e vinho */
 :root .banner-carga {
-  background: radial-gradient(ellipse at 50% 45%, oklch(0.20 0.08 250) 0%, oklch(0.05 0.01 250) 72%) !important;
+  background: radial-gradient(ellipse at 50% 45%, oklch(0.28 0.08 250) 0%, oklch(0.16 0.012 250) 72%) !important;
   border-color: var(--neon-blue) !important;
   box-shadow: 0 0 20px -10px var(--neon-blue), inset 0 0 40px -30px var(--neon-pink);
 }
@@ -421,15 +423,15 @@ div.cartao-azul.ficha-clara .cartao-azul-corpo [class*="border-"] { border-color
 div.cartao-azul.ficha-clara .cartao-azul-corpo [class*="bg-muted"] { background: #ffffff !important; color: #000000 !important; }
 div.cartao-azul.ficha-clara .linha-assinatura { border-color: #000000 !important; }
 
-/* Estado de escolha: azul neon com contorno rosa neon e fonte escura. */
+/* Estado de escolha: azul neon com contorno vinho e fonte escura. */
 div.cartao-azul-corpo button.cartao-selecionado {
   background: var(--neon-blue) !important;
   border-color: var(--neon-pink) !important;
-  color: oklch(0.06 0 0) !important;
+  color: oklch(0.18 0 0) !important;
   box-shadow: 0 0 12px -3px var(--neon-blue);
 }
 div.cartao-azul-corpo button.cartao-selecionado:hover { background: var(--neon-blue) !important; }
-div.cartao-azul-corpo button.cartao-selecionado > span:last-child { color: oklch(0.06 0 0) !important; }
+div.cartao-azul-corpo button.cartao-selecionado > span:last-child { color: oklch(0.18 0 0) !important; }
 
 @media print {
   header,
