@@ -1,5 +1,8 @@
 import { LOCAIS_ENTREGA_PADRAO } from "./locais-padrao";
+import { formatarPlaca } from "./placas";
 import { PLACAS_PADRAO } from "./placas-padrao";
+
+export { formatarPlaca, placaCanonica } from "./placas";
 
 export type TipoDocumento = "NOTA" | "ORÇAMENTO";
 export type NF = { id?: string; nf: string; qtde: number; peso: number; cliente: string; local: string; tipo: string; conferida: boolean; assinada?: string; concluida?: boolean; parcial?: boolean; situacoes?: string[]; tipoDocumento?: TipoDocumento; faturadaPor?: string; obs?: string };
@@ -16,14 +19,6 @@ export type Viagem = {
   litrosCombustivel?: number; valorAbastecido?: number; kmAbastecido?: number; localAbastecimento?: string; formaPagamento?: string;
   /** Registro exclusivo da programação de entregas — não aparece no Painel nem em Registros. */
   ehProgramacao?: boolean; programacao?: ProgramacaoLinha[];
-};
-
-/** Placa com traço após as 3 primeiras letras (ex.: ABC-1D23). Preserva "—" e vazios. */
-export const formatarPlaca = (texto: string) => {
-  const s = String(texto ?? "").trim();
-  if (s === "" || s === "—") return s;
-  const limpo = s.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  return limpo.length > 3 ? `${limpo.slice(0, 3)}-${limpo.slice(3)}` : limpo;
 };
 
 export const NAO_CONTA = ["REAGENDADA", "CANCELADA", "DEVOLUÇÃO"];
@@ -56,7 +51,7 @@ export function pesoPorDia(vs: Viagem[]) {
   const m = new Map<string, { data: string; peso: number; nfs: number; viagens: number; veiculos: number; saida: number; placas: Set<string> }>();
   for (const v of vs) {
     const e = m.get(v.data) ?? { data: v.data, peso: 0, nfs: 0, viagens: 0, veiculos: 0, saida: 0, placas: new Set<string>() };
-    e.peso += pesoViagem(v); e.nfs += nfsValidas(v).length; e.viagens += 1; e.saida += Number(v.saida) || 0; e.placas.add(v.veiculo.toUpperCase().trim()); e.veiculos = e.placas.size; m.set(v.data, e);
+    e.peso += pesoViagem(v); e.nfs += nfsValidas(v).length; e.viagens += 1; e.saida += Number(v.saida) || 0; e.placas.add(formatarPlaca(v.veiculo)); e.veiculos = e.placas.size; m.set(v.data, e);
   }
   return [...m.values()].map(({ placas: _p, ...r }) => r).sort((a, b) => a.data.localeCompare(b.data));
 }
@@ -64,7 +59,7 @@ export function pesoPorDia(vs: Viagem[]) {
 export function pesoPorCaminhao(vs: Viagem[]) {
   const m = new Map<string, { veiculo: string; peso: number; nfs: number; viagens: number }>();
   for (const v of vs) {
-    const k = v.veiculo.toUpperCase().trim() || "—";
+    const k = formatarPlaca(v.veiculo) || "—";
     const e = m.get(k) ?? { veiculo: k, peso: 0, nfs: 0, viagens: 0 };
     e.peso += pesoViagem(v); e.nfs += nfsValidas(v).length; e.viagens += 1; m.set(k, e);
   }
@@ -91,7 +86,7 @@ export function abastecimentoAcumulado(vs: Viagem[]) {
     const litros = Number(v.litrosCombustivel) || 0;
     if (!valor && !litros) continue;
     const mes = v.data.slice(0, 7);
-    const veiculo = v.veiculo.toUpperCase().trim() || "—";
+    const veiculo = formatarPlaca(v.veiculo) || "—";
     const k = `${mes}|${veiculo}`;
     const e = m.get(k) ?? { mes, veiculo, valor: 0, litros: 0, abastecimentos: 0 };
     e.valor += valor; e.litros += litros; e.abastecimentos += 1; m.set(k, e);
@@ -105,7 +100,7 @@ export function pesoProdutoMesVeiculo(vs: Viagem[]) {
   for (const v of vs) {
     const mes = v.data.slice(0, 7);
     const produto = v.produto.trim().toUpperCase() || "SEM PRODUTO";
-    const veiculo = v.veiculo.toUpperCase().trim() || "—";
+    const veiculo = formatarPlaca(v.veiculo) || "—";
     const k = `${produto}|${mes}|${veiculo}`;
     const e = m.get(k) ?? { produto, mes, veiculo, peso: 0, nfs: 0, viagens: 0 };
     e.peso += pesoViagem(v); e.nfs += nfsValidas(v).length; e.viagens += 1; m.set(k, e);
