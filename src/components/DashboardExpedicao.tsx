@@ -235,7 +235,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
           {[
             { Icone: Scale, rotulo: "Peso Total Transportado", valor: fmt(dados.totalPeso), unidade: "kg", rodape: `${fmt(dados.totalPeso / 1000, 1)} toneladas no período` },
             { Icone: FileText, rotulo: "Notas Fiscais", valor: fmt(dados.totalNfs), unidade: "NFs", rodape: `${fmt(dados.totalQtde)} volumes movimentados` },
-            { Icone: Truck, rotulo: "Viagens Realizadas", valor: fmt(viagens.length), unidade: "viagens", rodape: `${fmtKg(dados.totalPeso / Math.max(viagens.length, 1))} em média por viagem` },
+            { Icone: Truck, rotulo: "Entregas Realizadas", valor: fmt(viagens.length), unidade: "entregas", rodape: `${fmtKg(dados.totalPeso / Math.max(viagens.length, 1))} em média por entrega` },
             { Icone: UserRound, rotulo: "Motoristas Ativos", valor: fmt(dados.motoristas), unidade: "", rodape: `${dados.veiculos} veículos em operação` },
             { Icone: MapPin, rotulo: "Clientes Atendidos", valor: fmt(dados.clientesAtendidos), unidade: "", rodape: "locais distintos com peso computado" },
             { Icone: Route, rotulo: "Viagens Longas", valor: fmt(dados.viagensLongas.length), unidade: "", rodape: `${fmtKg(dados.viagensLongas.reduce((s, v) => s + pesoViagem(v), 0))} · só locais da lista` },
