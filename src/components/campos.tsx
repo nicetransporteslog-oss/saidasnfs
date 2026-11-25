@@ -1,14 +1,17 @@
 import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Camera, Plus, Search, X } from "lucide-react";
+import { CalendarDays, Camera, Plus, Search, X } from "lucide-react";
+import { ptBR } from "date-fns/locale";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 import { registrarLog } from "@/lib/logs";
-import { aplicarMascaraData, brParaISO, isoParaBR } from "@/lib/datas";
+import { aplicarMascaraData, brParaISO, dateParaIso, isoParaBR, isoParaDate } from "@/lib/datas";
+import { cn } from "@/lib/utils";
 
 const SEP = " / ";
 /** Aceita também o separador antigo (+) para não perder locais já salvos. */
@@ -118,11 +121,14 @@ export function InputComSugestoes({ sugestoes, ...props }: ComponentProps<typeof
 type CampoDataProps = Omit<ComponentProps<typeof Input>, "value" | "onChange" | "type"> & {
   value: string;
   onChange: (iso: string) => void;
+  /** Datas ISO que possuem cadastro; aparecem destacadas no calendário. */
+  diasComCadastro?: string[];
 };
 
-/** Data sempre no formato brasileiro (dd/mm/aaaa), armazenada internamente como ISO. */
-export function CampoData({ value, onChange, placeholder = "dd/mm/aaaa", onBlur, ...props }: CampoDataProps) {
+/** Data sempre no formato brasileiro (dd/mm/aaaa), armazenada internamente como ISO, com calendário. */
+export function CampoData({ value, onChange, placeholder = "dd/mm/aaaa", onBlur, diasComCadastro = [], className, ...props }: CampoDataProps) {
   const [texto, setTexto] = useState(() => isoParaBR(value));
+  const [aberto, setAberto] = useState(false);
   const ultimoISO = useRef(value);
 
   useEffect(() => {
@@ -144,17 +150,46 @@ export function CampoData({ value, onChange, placeholder = "dd/mm/aaaa", onBlur,
     }
   };
 
+  const escolher = (d: Date | undefined) => {
+    setAberto(false);
+    if (!d) return;
+    const iso = dateParaIso(d);
+    ultimoISO.current = iso;
+    setTexto(isoParaBR(iso));
+    onChange(iso);
+  };
+
   return (
-    <Input
-      {...props}
-      type="text"
-      inputMode="numeric"
-      autoComplete="off"
-      placeholder={placeholder}
-      value={texto}
-      onChange={(e) => aoDigitar(e.target.value)}
-      onBlur={(e) => { onBlur?.(e); setTexto(isoParaBR(ultimoISO.current)); }}
-    />
+    <Popover open={aberto} onOpenChange={setAberto}>
+      <div className="relative w-full">
+        <Input
+          {...props}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder={placeholder}
+          value={texto}
+          className={cn("pr-9", className)}
+          onChange={(e) => aoDigitar(e.target.value)}
+          onBlur={(e) => { onBlur?.(e); setTexto(isoParaBR(ultimoISO.current)); }}
+        />
+        <PopoverTrigger asChild>
+          <Button type="button" variant="ghost" size="icon" className="absolute right-0 top-0 h-10 w-9 text-muted-foreground" aria-label="Abrir calendário" title="Abrir calendário"><CalendarDays className="h-4 w-4" /></Button>
+        </PopoverTrigger>
+      </div>
+      <PopoverContent className="w-auto p-0" align="start">
+        <Calendar
+          mode="single"
+          locale={ptBR}
+          selected={isoParaDate(value)}
+          defaultMonth={isoParaDate(value) ?? new Date()}
+          onSelect={escolher}
+          modifiers={{ comCadastro: diasComCadastro.map((iso) => isoParaDate(iso)).filter((d): d is Date => !!d) }}
+          modifiersClassNames={{ comCadastro: "!bg-emerald-500/30 !text-emerald-200 font-bold ring-1 ring-emerald-400/70" }}
+        />
+        <div className="border-t px-3 py-2 text-[11px] text-muted-foreground"><span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-emerald-500/60 align-middle" />Dias com cadastro</div>
+      </PopoverContent>
+    </Popover>
   );
 }
 

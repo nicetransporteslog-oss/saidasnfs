@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ListaSuspensa } from "@/components/campos";
 import { carregarLogs, type LogSistema } from "@/lib/logs";
+import { fmtMes, mesDeRotulo } from "@/lib/datas";
 
 const quando = (iso: string) => Number.isNaN(new Date(iso).getTime())
   ? iso
@@ -17,6 +18,7 @@ export function Logs({ ativo }: { ativo?: boolean }) {
   const [logs, setLogs] = useState<LogSistema[]>([]);
   const [busca, setBusca] = useState("");
   const [usuario, setUsuario] = useState("");
+  const [mes, setMes] = useState("todos");
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState("");
 
@@ -35,17 +37,22 @@ export function Logs({ ativo }: { ativo?: boolean }) {
       .sort((a, b) => a.localeCompare(b, "pt-BR", { sensitivity: "base" })),
     [logs],
   );
+  const meses = useMemo(
+    () => [...new Set(logs.map((l) => l.criado_em.slice(0, 7)).filter((m) => /^\d{4}-\d{2}$/.test(m)))].sort().reverse(),
+    [logs],
+  );
 
   const filtrados = useMemo(() => {
     const termo = busca.trim().toLocaleLowerCase("pt-BR");
     return logs.filter((l) => {
       if (usuario && l.usuario !== usuario) return false;
+      if (mes !== "todos" && !l.criado_em.startsWith(mes)) return false;
       if (!termo) return true;
       return [l.usuario, l.acao, l.detalhes].some((campo) =>
         campo.toLocaleLowerCase("pt-BR").includes(termo),
       );
     });
-  }, [logs, busca, usuario]);
+  }, [logs, busca, usuario, mes]);
 
   return (
     <Card>
@@ -62,7 +69,7 @@ export function Logs({ ativo }: { ativo?: boolean }) {
         </div>
       </CardHeader>
       <CardContent className="space-y-3 pt-4">
-        <div className="grid gap-3 md:grid-cols-[1fr_240px]">
+        <div className="grid gap-3 md:grid-cols-[1fr_220px_220px]">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-label="Pesquisar logs" />
             <Input
@@ -80,6 +87,14 @@ export function Logs({ ativo }: { ativo?: boolean }) {
             placeholder="Todos os usuários"
             rotuloBusca="Pesquisar usuário..."
             ariaLabel="Filtrar por usuário"
+          />
+          <ListaSuspensa
+            valor={mes === "todos" ? "" : fmtMes(mes)}
+            opcoes={meses.map(fmtMes)}
+            aoMudar={(v) => setMes(v ? mesDeRotulo(v) : "todos")}
+            placeholder="Todos os meses"
+            rotuloBusca="Pesquisar mês..."
+            ariaLabel="Filtrar por mês"
           />
         </div>
 

@@ -22,3 +22,22 @@ export const aplicarMascaraData = (bruto: string) => {
   return d.length > 4 ? `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`
     : d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
 };
+
+/** Nomes dos meses no padrão usado em todas as abas ("novembro de 2026"). */
+export const MESES_PT = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+
+export const fmtMes = (iso: string) =>
+  `${MESES_PT[Number(iso.slice(5, 7)) - 1] ?? iso.slice(5, 7)} de ${iso.slice(0, 4)}`;
+
+export const mesDeRotulo = (rotulo: string) => {
+  const [nome, ano] = rotulo.split(" de ");
+  const i = MESES_PT.findIndex((x) => x === (nome || "").toLocaleLowerCase("pt-BR"));
+  return i >= 0 && ano ? `${ano}-${String(i + 1).padStart(2, "0")}` : "todos";
+};
+
+/** Converte ISO para Date local (sem deslocamento de fuso) e vice-versa. */
+export const isoParaDate = (iso: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8))) : undefined;
+
+export const dateParaIso = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

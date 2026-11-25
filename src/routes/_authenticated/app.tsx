@@ -15,6 +15,7 @@ import { FichaViagem } from "@/components/FichaViagem";
 import DashboardExpedicao from "@/components/DashboardExpedicao";
 import { Logs } from "@/components/Logs";
 import { registrarLog } from "@/lib/logs";
+import { fmtMes, mesDeRotulo } from "@/lib/datas";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -38,14 +39,6 @@ export const Route = createFileRoute("/_authenticated/app")({
 
 const fmtData = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
 const fmtDataCheio = (d: string) => d.split("-").reverse().join("/");
-const MESES_PT = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-/** Rótulo amigável do mês no filtro: "janeiro de 2026". */
-const fmtMes = (m: string) => `${MESES_PT[Number(m.slice(5, 7)) - 1] ?? m.slice(5, 7)} de ${m.slice(0, 4)}`;
-const mesDeRotulo = (rotulo: string) => {
-  const [nome, ano] = rotulo.split(" de ");
-  const i = MESES_PT.findIndex((x) => x === (nome || "").toLocaleLowerCase("pt-BR"));
-  return i >= 0 && ano ? `${ano}-${String(i + 1).padStart(2, "0")}` : "todos";
-};
 const dinheiro = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const ROTULOS_LISTAS: Record<keyof Listas, string> = {
   veiculo: "Veículos", motorista: "Motoristas", ajudante: "Ajudantes", produto: "Produtos",
@@ -240,42 +233,82 @@ function App() {
   const [tab, setTab] = useState("dash");
   const [editando, setEditando] = useState<Viagem | null>(null);
   const [listas, setListas] = useState<Listas>(listasPadrao);
+  const listasRef = useRef(listas);
   const [admin, setAdmin] = useState(false);
   const [semAcesso, setSemAcesso] = useState(false);
   const [modoClaro, setModoClaro] = useState(() => localStorage.getItem("nc-tema") === "claro");
   const nav = useNavigate(); const qc = useQueryClient();
   const erro = (e: unknown) => toast.error("Não foi possível salvar: " + (e instanceof Error ? e.message : "erro"));
+  /** Recarrega registros e listas ao trocar de aba ou ao voltar para a janela. */
+  const recarregarDados = () => {
+    carregarViagens().then((lista) => setVs(lista.map((v) => ({ ...v, nfs: v.nfs.map((n) => ({ ...n, id: n.id ?? crypto.randomUUID() })) })))).catch(() => {});
+    carregarListasNuvem().then((l) => { listasRef.current = l; setListas(l); }).catch(() => {});
+  };
   useEffect(() => {
     meuPapel().then((p) => { setAdmin(p === "admin"); setSemAcesso(p === null); });
-    carregarViagens().then((lista) => setVs(lista.map((v) => ({ ...v, nfs: v.nfs.map((n) => ({ ...n, id: n.id ?? crypto.randomUUID() })) })))).catch(() => {});
-    carregarListasNuvem().then(setListas).catch(() => {});
+    recarregarDados();
+    const aoFocar = () => recarregarDados();
+    window.addEventListener("focus", aoFocar);
+    return () => window.removeEventListener("focus", aoFocar);
   }, []);
+  useEffect(() => { listasRef.current = listas; }, [listas]);
   useEffect(() => {
     document.documentElement.classList.toggle("tema-claro", modoClaro);
     localStorage.setItem("nc-tema", modoClaro ? "claro" : "escuro");
   }, [modoClaro]);
-  const mudarListas = (l0: Listas) => {
+  const aplicarListas = (l0: Listas, registrar = true) => {
     const l = comPadroes(l0);
-    const entradas: string[] = [];
-    const saidas: string[] = [];
-    for (const chave of Object.keys(l) as (keyof Listas)[]) {
-      const antes = new Set(listas[chave] ?? []);
-      const depois = new Set(l[chave] ?? []);
-      const adicionados = [...depois].filter((x) => !antes.has(x));
-      const removidos = [...antes].filter((x) => !depois.has(x));
-      if (adicionados.length) entradas.push(`${ROTULOS_LISTAS[chave]}: ${adicionados.join(", ")}`);
-      if (removidos.length) saidas.push(`${ROTULOS_LISTAS[chave]}: ${removidos.join(", ")}`);
+    const antes = listasRef.current;
+    if (registrar) {
+      const entradas: string[] = [];
+      const saidas: string[] = [];
+      for (const chave of Object.keys(l) as (keyof Listas)[]) {
+        const ant = new Set(antes[chave] ?? []);
+        const dep = new Set(l[chave] ?? []);
+        const adicionados = [...dep].filter((x) => !ant.has(x));
+        const removidos = [...ant].filter((x) => !dep.has(x));
+        if (adicionados.length) entradas.push(`${ROTULOS_LISTAS[chave]}: ${adicionados.join(", ")}`);
+        if (removidos.length) saidas.push(`${ROTULOS_LISTAS[chave]}: ${removidos.join(", ")}`);
+      }
+      if (entradas.length) void registrarLog("Adicionou às listas", entradas.join(" | "));
+      if (saidas.length) void registrarLog("Removeu das listas", saidas.join(" | "), "EXCLUSAO");
     }
-    if (entradas.length) void registrarLog("Adicionou às listas", entradas.join(" | "));
-    if (saidas.length) void registrarLog("Removeu das listas", saidas.join(" | "), "EXCLUSAO");
-    setListas(l); gravarListas(l).catch(erro);
+    listasRef.current = l;
+    setListas(l);
+    gravarListas(l).catch(erro);
+  };
+  const mudarListas = (l0: Listas) => aplicarListas(l0);
+  /** Mescla itens vindos de cadastros/registros sem gerar log de "edição manual". */
+  const mesclarListas = (parciais: Partial<Listas>) =>
+    aplicarListas(comPadroes({ ...listasRef.current, ...parciais }), false);
+  /** Adiciona um item novo a uma lista mestra, já no padrão caixa alta / placa formatada. */
+  const adicionarNaLista = (chave: keyof Listas, valor: string) => {
+    const v = (valor || "").trim().replace(/\s+/g, " ").toLocaleUpperCase("pt-BR");
+    if (!v) return;
+    const final = chave === "veiculo" ? formatarPlaca(v) : v;
+    if ((listasRef.current[chave] ?? []).some((x) => x.toLocaleUpperCase("pt-BR") === final.toLocaleUpperCase("pt-BR"))) return;
+    mesclarListas({ [chave]: [...(listasRef.current[chave] ?? []), final] } as Partial<Listas>);
+  };
+  /** Toda viagem salva (criação ou edição) alimenta as listas usadas nas pesquisas. */
+  const sincronizarListasComViagem = (v: Viagem) => {
+    const juntar = (chave: keyof Listas, valores: string[]) => [
+      ...(listasRef.current[chave] ?? []),
+      ...valores.map((x) => String(x ?? "").trim().replace(/\s+/g, " ").toLocaleUpperCase("pt-BR")).filter(Boolean),
+    ];
+    mesclarListas({
+      veiculo: juntar("veiculo", v.veiculo ? [formatarPlaca(v.veiculo)] : []),
+      motorista: juntar("motorista", [v.motorista]),
+      ajudante: juntar("ajudante", [v.ajudante]),
+      produto: juntar("produto", [v.produto]),
+      local: juntar("local", v.nfs.flatMap((n) => String(n.local || n.cliente || "").split(/\s*(?:\+|\/)\s*/))),
+      faturadaPor: juntar("faturadaPor", v.nfs.map((n) => String(n.faturadaPor ?? ""))),
+      abastecimento: juntar("abastecimento", [String(v.localAbastecimento ?? "")]),
+      formaPagamento: juntar("formaPagamento", [String(v.formaPagamento ?? "")]),
+    });
   };
   /** Ignores registros antigos da aba de programação, que foi removida. */
   const viagens = useMemo(() => vs.filter((v) => !v.ehProgramacao), [vs]);
-  const adicionarSituacao = (s: string) => {
-    if (listas.situacao.some((x) => x.toLocaleUpperCase("pt-BR") === s.toLocaleUpperCase("pt-BR"))) return;
-    mudarListas({ ...listas, situacao: ordenarAlfabetico([...listas.situacao, s]) });
-  };
+  const adicionarSituacao = (s: string) => adicionarNaLista("situacao", s);
   const alterarSituacao = async (v: Viagem, n: NF, sit: string[]) => {
     const nova: Viagem = { ...v, nfs: v.nfs.map((x) => (x.id === n.id ? aplicarSituacoesNota(x, sit) : x)) };
     try {
@@ -307,7 +340,7 @@ function App() {
         </div>
         <div className="hazard" />
       </header>
-      <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); }} className="mx-auto max-w-6xl px-4 pt-4">
+      <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); recarregarDados(); }} className="mx-auto max-w-6xl px-4 pt-4">
         <TabsList className="fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-3 rounded-none border-t-2 border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:grid-cols-6 md:rounded-xl md:border-2 md:p-1.5 md:shadow-sm">
           <TabsTrigger value="dash" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><LayoutDashboard className="h-4 w-4" />Painel</TabsTrigger>
           <TabsTrigger value="notas" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ListChecks className="h-4 w-4" />Notas</TabsTrigger>
@@ -316,23 +349,20 @@ function App() {
           <TabsTrigger value="listas" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Users className="h-4 w-4" />Listas</TabsTrigger>
           <TabsTrigger value="logs" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ScrollText className="h-4 w-4" />Logs</TabsTrigger>
         </TabsList>
-        <TabsContent value="dash"><Dashboard vs={viagens} motoristas={listas.motorista} locaisViagem={listas.localViagem} /></TabsContent>
-        <TabsContent value="notas"><Notas vs={viagens} listas={listas} onAlterarSituacao={alterarSituacao} onAdicionarSituacao={adicionarSituacao} /></TabsContent>
-        <TabsContent value="novo"><Cadastro key={editando?.id ?? "nova"} listas={listas} inicial={editando} onCancel={() => { setEditando(null); setTab("lista"); }}
-          onAdicionarLista={(chave, valor) => {
-            if (listas[chave].some((x) => x.toLocaleUpperCase("pt-BR") === valor.toLocaleUpperCase("pt-BR"))) return;
-            mudarListas({ ...listas, [chave]: ordenarAlfabetico([...listas[chave], valor]) });
-          }}
+        <TabsContent value="dash"><Dashboard vs={viagens} listas={listas} motoristas={listas.motorista} locaisViagem={listas.localViagem} /></TabsContent>
+        <TabsContent value="notas"><Notas vs={viagens} listas={listas} onAlterarSituacao={alterarSituacao} onAdicionarSituacao={adicionarSituacao} onAdicionarLista={adicionarNaLista} diasComCadastro={viagens.map((v) => v.data)} /></TabsContent>
+        <TabsContent value="novo"><Cadastro key={editando?.id ?? "nova"} listas={listas} inicial={editando} diasComCadastro={viagens.map((v) => v.data)} onCancel={() => { setEditando(null); setTab("lista"); }}
+          onAdicionarLista={adicionarNaLista}
           onSave={async (v) => {
           try {
-            await gravarViagem(v); setVs((p) => atualizarViagens(p, v));
+            await gravarViagem(v); setVs((p) => atualizarViagens(p, v)); sincronizarListasComViagem(v);
             void registrarLog(editando ? "Editou viagem" : "Cadastrou viagem", editando ? descreverEdicao(editando, v) : detalhesViagem(v), editando ? "EDICAO" : "CRIACAO");
             toast.success(editando ? "Edição salva com sucesso" : "Viagem cadastrada com sucesso"); setTab("lista"); setEditando(null);
           }
           catch (e) { erro(e); throw e; }
         }} /></TabsContent>
         <TabsContent value="lista">
-          <Lista vs={viagens} onEdit={(v) => { setEditando(v); setTab("novo"); window.scrollTo({ top: 0, behavior: "smooth" }); }} onDel={(id) => {
+          <Lista vs={viagens} listas={listas} onAdicionarLista={adicionarNaLista} diasComCadastro={viagens.map((v) => v.data)} onEdit={(v) => { setEditando(v); setTab("novo"); window.scrollTo({ top: 0, behavior: "smooth" }); }} onDel={(id) => {
             const alvo = viagens.find((v) => v.id === id);
             return apagarViagem(id).then(async () => {
               await registrarLog("Excluiu viagem", alvo ? detalhesViagem(alvo) : `ID ${id}`, "EXCLUSAO");
@@ -347,7 +377,7 @@ function App() {
   );
 }
 
-function Dashboard({ vs, motoristas, locaisViagem }: { vs: Viagem[]; motoristas: string[]; locaisViagem: string[] }) {
+function Dashboard({ vs, listas, motoristas, locaisViagem }: { vs: Viagem[]; listas: Listas; motoristas: string[]; locaisViagem: string[] }) {
   const meses = useMemo(() => [...new Set(vs.map((v) => v.data.slice(0, 7)))].sort(), [vs]);
   const [mes, setMes] = useState("todos");
   const [cam, setCam] = useState("todos");
@@ -357,8 +387,8 @@ function Dashboard({ vs, motoristas, locaisViagem }: { vs: Viagem[]; motoristas:
   const [longa, setLonga] = useState("todas");
   const [motorista, setMotorista] = useState("todos");
   const conc = concluidas(vs);
-  const produtos = pesoPorProduto(conc).map((p) => p.produto);
-  const locais = normalizarLista(conc.flatMap((v) => v.nfs.map((n) => n.local)));
+  const produtos = normalizarLista([...listas.produto, ...pesoPorProduto(conc).map((p) => p.produto)]);
+  const locais = normalizarLista([...listas.local, ...conc.flatMap((v) => v.nfs.map((n) => n.local))]);
   const motoristasDisponiveis = normalizarLista([...motoristas, ...conc.map((v) => v.motorista)]);
   const base = conc.filter((v) => (mes === "todos" || v.data.startsWith(mes)) && (cam === "todos" || v.veiculo.toUpperCase().includes(cam.toUpperCase().trim())) && (produto === "todos" || (v.produto.trim().toUpperCase() || "SEM PRODUTO").includes(produto.toUpperCase().trim())) && (local === "todos" || v.nfs.some((n) => n.local.trim().toUpperCase() === local))
     && (longa === "todas" || (longa === "longas") === !!v.viagemLonga)
@@ -367,7 +397,7 @@ function Dashboard({ vs, motoristas, locaisViagem }: { vs: Viagem[]; motoristas:
   const dias = [...new Set(base.map((v) => v.data))].sort().reverse();
   const filtrado = dia ? base.filter((v) => v.data === dia) : base;
   const porCam = pesoPorCaminhao(filtrado);
-  const todosCam = pesoPorCaminhao(conc).map((c) => c.veiculo);
+  const todosCam = normalizarLista([...listas.veiculo, ...pesoPorCaminhao(conc).map((c) => formatarPlaca(c.veiculo))]);
   const total = filtrado.reduce((s, v) => s + pesoViagem(v), 0);
   const nfs = filtrado.reduce((s, v) => s + nfsValidas(v).length, 0);
   const abastecimentos = abastecimentoAcumulado(base);
@@ -451,7 +481,7 @@ const nfVazia = (): NF => ({ id: crypto.randomUUID(), nf: "", qtde: 0, peso: 0, 
 /** Só descarta notas realmente vazias: qualquer dado preenchido deve ser salvo. */
 const notaVazia = (n: NF) => !n.nf.trim() && !n.qtde && !n.peso && !n.cliente?.trim() && !n.local?.trim() && !n.faturadaPor?.trim() && !n.obs?.trim() && !n.assinada && !n.conferida && !n.concluida && !n.parcial;
 
-function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista }: { onSave: (v: Viagem) => Promise<void>; listas: Listas; inicial: Viagem | null; onCancel: () => void; onAdicionarLista: (chave: keyof Listas, valor: string) => void }) {
+function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasComCadastro }: { onSave: (v: Viagem) => Promise<void>; listas: Listas; inicial: Viagem | null; onCancel: () => void; onAdicionarLista: (chave: keyof Listas, valor: string) => void; diasComCadastro: string[] }) {
   const hoje = new Date().toISOString().slice(0, 10);
   const vazio = (): Omit<Viagem, "id"> => ({ data: hoje, produto: "", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagemLonga: false, nfs: [nfVazia()], fotosCarga: [], romaneio: [], litrosCombustivel: 0, valorAbastecido: 0, kmAbastecido: 0, localAbastecimento: "", formaPagamento: "" });
   const [f, setF] = useState<Omit<Viagem, "id">>(() => inicial
@@ -577,12 +607,12 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista }: { onS
       </div>
       <Card className="cartao-azul"><CardHeader className="cartao-azul-cabecalho"><CardTitle className="font-display uppercase">{inicial ? "Editar viagem" : "Dados da viagem"}</CardTitle></CardHeader>
         <CardContent className="cartao-azul-corpo grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="space-y-1"><Label>Data</Label><CampoData value={f.data} onChange={(v) => set("data", v)} /></div>
+          <div className="space-y-1"><Label>Data</Label><CampoData value={f.data} onChange={(v) => set("data", v)} diasComCadastro={diasComCadastro} /></div>
           <div className="space-y-1"><Label>Veículo (placa)</Label>
             <ListaSuspensa
               ariaLabel="Veículo (placa)" valor={f.veiculo} opcoes={listas.veiculo.map(formatarPlaca)} aoMudar={(v) => set("veiculo", formatarPlaca(v))}
               placeholder="ABC-1D23" rotuloBusca="Pesquisar placa..." rotuloNovo="Nova placa" permitirNovo
-              mensagemSucesso="Placa adicionada com sucesso" formatarNovo={formatarPlaca}
+              mensagemSucesso="Placa adicionada com sucesso" formatarNovo={formatarPlaca} aoAdicionar={adicionarNaLista("veiculo")}
               renderizar={(o) => <PlacaVeiculo texto={o} compacta />}
             />
           </div>
@@ -635,41 +665,52 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista }: { onS
   );
 }
 
-function Lista({ vs, onEdit, onDel }: { vs: Viagem[]; onEdit: (v: Viagem) => void; onDel: (id: string) => void }) {
+function Lista({ vs, listas, onAdicionarLista, diasComCadastro, onEdit, onDel }: { vs: Viagem[]; listas: Listas; onAdicionarLista: (chave: keyof Listas, valor: string) => void; diasComCadastro: string[]; onEdit: (v: Viagem) => void; onDel: (id: string) => void }) {
   const [q, setQ] = useState("");
   const [nota, setNota] = useState("");
+  const [mes, setMes] = useState("todos");
   const [data, setData] = useState("");
   const [veic, setVeic] = useState("");
   const [local, setLocal] = useState("");
-  const sugestoes = [...vs.flatMap((v) => [v.veiculo, v.motorista, v.ajudante, v.produto, ...v.nfs.map((n) => n.nf), ...v.nfs.map((n) => n.local)])];
+  const meses = useMemo(() => [...new Set(vs.map((v) => v.data.slice(0, 7)))].sort().reverse(), [vs]);
+  const sugestoes = ordenarAlfabetico([...new Set([
+    ...vs.flatMap((v) => [v.veiculo, v.motorista, v.ajudante, v.produto, ...v.nfs.map((n) => n.nf), ...v.nfs.map((n) => n.local)]),
+    ...listas.veiculo, ...listas.motorista, ...listas.ajudante, ...listas.produto, ...listas.local,
+  ].filter(Boolean))]);
   const sugestoesNf = vs.flatMap((v) => v.nfs.map((n) => n.nf));
-  const sugestoesVeiculo = vs.map((v) => v.veiculo);
-  const sugestoesLocal = ordenarAlfabetico([...new Set(vs.flatMap((v) => v.nfs.map((n) => n.local).filter(Boolean)))]);
+  const sugestoesVeiculo = ordenarAlfabetico([...new Set([...vs.map((v) => formatarPlaca(v.veiculo)), ...listas.veiculo].filter(Boolean))]);
+  const sugestoesLocal = ordenarAlfabetico([...new Set([...vs.flatMap((v) => v.nfs.map((n) => n.local)), ...listas.local].filter(Boolean))]);
   const l = [...vs]
     .sort((a, b) => b.data.localeCompare(a.data))
     .filter((v) => JSON.stringify(v).toLowerCase().includes(q.toLowerCase()))
     .filter((v) => !nota.trim() || v.nfs.some((n) => n.nf.toUpperCase().includes(nota.trim().toUpperCase())))
+    .filter((v) => (mes === "todos" || v.data.startsWith(mes)))
     .filter((v) => !data || v.data === data)
     .filter((v) => !veic.trim() || v.veiculo.toUpperCase().includes(veic.trim().toUpperCase()))
     .filter((v) => !local.trim() || v.nfs.some((n) => [n.local, n.cliente].some((campo) => campo.toUpperCase().includes(local.trim().toUpperCase()))));
   return (
     <div className="space-y-3">
-      <Card className="cartao-azul"><div className="cartao-azul-cabecalho"><p className="font-display text-sm font-black uppercase tracking-wide">Pesquisa e filtros</p><span className="text-xs opacity-80">NF · Data · Veículo · Local</span></div><CardContent className="cartao-azul-corpo grid grid-cols-1 gap-3 md:grid-cols-5">
+      <Card className="cartao-azul"><div className="cartao-azul-cabecalho"><p className="font-display text-sm font-black uppercase tracking-wide">Pesquisa e filtros</p><span className="text-xs opacity-80">NF · Mês · Data · Veículo · Local</span></div><CardContent className="cartao-azul-corpo grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
         <div className="space-y-1"><Label>Nota fiscal</Label>
           <ListaSuspensa ariaLabel="Nota fiscal" valor={nota} opcoes={sugestoesNf} aoMudar={setNota}
             placeholder="Pesquisar nota fiscal..." rotuloBusca="Pesquisar nota fiscal..." permitirNovo rotuloNovo="Número da nota" mensagemSucesso="Nota adicionada com sucesso" />
         </div>
-        <div className="space-y-1"><Label>Data</Label><CampoData value={data} onChange={setData} /></div>
+        <div className="space-y-1"><Label>Mês</Label>
+          <ListaSuspensa ariaLabel="Filtrar mês dos registros" valor={mes === "todos" ? "" : fmtMes(mes)} opcoes={meses.map(fmtMes)}
+            aoMudar={(v) => setMes(v ? mesDeRotulo(v) : "todos")} placeholder="Todos os meses" rotuloBusca="Pesquisar mês..." />
+        </div>
+        <div className="space-y-1"><Label>Data</Label><CampoData value={data} onChange={setData} diasComCadastro={diasComCadastro} /></div>
         <div className="space-y-1"><Label>Veículo</Label>
           <ListaSuspensa ariaLabel="Veículo" valor={veic} opcoes={sugestoesVeiculo} aoMudar={setVeic}
             placeholder="Pesquisar placa..." rotuloBusca="Pesquisar placa..." permitirNovo rotuloNovo="Nova placa" mensagemSucesso="Placa adicionada com sucesso"
-            renderizar={(o) => <PlacaVeiculo texto={o} compacta />} formatarNovo={formatarPlaca} />
+            aoAdicionar={(v) => onAdicionarLista("veiculo", v)} renderizar={(o) => <PlacaVeiculo texto={o} compacta />} formatarNovo={formatarPlaca} />
         </div>
         <div className="space-y-1"><Label>Local</Label>
           <ListaSuspensa ariaLabel="Local" valor={local} opcoes={sugestoesLocal} aoMudar={setLocal}
-            placeholder="Pesquisar local..." rotuloBusca="Pesquisar local..." permitirNovo rotuloNovo="Novo local" mensagemSucesso="Filtro aplicado" />
+            placeholder="Pesquisar local..." rotuloBusca="Pesquisar local..." permitirNovo rotuloNovo="Novo local" mensagemSucesso="Filtro aplicado"
+            aoAdicionar={(v) => onAdicionarLista("local", v)} />
         </div>
-        <Button variant="outline" className="h-10 self-end" onClick={() => { setQ(""); setNota(""); setData(""); setVeic(""); setLocal(""); }}>Limpar</Button>
+        <Button variant="outline" className="h-10 self-end" onClick={() => { setQ(""); setNota(""); setMes("todos"); setData(""); setVeic(""); setLocal(""); }}>Limpar</Button>
       </CardContent></Card>
       <ListaSuspensa ariaLabel="Buscar registro" valor={q} opcoes={sugestoes} aoMudar={setQ}
         placeholder="Buscar placa, motorista, NF, cliente, local..." rotuloBusca="Buscar placa, motorista, NF, cliente, local..."
@@ -692,21 +733,26 @@ function Lista({ vs, onEdit, onDel }: { vs: Viagem[]; onEdit: (v: Viagem) => voi
 }
 
 /** Todas as notas inseridas, com pesquisa no topo e situação editável na última coluna. */
-function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao }: {
+function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao, onAdicionarLista, diasComCadastro }: {
   vs: Viagem[]; listas: Listas;
   onAlterarSituacao: (v: Viagem, n: NF, sit: string[]) => void;
   onAdicionarSituacao: (s: string) => void;
+  onAdicionarLista: (chave: keyof Listas, valor: string) => void;
+  diasComCadastro: string[];
 }) {
   const [nota, setNota] = useState("");
   const [veic, setVeic] = useState("");
+  const [mes, setMes] = useState("todos");
   const [data, setData] = useState("");
+  const meses = useMemo(() => [...new Set(vs.map((v) => v.data.slice(0, 7)))].sort().reverse(), [vs]);
   const sugestoesNotas = ordenarAlfabetico([...new Set(vs.flatMap((v) => v.nfs.map((n) => n.nf)).filter(Boolean))]);
-  const sugestoesVeiculos = ordenarAlfabetico([...new Set(vs.map((v) => v.veiculo).filter(Boolean))]);
+  const sugestoesVeiculos = ordenarAlfabetico([...new Set([...vs.map((v) => formatarPlaca(v.veiculo)), ...listas.veiculo].filter(Boolean))]);
   const linhas = useMemo(() => vs.flatMap((v) => v.nfs.map((n) => ({ v, n })))
     .filter(({ v, n }) => (!nota.trim() || n.nf.toUpperCase().includes(nota.trim().toUpperCase()))
       && (!veic.trim() || v.veiculo.toUpperCase().includes(veic.trim().toUpperCase()))
+      && (mes === "todos" || v.data.startsWith(mes))
       && (!data || v.data === data))
-    .sort((a, b) => b.v.data.localeCompare(a.v.data)), [vs, nota, veic, data]);
+    .sort((a, b) => b.v.data.localeCompare(a.v.data)), [vs, nota, veic, mes, data]);
   const pesoTotal = linhas.filter(({ n }) => contaNf(n)).reduce((s, { n }) => s + (Number(n.peso) || 0), 0);
   const qtdTotal = linhas.filter(({ n }) => contaNf(n)).reduce((s, { n }) => s + (Number(n.qtde) || 0), 0);
   const cab = "px-1.5 py-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground";
@@ -714,8 +760,8 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao }: {
   return (
     <div className="space-y-3">
       <Card className="cartao-azul">
-        <div className="cartao-azul-cabecalho"><p className="font-display text-sm font-black uppercase tracking-wide">Pesquisa de notas</p><span className="text-xs opacity-80">Número da nota · Veículo · Data</span></div>
-        <CardContent className="cartao-azul-corpo grid grid-cols-1 gap-3 md:grid-cols-4">
+        <div className="cartao-azul-cabecalho"><p className="font-display text-sm font-black uppercase tracking-wide">Pesquisa de notas</p><span className="text-xs opacity-80">Número da nota · Veículo · Mês · Data</span></div>
+        <CardContent className="cartao-azul-corpo grid grid-cols-1 gap-3 md:grid-cols-5">
           <div className="space-y-1"><Label>Número da nota</Label>
             <ListaSuspensa ariaLabel="Número da nota" valor={nota} opcoes={sugestoesNotas} aoMudar={setNota}
               placeholder="Pesquisar nota..." rotuloBusca="Pesquisar nota..." permitirNovo rotuloNovo="Número da nota" mensagemSucesso="Pesquisa aplicada" />
@@ -723,10 +769,14 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao }: {
           <div className="space-y-1"><Label>Veículo</Label>
             <ListaSuspensa ariaLabel="Veículo das notas" valor={veic} opcoes={sugestoesVeiculos} aoMudar={setVeic}
               placeholder="Pesquisar placa..." rotuloBusca="Pesquisar placa..." permitirNovo rotuloNovo="Nova placa" mensagemSucesso="Pesquisa aplicada"
-              renderizar={(o) => <PlacaVeiculo texto={o} compacta />} formatarNovo={formatarPlaca} />
+              aoAdicionar={(v) => onAdicionarLista("veiculo", v)} renderizar={(o) => <PlacaVeiculo texto={o} compacta />} formatarNovo={formatarPlaca} />
           </div>
-          <div className="space-y-1"><Label>Data</Label><CampoData value={data} onChange={setData} /></div>
-          <Button variant="outline" className="h-10 self-end" onClick={() => { setNota(""); setVeic(""); setData(""); }}>Limpar pesquisa</Button>
+          <div className="space-y-1"><Label>Mês</Label>
+            <ListaSuspensa ariaLabel="Filtrar mês das notas" valor={mes === "todos" ? "" : fmtMes(mes)} opcoes={meses.map(fmtMes)}
+              aoMudar={(v) => setMes(v ? mesDeRotulo(v) : "todos")} placeholder="Todos os meses" rotuloBusca="Pesquisar mês..." />
+          </div>
+          <div className="space-y-1"><Label>Data</Label><CampoData value={data} onChange={setData} diasComCadastro={diasComCadastro} /></div>
+          <Button variant="outline" className="h-10 self-end" onClick={() => { setNota(""); setVeic(""); setMes("todos"); setData(""); }}>Limpar pesquisa</Button>
         </CardContent>
       </Card>
       <Card className="cartao-azul">
