@@ -50,7 +50,7 @@ function Painel({ titulo, hint, children }: { titulo: string; hint?: string; chi
   );
 }
 
-export default function DashboardExpedicao({ viagens }: { viagens: Viagem[] }) {
+export default function DashboardExpedicao({ viagens, motoristasCadastrados }: { viagens: Viagem[]; motoristasCadastrados: string[] }) {
   const [busca, setBusca] = useState("");
   const [ordem, setOrdem] = useState<{ chave: ChaveOrdem; dir: 1 | -1 }>({ chave: "peso", dir: -1 });
 
@@ -59,7 +59,9 @@ export default function DashboardExpedicao({ viagens }: { viagens: Viagem[] }) {
     const totalPeso = viagens.reduce((s, v) => s + pesoViagem(v), 0);
     const totalQtde = notas.reduce((s, { n }) => s + (Number(n.qtde) || 0), 0);
     const totalNfs = notas.length;
-    const motoristas = new Set(viagens.map((v) => texto(v.motorista)).filter((m) => m !== "SEM INFORMAÇÃO")).size;
+    const cadastrados = new Set(motoristasCadastrados.map((m) => texto(m)).filter((m) => m !== "SEM INFORMAÇÃO"));
+    const motoristasComViagem = new Set(viagens.map((v) => texto(v.motorista)).filter((m) => cadastrados.has(m)));
+    const motoristas = motoristasComViagem.size;
     const veiculos = new Set(viagens.map((v) => formatarPlaca(v.veiculo)).filter(Boolean)).size;
     const conferencia = totalNfs ? (notas.filter(({ n }) => n.conferida).length / totalNfs) * 100 : 0;
 
@@ -84,7 +86,9 @@ export default function DashboardExpedicao({ viagens }: { viagens: Viagem[] }) {
       motoristaMap.set(motorista, e);
     }
     const porMotorista = [...motoristaMap.values()].sort((a, b) => b.peso - a.peso);
-    const motoristaTop = [...porMotorista].sort((a, b) => b.viagens - a.viagens || b.peso - a.peso)[0];
+    const motoristaTop = [...porMotorista]
+      .filter((m) => cadastrados.has(m.motorista) && m.viagens > 0)
+      .sort((a, b) => b.viagens - a.viagens || b.peso - a.peso)[0];
 
     const porDia = pesoPorDia(viagens);
     const porProduto = pesoPorProduto(viagens);
@@ -96,7 +100,7 @@ export default function DashboardExpedicao({ viagens }: { viagens: Viagem[] }) {
 
     return { notas, totalPeso, totalQtde, totalNfs, motoristas, veiculos, conferencia,
       porCliente, porMotorista, motoristaTop, porDia, porProduto, porVeiculo, veiculoTop };
-  }, [viagens]);
+  }, [viagens, motoristasCadastrados]);
 
   const linhas = useMemo(() => {
     const q = busca.trim().toLocaleLowerCase("pt-BR");

@@ -308,7 +308,7 @@ function App() {
           <TabsTrigger value="listas" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Users className="h-4 w-4" />Listas</TabsTrigger>
           <TabsTrigger value="logs" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ScrollText className="h-4 w-4" />Logs</TabsTrigger>
         </TabsList>
-        <TabsContent value="dash"><Dashboard vs={viagens} /></TabsContent>
+        <TabsContent value="dash"><Dashboard vs={viagens} motoristas={listas.motorista} /></TabsContent>
         <TabsContent value="notas"><Notas vs={viagens} listas={listas} onAlterarSituacao={alterarSituacao} onAdicionarSituacao={adicionarSituacao} /></TabsContent>
         <TabsContent value="novo"><Cadastro key={editando?.id ?? "nova"} listas={listas} inicial={editando} onCancel={() => { setEditando(null); setTab("lista"); }}
           onAdicionarLista={(chave, valor) => {
@@ -339,7 +339,7 @@ function App() {
   );
 }
 
-function Dashboard({ vs }: { vs: Viagem[] }) {
+function Dashboard({ vs, motoristas }: { vs: Viagem[]; motoristas: string[] }) {
   const meses = useMemo(() => [...new Set(vs.map((v) => v.data.slice(0, 7)))].sort(), [vs]);
   const [mes, setMes] = useState("todos");
   const [cam, setCam] = useState("todos");
@@ -414,7 +414,7 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
         <p className="col-span-2 w-full text-xs text-muted-foreground sm:order-last">Todas as viagens. NFs reagendadas, canceladas e devolução não entram.</p>
       </div>
 
-      <DashboardExpedicao viagens={filtrado} />
+      <DashboardExpedicao viagens={filtrado} motoristasCadastrados={motoristas} />
     </div>
   );
 }
