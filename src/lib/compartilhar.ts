@@ -42,16 +42,45 @@ Celular: ${simNao(!!v.celular)} | Cartão: ${simNao(!!v.cartao)} | Rastreado: ${
 Faturada por: ${v.faturadaPor || "—"}${resumoAbastecimento(v) ? `\nAbastecimento: ${resumoAbastecimento(v)}` : ""}${v.obs ? `\nObs.: ${v.obs}` : ""}`;
 }
 
-function css(nome: string, fallback: string) {
-  return getComputedStyle(document.documentElement).getPropertyValue(nome).trim() || fallback;
+function caminhoArredondado(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  const raio = Math.min(r, w / 2, h / 2);
+  g.beginPath();
+  g.moveTo(x + raio, y);
+  g.lineTo(x + w - raio, y);
+  g.quadraticCurveTo(x + w, y, x + w, y + raio);
+  g.lineTo(x + w, y + h - raio);
+  g.quadraticCurveTo(x + w, y + h, x + w - raio, y + h);
+  g.lineTo(x + raio, y + h);
+  g.quadraticCurveTo(x, y + h, x, y + h - raio);
+  g.lineTo(x, y + raio);
+  g.quadraticCurveTo(x, y, x + raio, y);
+  g.closePath();
 }
 
-/** Ícone de placa no mesmo estilo da interface, desenhado direto no canvas. */
-function desenharPlaca(g: CanvasRenderingContext2D, x: number, y: number, cor: string) {
-  g.fillStyle = "#ffffff"; g.fillRect(x, y, 26, 16);
-  g.strokeStyle = "#202020"; g.lineWidth = 1.5; g.strokeRect(x, y, 26, 16);
-  g.fillStyle = cor; g.fillRect(x + 1.5, y + 1.5, 23, 5);
-  g.fillStyle = "#ffffff"; g.font = "bold 5px Barlow, sans-serif"; g.fillText("FROTA", x + 3, y + 5.5);
+function caminhoTopoArredondado(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  const raio = Math.min(r, w / 2, h / 2);
+  g.beginPath();
+  g.moveTo(x, y + h);
+  g.lineTo(x, y + raio);
+  g.quadraticCurveTo(x, y, x + raio, y);
+  g.lineTo(x + w - raio, y);
+  g.quadraticCurveTo(x + w, y, x + w, y + raio);
+  g.lineTo(x + w, y + h);
+  g.closePath();
+}
+
+/** Placa do veículo igual à da interface: moldura preta, faixa azul e bandeira. */
+function desenharPlaca(g: CanvasRenderingContext2D, x: number, y: number, texto: string) {
+  const w = 92;
+  const h = 30;
+  g.fillStyle = "#ffffff"; g.fillRect(x, y, w, h);
+  g.strokeStyle = "#000000"; g.lineWidth = 1.5; g.strokeRect(x, y, w, h);
+  g.fillStyle = "#0b2a4a"; g.fillRect(x + 1.5, y + 1.5, w - 3, 10);
+  g.fillStyle = "#ffffff"; g.font = "bold 7px Barlow, sans-serif"; g.fillText("FROTA", x + 5, y + 8.5);
+  g.fillStyle = "#009c3b"; g.fillRect(x + w - 17, y + 3, 7, 7);
+  g.fillStyle = "#ffdf00"; g.fillRect(x + w - 15, y + 4.5, 4, 4);
+  g.fillStyle = "#111827"; g.font = "bold 14px ui-monospace, monospace";
+  g.fillText(formatarPlaca(texto).slice(0, 9), x + 5, y + 24);
 }
 
 /** Ícone de motorista (pessoa) ou ajudante (capacete) desenhado no canvas. */
@@ -67,8 +96,9 @@ function desenharPessoa(g: CanvasRenderingContext2D, x: number, y: number, cor: 
   }
 }
 
-/** Desenha a ficha em uma única folha A4 paisagem (1123 x 794), compacta para caber ~40 notas. */
+/** Desenha a mesma ficha exibida no sistema em uma folha A4 paisagem (1123 x 794). */
 export async function imagemViagem(v: Viagem): Promise<Blob> {
+  if (document.fonts?.ready) await document.fonts.ready;
   const r = resumo(v);
   const nfs = ordenarNotasPorEntrega(v.nfs);
   const W = 1123;
@@ -77,159 +107,201 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   c.width = W; c.height = H;
   const g = c.getContext("2d")!;
 
-  const azul = css("--primary", "#1e40af");
-  const dourado = css("--chart-2", "#b8860b");
-  const cinzaEscuro = css("--secondary", "#1f2937");
-  const texto = "#000000";
-  const cinza = "#000000";
-  const linha = "#cbd5e1";
-  const M = 40;
-  const dir = (s: string, x: number, y: number) => g.fillText(s, x - g.measureText(s).width, y);
-
-  g.fillStyle = "#ffffff"; g.fillRect(0, 0, W, H);
-  g.fillStyle = azul; g.fillRect(0, 0, W, 54);
-  g.fillStyle = dourado; g.fillRect(0, 54, W * 0.35, 5); g.fillStyle = cinzaEscuro; g.fillRect(W * 0.35, 54, W, 5);
-  g.fillStyle = "#ffffff"; g.font = "bold 34px 'Barlow Condensed', sans-serif"; g.fillText("NC SERVICE", M, 38);
-  g.font = "bold 16px Barlow, sans-serif"; dir(`FICHA DE VIAGEM · ${dataBR(v.data)}`, W - M, 37);
-
-  // Uma única linha com os oito campos principais.
-  let y = 78;
-  const campo = (rot: string, val: string, x: number, destaque = false, icone?: (ix: number, iy: number) => void, cor?: string, tam?: number) => {
-    g.fillStyle = cinza; g.font = "bold 11px Barlow, sans-serif"; g.fillText(rot.toUpperCase(), x, y);
-    if (icone) icone(x, y + 3);
-    g.fillStyle = cor ?? (destaque ? azul : texto); g.font = `bold ${tam ?? (destaque ? 17 : 16)}px Barlow, sans-serif`;
-    g.fillText((val || "—").slice(0, icone ? 10 : 14), x + (icone ? 31 : 0), y + 17);
+  const azul = "#0b2a4a";
+  const preto = "#000000";
+  const branco = "#ffffff";
+  const amarelo = "#fde047";
+  const vermelho = "#dc2626";
+  const cinzaTexto = "#1f2937";
+  const M = 24;
+  const x0 = M;
+  const y0 = M;
+  const cw = W - M * 2;
+  const ch = H - M * 2;
+  const x = x0 + 16;
+  const larguraCorpo = cw - 32;
+  const direita = x0 + cw - 16;
+  const dir = (s: string, px: number, py: number) => g.fillText(s, px - g.measureText(s).width, py);
+  const linha = (py: number, cor = azul, espessura = 2) => {
+    g.strokeStyle = cor; g.lineWidth = espessura;
+    g.beginPath(); g.moveTo(x, py); g.lineTo(x + larguraCorpo, py); g.stroke();
   };
-  const largura = (W - M * 2) / 8;
-  campo("Veículo", formatarPlaca(v.veiculo), M, false, (ix, iy) => desenharPlaca(g, ix, iy, azul));
-  campo("Produto", v.produto, M + largura);
-  campo("Motorista", v.motorista, M + largura * 2, false, (ix, iy) => desenharPessoa(g, ix, iy, cinzaEscuro));
-  campo("Ajudante", v.ajudante, M + largura * 3, false, (ix, iy) => desenharPessoa(g, ix, iy, cinzaEscuro, dourado));
-  campo("Entrada", kg(v.entrada), M + largura * 4, true);
-  campo("Saída", kg(v.saida), M + largura * 5, true);
-  campo("Líquido", kg(r.liquido), M + largura * 6, true);
-  campo("Diferença", kg(r.diferenca), M + largura * 7, false, undefined, "#dc2626", 20);
-  y += 34;
-  g.fillStyle = linha; g.fillRect(M, y, W - M * 2, 2);
-  y += 16;
 
-  // Linha compacta com os dados da viagem que ficavam fora da ficha.
-  const chip = (rot: string, val: string, x: number, largura: number, yy: number) => {
-    g.fillStyle = cinza; g.font = "bold 9px Barlow, sans-serif";
-    const rotulo = `${rot}:`;
-    g.fillText(rotulo, x, yy);
-    const usado = g.measureText(rotulo).width + 3;
-    g.fillStyle = texto; g.font = "bold 11px Barlow, sans-serif";
-    let valor = String(val || "—");
-    while (g.measureText(valor).width > largura - usado && valor.length > 3) valor = valor.slice(0, -2);
-    g.fillText(valor, x + usado, yy);
+  g.fillStyle = branco; g.fillRect(0, 0, W, H);
+  caminhoArredondado(g, x0, y0, cw, ch, 12);
+  g.fillStyle = branco; g.fill();
+
+  const alturaCabecalho = 92;
+  caminhoTopoArredondado(g, x0, y0, cw, alturaCabecalho, 12);
+  g.fillStyle = azul; g.fill();
+
+  // Cabeçalho: identificação da viagem à esquerda e totais com caixa preta à direita.
+  g.fillStyle = branco;
+  g.font = "bold 22px 'Barlow Condensed', sans-serif";
+  g.fillText(`VIAGEM ${dataBR(v.data)}`, x, y0 + 31);
+
+  desenharPlaca(g, x, y0 + 46, v.veiculo);
+  desenharPessoa(g, x + 106, y0 + 49, branco);
+  g.font = "bold 13px Barlow, sans-serif";
+  g.fillText((v.motorista || "—").slice(0, 18), x + 126, y0 + 63);
+  desenharPessoa(g, x + 290, y0 + 49, branco, amarelo);
+  g.fillText((v.ajudante || "—").slice(0, 18), x + 310, y0 + 63);
+  g.fillText((v.produto || "SEM PRODUTO").toUpperCase().slice(0, 20), x + 500, y0 + 63);
+
+  ([
+    ["Peso total NFs", kg(r.peso)],
+    ["Quantidade de amarrados", String(r.qtd)],
+    ["Qtde. total de NFs", String(v.nfs.length)],
+  ] as const).forEach(([rotulo, valor], i) => {
+    const base = y0 + 26 + i * 26;
+    const textoRotulo = rotulo.toUpperCase();
+    g.font = "bold 10px Barlow, sans-serif";
+    const larguraRotulo = g.measureText(textoRotulo).width;
+    g.font = "bold 22px 'Barlow Condensed', sans-serif";
+    const larguraValor = g.measureText(valor).width;
+    const px = direita - larguraRotulo - 10 - larguraValor;
+    caminhoArredondado(g, px, base - 12, larguraRotulo + 10, 16, 3);
+    g.fillStyle = preto; g.fill();
+    g.fillStyle = branco; g.font = "bold 10px Barlow, sans-serif"; g.fillText(textoRotulo, px + 5, base);
+    g.fillStyle = amarelo; g.font = "bold 22px 'Barlow Condensed', sans-serif"; g.fillText(valor, px + larguraRotulo + 16, base + 5);
+  });
+
+  // Corpo: quatro pesos, oito detalhes, observações e a tabela de notas.
+  let y = y0 + alturaCabecalho + 18;
+  const campo = (rotulo: string, valor: string, px: number, cor = preto, tamanho = 16) => {
+    g.fillStyle = preto; g.font = "bold 10px Barlow, sans-serif"; g.fillText(rotulo.toUpperCase(), px, y);
+    g.fillStyle = cor; g.font = `bold ${tamanho}px 'Barlow Condensed', sans-serif`; g.fillText(valor || "—", px, y + 18);
   };
-  const passo = (W - M * 2) / 7;
-  chip("PAL", String(v.paletes || 0), M, passo, y);
-  chip("PERFIL", v.perfil, M + passo, passo, y);
-  chip("NF AC.", v.nfAcompanhar || "", M + passo * 2, passo, y);
-  chip("CEL", simNao(!!v.celular), M + passo * 3, passo, y);
-  chip("CART", simNao(!!v.cartao), M + passo * 4, passo, y);
-  chip("RAST", simNao(!!v.rastreado), M + passo * 5, passo, y);
-  chip("V. LONGA", simNao(!!v.viagemLonga), M + passo * 6, passo, y);
+  const passo4 = larguraCorpo / 4;
+  campo("Peso entrada", kg(v.entrada), x);
+  campo("Peso saída", kg(v.saida), x + passo4);
+  campo("Peso líquido", kg(r.liquido), x + passo4 * 2);
+  campo("Diferença", kg(r.diferenca), x + passo4 * 3, vermelho, 22);
+  y += 30;
+  linha(y);
+  y += 14;
 
-  const linhaExtra = [
-    v.faturadaPor ? `FATURADA POR: ${v.faturadaPor}` : "",
-    resumoAbastecimento(v) ? `ABASTECIMENTO: ${resumoAbastecimento(v)}` : "",
-    v.obs ? `OBS: ${v.obs}` : "",
-  ].filter(Boolean).join("  |  ");
-  g.fillStyle = texto; g.font = "bold 11px Barlow, sans-serif";
-  g.fillText(linhaExtra.slice(0, 165), M, y + 17);
-  y += 34;
+  const detalhe = (rotulo: string, valor: string, px: number) => {
+    g.fillStyle = preto; g.font = "bold 9px Barlow, sans-serif"; g.fillText(rotulo.toUpperCase(), px, y);
+    g.fillStyle = preto; g.font = "bold 11px Barlow, sans-serif"; g.fillText((valor || "—").slice(0, 18), px, y + 14);
+  };
+  const passo8 = larguraCorpo / 8;
+  detalhe("Paletes", String(v.paletes || 0), x);
+  detalhe("Perfil", v.perfil, x + passo8);
+  detalhe("NF p/ acompanhar", v.nfAcompanhar || "", x + passo8 * 2);
+  detalhe("Faturada por", v.faturadaPor || "", x + passo8 * 3);
+  detalhe("Celular", simNao(!!v.celular), x + passo8 * 4);
+  detalhe("Cartão", simNao(!!v.cartao), x + passo8 * 5);
+  detalhe("Rastreado", simNao(!!v.rastreado), x + passo8 * 6);
+  detalhe("Viagem longa", simNao(!!v.viagemLonga), x + passo8 * 7);
+  y += 24;
+  linha(y);
+  y += 12;
 
-  g.fillStyle = texto; g.font = "bold 16px 'Barlow Condensed', sans-serif";
-  g.fillText("NOTAS FISCAIS", M, y);
-  y += 8;
+  const abastecimento = resumoAbastecimento(v);
+  if (abastecimento) {
+    detalhe("Abastecimento", abastecimento, x);
+    y += 22;
+    linha(y);
+    y += 12;
+  }
+  if (v.obs) {
+    g.fillStyle = preto; g.font = "bold 10px Barlow, sans-serif";
+    g.fillText(`OBS.: ${v.obs}`.slice(0, 180), x, y);
+    y += 20;
+    linha(y);
+    y += 12;
+  }
 
-  const alturaCabecalho = 20;
-  g.fillStyle = "#e2e8f0"; g.fillRect(M, y, W - M * 2, alturaCabecalho);
-  g.fillStyle = texto; g.font = "bold 13px Barlow, sans-serif";
-  const baseCabecalho = y + 14;
-  const xNf = M + 6, xQtd = 150, xFat = 210, xLocal = 385, xPeso = 820, xEnt = 880, xCheck = 1000;
-  g.fillText("NF", xNf, baseCabecalho);
-  g.fillText("QTD", xQtd, baseCabecalho);
-  g.fillText("FATURADA POR", xFat, baseCabecalho);
-  g.fillText("LOCAL / OBSERVAÇÃO", xLocal, baseCabecalho);
-  dir("PESO", xPeso, baseCabecalho);
-  g.fillText("ENTREGA", xEnt, baseCabecalho);
-  g.fillText("OK", xCheck, baseCabecalho);
-  y += alturaCabecalho;
+  const alturaCabecalhoTabela = 18;
+  g.fillStyle = branco; g.fillRect(x, y, larguraCorpo, alturaCabecalhoTabela);
+  const xNf = x + 4;
+  const xQtd = x + 74;
+  const xFat = x + 144;
+  const xLocal = x + 294;
+  const xPeso = x + 700;
+  const xEnt = x + 780;
+  const xCheck = x + 970;
+  g.fillStyle = preto; g.font = "bold 10px Barlow, sans-serif";
+  g.fillText("NF", xNf, y + 13);
+  g.fillText("QTD", xQtd, y + 13);
+  g.fillText("FATURADA POR", xFat, y + 13);
+  g.fillText("LOCAL / OBSERVAÇÃO", xLocal, y + 13);
+  dir("PESO", xPeso, y + 13);
+  g.fillText("ENTREGA", xEnt, y + 13);
+  g.fillText("OK", xCheck, y + 13);
+  linha(y + alturaCabecalhoTabela);
+  y += alturaCabecalhoTabela;
 
-  // Altura das linhas se adapta para manter tudo em uma única página A4 paisagem.
-  const fimNotas = H - 148;
-  const altLinha = Math.max(6, Math.min(30, (fimNotas - y) / Math.max(nfs.length, 1)));
-  const tamFonte = Math.max(9, Math.min(16, Math.round(altLinha * 0.85)));
+  // Altura das linhas se adapta para manter toda a ficha em uma única página A4 paisagem.
+  const sigY = H - 24 - 62;
+  const fimNotas = sigY - 14;
+  const altLinha = Math.max(7, Math.min(18, (fimNotas - y) / Math.max(nfs.length, 1)));
+  const tamFonte = Math.max(7, Math.min(11, Math.round(altLinha * 0.78)));
 
   for (const n of nfs) {
-    if (semNumeroNF(n)) { g.fillStyle = "#fde047"; g.fillRect(M, y, W - M * 2, altLinha); }
-    g.fillStyle = linha; g.fillRect(M, y + altLinha - 1, W - M * 2, 1);
-    g.globalAlpha = 1;
-    g.fillStyle = texto; g.font = `${tamFonte}px Barlow, sans-serif`;
+    const semNumero = semNumeroNF(n);
+    if (semNumero) { g.fillStyle = amarelo; g.fillRect(x, y, larguraCorpo, altLinha); }
+    const corLinha = semNumero ? cinzaTexto : preto;
+    g.globalAlpha = !contaNf(n) && !semNumero ? 0.55 : 1;
     const baseLinha = y + Math.max(7, Math.min(altLinha - 1, Math.round(altLinha * 0.8)));
-    g.fillText((n.nf || "—").slice(0, 12), xNf, baseLinha);
+    let pxNf = xNf;
+    g.fillStyle = corLinha; g.font = `${tamFonte}px Barlow, sans-serif`;
+    if (n.tipoDocumento === "ORÇAMENTO") {
+      g.fillStyle = azul; g.fillRect(pxNf, baseLinha - tamFonte, 22, tamFonte + 2);
+      g.fillStyle = branco; g.font = `bold ${Math.max(6, tamFonte - 2)}px Barlow, sans-serif`;
+      g.fillText("Orç", pxNf + 2, baseLinha);
+      pxNf += 25;
+      g.fillStyle = corLinha; g.font = `${tamFonte}px Barlow, sans-serif`;
+    }
+    g.fillText((n.nf || "—").slice(0, 12), pxNf, baseLinha);
     g.fillText(String(Number(n.qtde) || 0), xQtd, baseLinha);
     g.fillText((n.faturadaPor || "—").slice(0, 20), xFat, baseLinha);
-    g.fillText(`${n.local || n.tipo || "—"}${n.obs ? ` · Obs: ${n.obs}` : ""}`.slice(0, 52), xLocal, baseLinha);
+    g.fillText(`${n.local || n.tipo || "—"}${n.obs ? ` · Obs.: ${n.obs}` : ""}`.slice(0, 52), xLocal, baseLinha);
     g.font = `bold ${tamFonte}px Barlow, sans-serif`;
     dir(kg(Number(n.peso) || 0), xPeso, baseLinha);
-    g.fillStyle = texto; g.font = `${tamFonte}px Barlow, sans-serif`;
-    g.fillText(`Entrega ${numeroEntrega(n)}${n.parcial ? " (Parcial)" : ""}`.slice(0, 16), xEnt, baseLinha);
-    const tamanhoCaixa = Math.max(10, Math.min(15, altLinha - 1));
-    g.strokeStyle = "#000000"; g.lineWidth = 1.8;
-    g.strokeRect(xCheck, baseLinha - tamanhoCaixa + 2, tamanhoCaixa, tamanhoCaixa);
+    const entrega = numeroEntrega(n);
+    const textoEntrega = `${entrega !== "—" ? `Entrega ${entrega}` : n.tipo || "—"}${n.parcial ? " Parcial" : ""}${n.concluida ? " ✓" : ""}`.slice(0, 18);
+    g.fillStyle = corLinha; g.font = `${tamFonte}px Barlow, sans-serif`;
+    g.fillText(textoEntrega, xEnt, baseLinha);
+
+    const caixa = Math.max(10, Math.min(14, altLinha - 1));
+    g.strokeStyle = corLinha; g.lineWidth = 1.2;
+    g.strokeRect(xCheck, baseLinha - caixa + 2, caixa, caixa);
     if (n.conferida) {
       g.beginPath();
-      g.moveTo(xCheck + 2, baseLinha - tamanhoCaixa / 2 + 3);
-      g.lineTo(xCheck + tamanhoCaixa / 2, baseLinha + 1);
-      g.lineTo(xCheck + tamanhoCaixa - 1, baseLinha - tamanhoCaixa + 3);
+      g.moveTo(xCheck + 2, baseLinha - caixa / 2 + 3);
+      g.lineTo(xCheck + caixa / 2, baseLinha + 1);
+      g.lineTo(xCheck + caixa - 1, baseLinha - caixa + 3);
       g.stroke();
     }
+    if (!contaNf(n) && !semNumero) {
+      g.strokeStyle = corLinha; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(x + 2, y + altLinha / 2); g.lineTo(x + larguraCorpo - 2, y + altLinha / 2); g.stroke();
+    }
+    g.globalAlpha = 1;
+    g.strokeStyle = "rgba(11, 42, 74, 0.35)"; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x, y + altLinha); g.lineTo(x + larguraCorpo, y + altLinha); g.stroke();
     y += altLinha;
   }
   if (nfs.length === 0) {
-    g.fillStyle = cinza; g.font = "16px Barlow, sans-serif"; g.fillText("Sem notas fiscais.", xNf, y + 18);
+    g.fillStyle = preto; g.font = "12px Barlow, sans-serif"; g.fillText("Sem notas fiscais.", xNf, y + 14);
   }
 
-  // Duas linhas para assinatura do motorista e do ajudante.
-  const linhaAssinatura = (rotulo: string, nome: string, yy: number) => {
-    g.strokeStyle = "#334155"; g.lineWidth = 1;
-    g.beginPath(); g.moveTo(M, yy); g.lineTo(W - M, yy); g.stroke();
-    g.fillStyle = texto; g.font = "bold 11px Barlow, sans-serif";
-    g.fillText(`${rotulo}: ${nome || "—"}`, M, yy + 13);
-  };
-  linhaAssinatura("Motorista", v.motorista, H - 124);
-  linhaAssinatura("Ajudante", v.ajudante, H - 92);
+  // Assinaturas lado a lado, como na ficha exibida no sistema.
+  const metade = (larguraCorpo - 24) / 2;
+  g.strokeStyle = preto; g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(x, sigY); g.lineTo(x + metade, sigY);
+  g.moveTo(x + metade + 24, sigY); g.lineTo(x + larguraCorpo, sigY);
+  g.stroke();
+  g.fillStyle = preto; g.font = "bold 11px Barlow, sans-serif";
+  g.fillText(`MOTORISTA: ${v.motorista || "—"}`, x, sigY + 15);
+  g.fillText(`AJUDANTE: ${v.ajudante || "—"}`, x + metade + 24, sigY + 15);
 
-  // Totais no canto inferior direito, com rótulo e número em branco dentro de faixa preta.
-  g.fillStyle = "#000000"; g.fillRect(M, H - 66, W - M * 2, 48);
-  const etiqueta = (textoEtiqueta: string, x: number, base: number) => {
-    g.font = "bold 11px Barlow, sans-serif";
-    const largura = g.measureText(textoEtiqueta).width;
-    g.fillStyle = "#ffffff"; g.fillText(textoEtiqueta, x, base);
-    return largura;
-  };
-  ([
-    ["PESO TOTAL DAS NFs:", kg(r.peso)],
-    ["QUANTIDADE DE AMARRADOS:", String(r.qtd)],
-    ["QTDE. TOTAL DE NFs:", String(v.nfs.length)],
-  ] as const).forEach(([rotulo, valor], i) => {
-    const base = H - 54 - i * 16;
-    g.font = "bold 11px Barlow, sans-serif";
-    const larguraRotulo = g.measureText(rotulo).width;
-    g.font = "bold 15px Barlow, sans-serif";
-    const larguraValor = g.measureText(valor).width;
-    const x = W - M - 12 - larguraRotulo - 8 - larguraValor;
-    const xValor = x + etiqueta(rotulo, x, base) + 8;
-    g.fillStyle = "#ffffff"; g.font = "bold 15px Barlow, sans-serif";
-    g.fillText(valor, xValor, base + 1);
-  });
+  caminhoArredondado(g, x0, y0, cw, ch, 12);
+  g.strokeStyle = azul; g.lineWidth = 2; g.stroke();
 
-  g.fillStyle = cinza; g.font = "12px Barlow, sans-serif"; g.fillText("NC Service · Ficha de viagem · Página 1/1", M, H - 8);
   return new Promise((resolve) => c.toBlob((b) => resolve(b!), "image/png"));
 }
 
