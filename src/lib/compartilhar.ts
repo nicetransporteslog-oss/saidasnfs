@@ -1,4 +1,4 @@
-import { kg, pesoViagem, pesoLiquido, diferencaViagem, contaNf, formatarPlaca, nfsValidas, ordenarNotasPorEntrega, semNumeroNF, type Viagem, type NF } from "./viagens";
+import { kg, kgComSinal, pesoViagem, pesoLiquido, diferencaViagem, contaNf, formatarPlaca, nfsValidas, ordenarNotasPorEntrega, semNumeroNF, type Viagem, type NF } from "./viagens";
 
 const dataBR = (d: string) => d.split("-").reverse().join("/");
 const numeroEntrega = (n: NF) => (n.tipo.match(/\d+/) ?? [])[0] ?? "—";
@@ -36,7 +36,7 @@ ${notas || "—"}
 Peso total NFs: ${kg(r.peso)} | Qtde. total de NFs: ${v.nfs.length} | Quantidade de amarrados: ${r.qtd}
 Entrada: ${kg(v.entrada)} | Saída: ${kg(v.saida)}
 Peso líquido: ${kg(r.liquido)}
-Diferença: ${kg(r.diferenca)}
+Diferença: ${kgComSinal(r.diferenca)}
 Paletes: ${v.paletes || 0} | Perfil: ${v.perfil || "—"} | NF p/ acompanhar: ${v.nfAcompanhar || "—"}
 Celular: ${simNao(!!v.celular)} | Cartão: ${simNao(!!v.cartao)} | Rastreado: ${simNao(!!v.rastreado)} | Viagem longa: ${simNao(!!v.viagemLonga)}
 Faturada por: ${v.faturadaPor || "—"}${resumoAbastecimento(v) ? `\nAbastecimento: ${resumoAbastecimento(v)}` : ""}${v.obs ? `\nObs.: ${v.obs}` : ""}`;
@@ -176,7 +176,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   campo("Peso entrada", kg(v.entrada), x);
   campo("Peso saída", kg(v.saida), x + passo4);
   campo("Peso líquido", kg(r.liquido), x + passo4 * 2);
-  campo("Diferença", kg(r.diferenca), x + passo4 * 3, vermelho, 22);
+  campo("Diferença", kgComSinal(r.diferenca), x + passo4 * 3, r.diferenca >= 0 ? "#3b82f6" : vermelho, 22);
   y += 30;
   linha(y);
   y += 14;

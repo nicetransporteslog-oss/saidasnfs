@@ -20,7 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { CampoData, ListaSuspensa, LocalPicker, Upload } from "@/components/campos";
 import { Ajudante, Motorista, PlacaVeiculo } from "@/components/Identificacao";
-import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferencaViagem, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, pesoPorMes, abastecimentoAcumulado, pesoProdutoMesVeiculo, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, situacoesNota, aplicarSituacoesNota, semNumeroNF, type Listas, type Viagem, type NF } from "@/lib/viagens";
+import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferencaViagem, kgComSinal, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, pesoPorMes, abastecimentoAcumulado, pesoProdutoMesVeiculo, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, situacoesNota, aplicarSituacoesNota, semNumeroNF, type Listas, type Viagem, type NF } from "@/lib/viagens";
 
 export const Route = createFileRoute("/_authenticated/app")({
   head: () => ({
@@ -158,6 +158,7 @@ function CaminhaoAtego2425({
 
 function CartaoViagemPainel({ v }: { v: Viagem }) {
   const peso = pesoViagem(v);
+  const diferenca = diferencaViagem(v);
   const campo = (rotulo: string, valor: ReactNode) => (
     <div>
       <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{rotulo}</p>
@@ -200,7 +201,7 @@ function CartaoViagemPainel({ v }: { v: Viagem }) {
           {campo("Entrada", kg(v.entrada))}
           {campo("Saída", kg(v.saida))}
           {campo("Peso líquido", kg(pesoLiquido(v)))}
-          {campo("Diferença", kg(diferencaViagem(v)))}
+          {campo("Diferença", <span className={diferenca >= 0 ? "text-blue-500" : "text-red-500"}>{kgComSinal(diferenca)}</span>)}
         </div>
         <div className="grid grid-cols-2 gap-x-3 gap-y-1 border-t pt-2 sm:grid-cols-4 lg:grid-cols-8">
           {mini("Paletes", String(v.paletes || 0))}

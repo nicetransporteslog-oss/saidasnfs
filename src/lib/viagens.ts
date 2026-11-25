@@ -131,6 +131,8 @@ export function carregar(): Viagem[] {
 }
 export function salvar(vs: Viagem[]) { localStorage.setItem(KEY, JSON.stringify(vs)); }
 export const kg = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " kg";
+/** Diferença com sinal explícito: "+" para positivo; negativo já vem com "-" do pt-BR. */
+export const kgComSinal = (n: number) => `${n > 0 ? "+" : ""}${kg(n)}`;
 export type Listas = { veiculo: string[]; motorista: string[]; ajudante: string[]; produto: string[]; local: string[]; faturadaPor: string[]; abastecimento: string[]; formaPagamento: string[]; situacao: string[] };
 const LKEY = "saidas-listas-v1";
 export const SITUACOES_NOTA = ["CONFERIDA", "CONCLUIDA", "PARCIAL"] as const;
