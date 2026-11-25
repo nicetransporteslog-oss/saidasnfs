@@ -205,7 +205,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   linhaAssinatura("Motorista", v.motorista, H - 124);
   linhaAssinatura("Ajudante", v.ajudante, H - 92);
 
-  // Totais no canto inferior esquerdo, sem faixa de fundo: três linhas compactas, no mesmo formato e proporção.
+  // Totais encostados no canto inferior esquerdo, sem faixa de fundo: três linhas compactas, no mesmo formato e proporção.
   const etiqueta = (textoEtiqueta: string, x: number, base: number) => {
     g.font = "bold 11px Barlow, sans-serif";
     const largura = g.measureText(textoEtiqueta).width;
@@ -218,8 +218,8 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
     ["QUANTIDADE DE AMARRADOS:", String(r.qtd)],
     ["QTDE. TOTAL DE NFs:", String(v.nfs.length)],
   ] as const).forEach(([rotulo, valor], i) => {
-    const base = H - 54 - i * 16;
-    const x = M + 12;
+    const base = H - 50 - i * 16;
+    const x = M;
     const xValor = x + etiqueta(rotulo, x, base) + 6;
     g.fillStyle = "#fde047"; g.font = "bold 15px Barlow, sans-serif";
     g.fillText(valor, xValor, base + 1);
