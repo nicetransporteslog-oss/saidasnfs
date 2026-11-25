@@ -205,23 +205,23 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   linhaAssinatura("Motorista", v.motorista, H - 124);
   linhaAssinatura("Ajudante", v.ajudante, H - 92);
 
-  // Faixa de totais fixa no rodapé: três linhas no mesmo formato e proporção.
-  g.fillStyle = azul; g.fillRect(M, H - 76, W - M * 2, 58);
+  // Faixa de totais fixa no rodapé: três linhas compactas, no mesmo formato e proporção.
+  g.fillStyle = azul; g.fillRect(M, H - 66, W - M * 2, 48);
   const etiqueta = (textoEtiqueta: string, x: number, base: number) => {
-    g.font = "bold 14px Barlow, sans-serif";
+    g.font = "bold 11px Barlow, sans-serif";
     const largura = g.measureText(textoEtiqueta).width;
-    g.fillStyle = "#ffffff"; g.fillRect(x, base - 13, largura + 10, 16);
-    g.fillStyle = "#000000"; g.fillText(textoEtiqueta, x + 5, base);
-    return largura + 10;
+    g.fillStyle = "#ffffff"; g.fillRect(x, base - 11, largura + 8, 13);
+    g.fillStyle = "#000000"; g.fillText(textoEtiqueta, x + 4, base);
+    return largura + 8;
   };
   ([
     ["PESO TOTAL DAS NFs:", kg(r.peso)],
     ["QUANTIDADE DE AMARRADOS:", String(r.qtd)],
     ["QTDE. TOTAL DE NFs:", String(v.nfs.length)],
   ] as const).forEach(([rotulo, valor], i) => {
-    const base = H - 62 - i * 20;
-    const xValor = M + 12 + etiqueta(rotulo, M + 12, base) + 8;
-    g.fillStyle = "#fde047"; g.font = "bold 20px Barlow, sans-serif";
+    const base = H - 54 - i * 16;
+    const xValor = M + 12 + etiqueta(rotulo, M + 12, base) + 6;
+    g.fillStyle = "#fde047"; g.font = "bold 15px Barlow, sans-serif";
     g.fillText(valor, xValor, base + 1);
   });
 
