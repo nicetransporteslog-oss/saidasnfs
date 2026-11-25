@@ -542,6 +542,16 @@ div.cartao-azul-corpo button.cartao-selecionado > span:last-child { color: oklch
 .dash-painel-cabecalho { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
 .dash-painel-cabecalho h3 { font-size: 13.5px; margin: 0; font-weight: 700; letter-spacing: 0.2px; }
 .dash-painel-cabecalho span { font-size: 11px; color: #ffffff; }
+.dash-painel-acoes { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dash-btn-compartilhar {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: linear-gradient(135deg, #7b2ff7, #f72585); color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 8px;
+  padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer;
+  box-shadow: 0 6px 14px -8px #f72585;
+}
+.dash-btn-compartilhar:hover { filter: brightness(1.15); }
+.dash-btn-compartilhar:active { transform: translateY(1px); }
 .dash-grafico { position: relative; width: 100%; }
 .dash-grafico.altura-280 { height: 280px; }
 .dash-grafico.altura-320 { height: 320px; }

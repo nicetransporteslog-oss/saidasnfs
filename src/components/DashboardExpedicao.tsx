@@ -4,6 +4,8 @@ import {
   Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { formatarPlaca, nfsValidas, pesoPorCaminhao, pesoPorDia, pesoPorProduto, pesoViagem, type Viagem } from "@/lib/viagens";
+import { Share2 } from "lucide-react";
+import { toast } from "sonner";
 
 /** Dashboard escuro no formato do arquivo dashboard_saidas_junho2026.html. */
 const COR = {
@@ -32,18 +34,24 @@ const PLACAS_FROTA = [
 const fmt = (n: number, dec = 0) => Number(n).toLocaleString("pt-BR", { minimumFractionDigits: dec, maximumFractionDigits: dec });
 const fmtKg = (n: number) => n >= 1_000_000 ? `${(n / 1_000_000).toFixed(2).replace(".", ",")} Mkg` : n >= 1000 ? `${(n / 1000).toFixed(1).replace(".", ",")} t` : `${fmt(n)} kg`;
 const texto = (s: string) => String(s ?? "").trim().toUpperCase() || "SEM INFORMAÇÃO";
+/** Normaliza o local/cliente para agrupar grafias iguais uma única vez. */
+const chaveLocal = (s: string) => texto(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\s/\\-]+/g, " ").trim();
+const clienteDaNota = (n: { cliente?: string; local?: string }) => texto(n.local || n.cliente || "");
 const diaCurto = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const dica = { contentStyle: { background: "#141a22", border: "1px solid #26303c", borderRadius: 8, color: "#ffffff", fontSize: 12 }, labelStyle: { color: "#ffffff" }, itemStyle: { color: "#ffffff" } };
 
 type ClienteLinha = { empresa: string; peso: number; nfs: number; qtde: number };
 type ChaveOrdem = keyof ClienteLinha;
 
-function Painel({ titulo, hint, children }: { titulo: string; hint?: string; children: React.ReactNode }) {
+function Painel({ titulo, hint, acao, children }: { titulo: string; hint?: string; acao?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="dash-painel">
       <div className="dash-painel-cabecalho">
         <h3>{titulo}</h3>
-        {hint && <span>{hint}</span>}
+        <div className="dash-painel-acoes">
+          {hint && <span>{hint}</span>}
+          {acao}
+        </div>
       </div>
       {children}
     </section>
@@ -67,14 +75,17 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados }: {
 
     const clientes = new Map<string, ClienteLinha>();
     for (const { n } of notas) {
-      const empresa = texto(n.cliente);
-      const e = clientes.get(empresa) ?? { empresa, peso: 0, nfs: 0, qtde: 0 };
+      const empresa = clienteDaNota(n);
+      if (empresa === "SEM INFORMAÇÃO") continue;
+      const chave = chaveLocal(empresa);
+      const e = clientes.get(chave) ?? { empresa, peso: 0, nfs: 0, qtde: 0 };
       e.peso += Number(n.peso) || 0;
       e.nfs += 1;
       e.qtde += Number(n.qtde) || 0;
-      clientes.set(empresa, e);
+      clientes.set(chave, e);
     }
     const porCliente = [...clientes.values()].sort((a, b) => b.peso - a.peso);
+    const clientesAtendidos = porCliente.filter((c) => c.peso > 0).length;
 
     const motoristaMap = new Map<string, { motorista: string; peso: number; nfs: number; viagens: number }>();
     for (const v of viagens) {
@@ -99,7 +110,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados }: {
     const veiculoTop = porVeiculo[0];
 
     return { notas, totalPeso, totalQtde, totalNfs, motoristas, veiculos, conferencia,
-      porCliente, porMotorista, motoristaTop, porDia, porProduto, porVeiculo, veiculoTop };
+      porCliente, clientesAtendidos, porMotorista, motoristaTop, porDia, porProduto, porVeiculo, veiculoTop };
   }, [viagens, motoristasCadastrados]);
 
   const linhas = useMemo(() => {
@@ -117,6 +128,35 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados }: {
   const alternarOrdem = (chave: ChaveOrdem) =>
     setOrdem((o) => ({ chave, dir: o.chave === chave ? (o.dir === -1 ? 1 : -1) : -1 }));
   const maxCliente = Math.max(...dados.porCliente.map((c) => c.peso), 1);
+
+  const compartilharPesoPorDia = async () => {
+    const primeiroDia = dados.porDia[0];
+    const ultimoDia = dados.porDia[dados.porDia.length - 1];
+    const periodo = primeiroDia && ultimoDia ? `${diaCurto(primeiroDia.data)} a ${diaCurto(ultimoDia.data)}` : "—";
+    const porDia = dados.porDia.map((d) =>
+      `• ${diaCurto(d.data)} — ${fmt(d.peso, 2)} kg · ${fmt(d.viagens)} viagem(ns) · ${fmt(d.nfs)} NFs · ${fmt(d.veiculos)} veículo(s)`,
+    ).join("\n");
+    const mensagem = [
+      "*NC Service — Peso transportado por dia*",
+      `Período filtrado: ${periodo}`,
+      "",
+      `Total: ${fmt(dados.totalPeso, 2)} kg (${fmt(dados.totalPeso / 1000, 1)} t) · ${fmt(viagens.length)} viagens · ${fmt(dados.totalNfs)} NFs · ${fmt(dados.totalQtde)} volumes`,
+      `Clientes atendidos: ${fmt(dados.clientesAtendidos)} · Motoristas ativos: ${fmt(dados.motoristas)}`,
+      "",
+      "*Por dia*",
+      porDia || "—",
+    ].join("\n");
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "Peso transportado por dia", text: mensagem });
+        return;
+      }
+      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(mensagem)}`, "_blank", "noopener,noreferrer");
+    } catch (e) {
+      if ((e as Error).name === "AbortError") return;
+      toast.error("Não foi possível compartilhar o resumo.");
+    }
+  };
 
   return (
     <div className="dash-exp">
@@ -138,7 +178,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados }: {
             { rotulo: "Notas Fiscais", valor: fmt(dados.totalNfs), unidade: "NFs", rodape: `${fmt(dados.totalQtde)} volumes movimentados` },
             { rotulo: "Viagens Realizadas", valor: fmt(viagens.length), unidade: "viagens", rodape: `${fmtKg(dados.totalPeso / Math.max(viagens.length, 1))} em média por viagem` },
             { rotulo: "Motoristas Ativos", valor: fmt(dados.motoristas), unidade: "", rodape: `${dados.veiculos} veículos em operação` },
-            { rotulo: "Clientes Atendidos", valor: fmt(dados.porCliente.length), unidade: "", rodape: "empresas distintas no período" },
+            { rotulo: "Clientes Atendidos", valor: fmt(dados.clientesAtendidos), unidade: "", rodape: "locais distintos com peso computado" },
             { rotulo: "Taxa de Conferência", valor: `${fmt(dados.conferencia, 1)}%`, unidade: "", rodape: "NFs conferidas / total de NFs" },
           ].map((k, i) => (
             <div key={k.rotulo} className="dash-kpi" style={{ background: (TEMAS_KPI[i] ?? TEMA_PADRAO).fundo, color: (TEMAS_KPI[i] ?? TEMA_PADRAO).texto }}>
@@ -150,7 +190,11 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados }: {
         </div>
 
         <div className="dash-grade dash-grade-2">
-          <Painel titulo="Peso Transportado por Dia (kg)" hint="barra = peso · linha = viagens">
+          <Painel
+            titulo="Peso Transportado por Dia (kg)"
+            hint="barra = peso · linha = viagens"
+            acao={<button type="button" className="dash-btn-compartilhar" onClick={compartilharPesoPorDia} title="Compartilhar peso total por dia com informações"><Share2 size={14} /> Compartilhar</button>}
+          >
             <div className="dash-grafico altura-280">
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={dados.porDia} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
@@ -182,7 +226,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados }: {
         </div>
 
         <div className="dash-grade dash-grade-3">
-          <Painel titulo="Peso por Cliente — Top 15" hint="kg transportados">
+          <Painel titulo="Peso por Cliente — Top 15" hint="por local de entrega · kg transportados">
             <div className="dash-grafico altura-320">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={dados.porCliente.slice(0, 15)} layout="vertical" margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
@@ -241,15 +285,15 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados }: {
           </div>
         </Painel>
 
-        <Painel titulo="Ranking Completo de Clientes por Peso Transportado" hint={`${linhas.length} cliente(s)`}>
+        <Painel titulo="Ranking Completo de Clientes/Locais por Peso Transportado" hint={`${linhas.length} local(is) distinto(s)`}>
           <div className="dash-tabela-controles">
-            <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar cliente..." aria-label="Buscar cliente" />
+            <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar cliente ou local..." aria-label="Buscar cliente ou local" />
           </div>
           <div className="dash-tabela-rolagem">
             <table className="dash-tabela">
               <thead>
                 <tr>
-                  <th onClick={() => alternarOrdem("empresa")}>Cliente</th>
+                  <th onClick={() => alternarOrdem("empresa")}>Cliente / Local</th>
                   <th className="num" onClick={() => alternarOrdem("peso")}>Peso (kg)</th>
                   <th className="num" onClick={() => alternarOrdem("nfs")}>NFs</th>
                   <th className="num" onClick={() => alternarOrdem("qtde")}>Qtde. Volumes</th>
