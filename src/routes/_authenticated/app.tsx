@@ -524,7 +524,14 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista }: { onS
       <div className="space-y-1"><Label htmlFor={`nf-${i}`}>{n.tipoDocumento === "ORÇAMENTO" ? "Orçamento" : "Nota fiscal"}</Label><Input id={`nf-${i}`} value={n.nf} onChange={(e) => setNf(i, "nf", e.target.value)} /></div>
       <div className="space-y-1"><Label htmlFor={`qtde-${i}`}>Quantidade</Label><Input id={`qtde-${i}`} type="number" inputMode="decimal" value={n.qtde || ""} onChange={(e) => setNf(i, "qtde", Number(e.target.value))} /></div>
       <div className="space-y-1"><Label htmlFor={`peso-${i}`}>Peso (kg)</Label><Input id={`peso-${i}`} type="number" inputMode="decimal" value={n.peso || ""} onChange={(e) => setNf(i, "peso", Number(e.target.value))} /></div>
-      <div className="col-span-2 min-w-0 space-y-1 lg:col-span-3"><Label>Local de entrega</Label><LocalPicker value={n.local} opcoes={listas.local} onChange={(v) => setNf(i, "local", v)} aoAdicionar={adicionarNaLista("local")} /></div>
+      <div className="col-span-2 min-w-0 space-y-1 lg:col-span-3">
+        <Label>Local de entrega</Label>
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1"><LocalPicker value={n.local} opcoes={listas.local} onChange={(v) => setNf(i, "local", v)} aoAdicionar={adicionarNaLista("local")} /></div>
+          {!!n.local && <Button type="button" size="icon" variant="ghost" className="h-10 w-10 shrink-0" title="Limpar local de entrega" aria-label={`Limpar local de entrega da nota ${i + 1}`}
+            onClick={() => { setNf(i, "local", ""); toast.success("Local de entrega limpo"); }}><BrushCleaning className="h-4 w-4" /></Button>}
+        </div>
+      </div>
       <div className="min-w-0 space-y-1"><Label>Tipo</Label>
         <ListaSuspensa ariaLabel={`Tipo da nota ${i + 1}`} valor={n.tipo} opcoes={TIPOS} aoMudar={(v) => setNf(i, "tipo", v)} placeholder="Selecione o tipo" rotuloBusca="Pesquisar tipo..." />
       </div>
