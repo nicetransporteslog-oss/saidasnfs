@@ -150,11 +150,22 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
 
   const linhasLongas = useMemo(() => {
     const q = buscaLonga.trim().toLocaleLowerCase("pt-BR");
+    const permitidos = new Set(locaisViagem.map(chaveLocal).filter(Boolean));
+    const locaisDaViagem = (v: Viagem) => {
+      const encontrados = new Map<string, string>();
+      for (const n of nfsValidas(v)) {
+        const local = clienteDaNota(n);
+        const chave = chaveLocal(local);
+        if (local !== "SEM INFORMAÇÃO" && (!permitidos.size || permitidos.has(chave))) encontrados.set(chave, local);
+      }
+      return [...encontrados.values()].join(" / ") || "—";
+    };
     return dados.viagensLongas
-      .filter((v) => !q || [v.motorista, v.veiculo, v.produto, v.ajudante]
+      .map((v) => ({ v, local: locaisDaViagem(v) }))
+      .filter(({ v, local }) => !q || [v.motorista, v.veiculo, local, v.ajudante]
         .some((campo) => texto(campo).toLocaleLowerCase("pt-BR").includes(q)))
-      .sort((a, b) => b.data.localeCompare(a.data));
-  }, [dados.viagensLongas, buscaLonga]);
+      .sort((a, b) => b.v.data.localeCompare(a.v.data));
+  }, [dados.viagensLongas, buscaLonga, locaisViagem]);
 
   const alternarOrdem = (chave: ChaveOrdem) =>
     setOrdem((o) => ({ chave, dir: o.chave === chave ? (o.dir === -1 ? 1 : -1) : -1 }));
@@ -341,7 +352,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
 
         <Painel titulo="Viagens Longas — Pesquisa por Motorista" hint={locaisViagem.length ? `${linhasLongas.length} viagem(ns) · locais da lista` : "Cadastre Locais de Viagens na aba Listas"}>
           <div className="dash-tabela-controles">
-            <CampoPesquisa valor={buscaLonga} aoMudar={setBuscaLonga} placeholder="Buscar motorista, placa, produto ou ajudante..." ariaLabel="Buscar viagem longa por motorista" />
+            <CampoPesquisa valor={buscaLonga} aoMudar={setBuscaLonga} placeholder="Buscar motorista, placa, local ou ajudante..." ariaLabel="Buscar viagem longa por motorista" />
           </div>
           <div className="dash-tabela-rolagem">
             <table className="dash-tabela">
@@ -351,19 +362,19 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
                   <th>Veículo</th>
                   <th>Motorista</th>
                   <th>Ajudante</th>
-                  <th>Produto</th>
+                  <th>Local</th>
                   <th className="num">NFs</th>
                   <th className="num">Peso (kg)</th>
                 </tr>
               </thead>
               <tbody>
-                {linhasLongas.map((v) => (
+                {linhasLongas.map(({ v, local }) => (
                   <tr key={v.id}>
                     <td>{v.data.split("-").reverse().join("/")}</td>
                     <td>{formatarPlaca(v.veiculo)}</td>
                     <td>{texto(v.motorista)}</td>
                     <td>{v.ajudante || "—"}</td>
-                    <td>{v.produto || "—"}</td>
+                    <td>{local}</td>
                     <td className="num">{fmt(nfsValidas(v).length)}</td>
                     <td className="num">{fmt(pesoViagem(v), 2)}</td>
                   </tr>
