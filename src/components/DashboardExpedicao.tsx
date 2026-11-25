@@ -59,7 +59,7 @@ function Painel({ titulo, hint, acao, children }: { titulo: string; hint?: strin
   );
 }
 
-export default function DashboardExpedicao({ viagens, motoristasCadastrados }: { viagens: Viagem[]; motoristasCadastrados: string[] }) {
+export default function DashboardExpedicao({ viagens, motoristasCadastrados, locaisViagem }: { viagens: Viagem[]; motoristasCadastrados: string[]; locaisViagem: string[] }) {
   const [busca, setBusca] = useState("");
   const [buscaLonga, setBuscaLonga] = useState("");
   const [ordem, setOrdem] = useState<{ chave: ChaveOrdem; dir: 1 | -1 }>({ chave: "peso", dir: -1 });
@@ -73,7 +73,9 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados }: {
     const motoristasComViagem = new Set(viagens.map((v) => texto(v.motorista)).filter((m) => cadastrados.has(m)));
     const motoristas = motoristasComViagem.size;
     const veiculos = new Set(viagens.map((v) => formatarPlaca(v.veiculo)).filter(Boolean)).size;
-    const viagensLongas = viagens.filter((v) => !!v.viagemLonga);
+    const locaisPermitidos = new Set(locaisViagem.map(chaveLocal).filter(Boolean));
+    const viagensLongas = viagens.filter((v) => !!v.viagemLonga
+      && nfsValidas(v).some((n) => locaisPermitidos.has(chaveLocal(clienteDaNota(n)))));
 
     const clientes = new Map<string, ClienteLinha>();
     for (const { n } of notas) {
@@ -104,7 +106,16 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados }: {
       .sort((a, b) => b.viagens - a.viagens || b.peso - a.peso)[0];
 
     const porDia = pesoPorDia(viagens);
-    const porProduto = pesoPorProduto(viagens);
+    // No painel, RETIRA e RETIRA DE PERFIL são computados como PERFIL.
+    const produtosBrutos = pesoPorProduto(viagens);
+    const mapaProdutos = new Map<string, { produto: string; peso: number; saida: number; viagens: number; nfs: number }>();
+    for (const p of produtosBrutos) {
+      const nome = ["RETIRA", "RETIRA DE PERFIL"].includes(chaveLocal(p.produto)) ? "PERFIL" : p.produto;
+      const atual = mapaProdutos.get(nome) ?? { produto: nome, peso: 0, saida: 0, viagens: 0, nfs: 0 };
+      atual.peso += p.peso; atual.saida += p.saida; atual.viagens += p.viagens; atual.nfs += p.nfs;
+      mapaProdutos.set(nome, atual);
+    }
+    const porProduto = [...mapaProdutos.values()].sort((a, b) => b.peso - a.peso);
     const mapaVeiculos = new Map(pesoPorCaminhao(viagens).map((c) => [c.veiculo, c]));
     const porVeiculo = PLACAS_FROTA
       .map((veiculo) => mapaVeiculos.get(veiculo) ?? { veiculo, peso: 0, nfs: 0, viagens: 0 })
@@ -113,7 +124,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados }: {
 
     return { notas, totalPeso, totalQtde, totalNfs, motoristas, veiculos, viagensLongas,
       porCliente, clientesAtendidos, porMotorista, motoristaTop, porDia, porProduto, porVeiculo, veiculoTop };
-  }, [viagens, motoristasCadastrados]);
+  }, [viagens, motoristasCadastrados, locaisViagem]);
 
   const linhas = useMemo(() => {
     const q = busca.trim().toLocaleLowerCase("pt-BR");
@@ -206,7 +217,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados }: {
             { rotulo: "Viagens Realizadas", valor: fmt(viagens.length), unidade: "viagens", rodape: `${fmtKg(dados.totalPeso / Math.max(viagens.length, 1))} em média por viagem` },
             { rotulo: "Motoristas Ativos", valor: fmt(dados.motoristas), unidade: "", rodape: `${dados.veiculos} veículos em operação` },
             { rotulo: "Clientes Atendidos", valor: fmt(dados.clientesAtendidos), unidade: "", rodape: "locais distintos com peso computado" },
-            { rotulo: "Viagens Longas", valor: fmt(dados.viagensLongas.length), unidade: "", rodape: `${fmtKg(dados.viagensLongas.reduce((s, v) => s + pesoViagem(v), 0))} transportados` },
+            { rotulo: "Viagens Longas", valor: fmt(dados.viagensLongas.length), unidade: "", rodape: `${fmtKg(dados.viagensLongas.reduce((s, v) => s + pesoViagem(v), 0))} · só locais da lista` },
           ].map((k, i) => (
             <div key={k.rotulo} className="dash-kpi" style={{ background: (TEMAS_KPI[i] ?? TEMA_PADRAO).fundo, color: (TEMAS_KPI[i] ?? TEMA_PADRAO).texto }}>
               <p className="dash-kpi-rotulo">{k.rotulo}</p>
@@ -315,7 +326,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados }: {
           </div>
         </Painel>
 
-        <Painel titulo="Viagens Longas — Pesquisa por Motorista" hint={`${linhasLongas.length} viagem(ns) encontrada(s)`}>
+        <Painel titulo="Viagens Longas — Pesquisa por Motorista" hint={locaisViagem.length ? `${linhasLongas.length} viagem(ns) · locais da lista` : "Cadastre Locais de Viagens na aba Listas"}>
           <div className="dash-tabela-controles">
             <input type="search" value={buscaLonga} onChange={(e) => setBuscaLonga(e.target.value)} placeholder="Buscar motorista, placa, produto ou ajudante..." aria-label="Buscar viagem longa por motorista" />
           </div>

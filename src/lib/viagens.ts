@@ -179,11 +179,11 @@ export function salvar(vs: Viagem[]) { localStorage.setItem(KEY, JSON.stringify(
 export const kg = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " kg";
 /** Diferença com sinal explícito: "+" para positivo; negativo já vem com "-" do pt-BR. */
 export const kgComSinal = (n: number) => `${n > 0 ? "+" : ""}${kg(n)}`;
-export type Listas = { veiculo: string[]; motorista: string[]; ajudante: string[]; produto: string[]; local: string[]; faturadaPor: string[]; abastecimento: string[]; formaPagamento: string[]; situacao: string[] };
+export type Listas = { veiculo: string[]; motorista: string[]; ajudante: string[]; produto: string[]; local: string[]; localViagem: string[]; faturadaPor: string[]; abastecimento: string[]; formaPagamento: string[]; situacao: string[] };
 const LKEY = "saidas-listas-v1";
 export const SITUACOES_NOTA = ["CONFERIDA", "CONCLUIDA", "PARCIAL"] as const;
 export const PRODUTOS_PADRAO = ["PERFIL", "SUCATA", "TARUGO", "LINGOTE", "RETIRA PARA COMPRAS", "MANUTENÇÃO", "REFUSÃO"];
-export const listasPadrao: Listas = { veiculo: PLACAS_PADRAO, motorista: [], ajudante: [], produto: PRODUTOS_PADRAO, local: LOCAIS_ENTREGA_PADRAO, faturadaPor: [], abastecimento: [], formaPagamento: [], situacao: [...SITUACOES_NOTA] };
+export const listasPadrao: Listas = { veiculo: PLACAS_PADRAO, motorista: [], ajudante: [], produto: PRODUTOS_PADRAO, local: LOCAIS_ENTREGA_PADRAO, localViagem: [], faturadaPor: [], abastecimento: [], formaPagamento: [], situacao: [...SITUACOES_NOTA] };
 /** Junta os produtos padrão com os que a equipe adicionou. */
 /** Caixa alta, sem espaços sobrando e sem itens repetidos. */
 /** Ordenação alfabética pt-BR (respeita acentos como REFUSÃO/REAGENDADA). */
@@ -193,7 +193,8 @@ export const normalizarLista = (xs: string[]) => ordenarAlfabetico([...new Set(x
 export const normalizarVeiculos = (xs: string[]) => ordenarAlfabetico([...new Set(xs.map(formatarPlaca).filter(Boolean))]);
 export const comPadroes = (l: Listas): Listas => ({
   veiculo: normalizarVeiculos([...PLACAS_PADRAO, ...(l.veiculo ?? [])]), motorista: normalizarLista(l.motorista ?? []), ajudante: normalizarLista(l.ajudante ?? []),
-  local: normalizarLista([...LOCAIS_ENTREGA_PADRAO, ...(l.local ?? [])]), faturadaPor: normalizarLista(l.faturadaPor ?? []),
+  local: normalizarLista([...LOCAIS_ENTREGA_PADRAO, ...(l.local ?? [])]), localViagem: normalizarLista(l.localViagem ?? []),
+  faturadaPor: normalizarLista(l.faturadaPor ?? []),
   abastecimento: normalizarLista(l.abastecimento ?? []), formaPagamento: normalizarLista(l.formaPagamento ?? []),
   situacao: normalizarLista([...SITUACOES_NOTA, ...(l.situacao ?? [])]),
   produto: normalizarLista([...PRODUTOS_PADRAO, ...(l.produto ?? [])]),

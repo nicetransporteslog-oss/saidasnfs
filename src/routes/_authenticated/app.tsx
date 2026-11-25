@@ -41,7 +41,7 @@ const fmtMes = (m: string) => m.split("-").reverse().join("/");
 const dinheiro = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const ROTULOS_LISTAS: Record<keyof Listas, string> = {
   veiculo: "Veículos", motorista: "Motoristas", ajudante: "Ajudantes", produto: "Produtos",
-  local: "Locais", faturadaPor: "Faturada por", abastecimento: "Abastecimento",
+  local: "Locais", localViagem: "Locais de Viagens", faturadaPor: "Faturada por", abastecimento: "Abastecimento",
   formaPagamento: "Forma de pagamento", situacao: "Situações",
 };
 const detalhesViagem = (v: Viagem) =>
@@ -308,7 +308,7 @@ function App() {
           <TabsTrigger value="listas" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Users className="h-4 w-4" />Listas</TabsTrigger>
           <TabsTrigger value="logs" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ScrollText className="h-4 w-4" />Logs</TabsTrigger>
         </TabsList>
-        <TabsContent value="dash"><Dashboard vs={viagens} motoristas={listas.motorista} /></TabsContent>
+        <TabsContent value="dash"><Dashboard vs={viagens} motoristas={listas.motorista} locaisViagem={listas.localViagem} /></TabsContent>
         <TabsContent value="notas"><Notas vs={viagens} listas={listas} onAlterarSituacao={alterarSituacao} onAdicionarSituacao={adicionarSituacao} /></TabsContent>
         <TabsContent value="novo"><Cadastro key={editando?.id ?? "nova"} listas={listas} inicial={editando} onCancel={() => { setEditando(null); setTab("lista"); }}
           onAdicionarLista={(chave, valor) => {
@@ -339,7 +339,7 @@ function App() {
   );
 }
 
-function Dashboard({ vs, motoristas }: { vs: Viagem[]; motoristas: string[] }) {
+function Dashboard({ vs, motoristas, locaisViagem }: { vs: Viagem[]; motoristas: string[]; locaisViagem: string[] }) {
   const meses = useMemo(() => [...new Set(vs.map((v) => v.data.slice(0, 7)))].sort(), [vs]);
   const [mes, setMes] = useState("todos");
   const [cam, setCam] = useState("todos");
@@ -414,7 +414,7 @@ function Dashboard({ vs, motoristas }: { vs: Viagem[]; motoristas: string[] }) {
         <p className="col-span-2 w-full text-xs text-muted-foreground sm:order-last">Todas as viagens. NFs reagendadas, canceladas e devolução não entram.</p>
       </div>
 
-      <DashboardExpedicao viagens={filtrado} motoristasCadastrados={motoristas} />
+      <DashboardExpedicao viagens={filtrado} motoristasCadastrados={motoristas} locaisViagem={locaisViagem} />
     </div>
   );
 }
@@ -530,7 +530,7 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista }: { onS
       <div className="col-span-2 sm:col-span-3 lg:col-span-6"><Upload label="NF assinada" multiplo={false} value={n.assinada ? [n.assinada] : []} onChange={(a) => setNf(i, "assinada", a[0] ?? "")} /></div>
       <div className="col-span-2 space-y-1 sm:col-span-3 lg:col-span-6">
         <Label htmlFor={`nf-obs-${i}`}>Observação</Label>
-        <Textarea id={`nf-obs-${i}`} rows={2} placeholder="Observação desta nota..." value={n.obs ?? ""} onChange={(e) => setNf(i, "obs", e.target.value)} />
+        <Textarea id={`nf-obs-${i}`} rows={2} placeholder="Observação desta nota..." value={n.obs ?? ""} onChange={(e) => setNf(i, "obs", e.target.value.toLocaleUpperCase("pt-BR"))} />
       </div>
     </div>
   );
@@ -771,7 +771,7 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao }: {
 
 function GerenciarListas({ listas, onChange }: { listas: Listas; onChange: (l: Listas) => void }) {
   const [txt, setTxt] = useState<Record<string, string>>({});
-  const grupos: [keyof Listas, string][] = [["veiculo", "Veículos (placa)"], ["motorista", "Motoristas"], ["ajudante", "Ajudantes"], ["faturadaPor", "Faturada por"], ["produto", "Produtos"], ["local", "Locais de entrega"], ["abastecimento", "Locais de abastecimento"], ["formaPagamento", "Formas de pagamento"], ["situacao", "Situações de conferência"]];
+  const grupos: [keyof Listas, string][] = [["veiculo", "Veículos (placa)"], ["motorista", "Motoristas"], ["ajudante", "Ajudantes"], ["faturadaPor", "Faturada por"], ["produto", "Produtos"], ["local", "Locais de entrega"], ["localViagem", "Locais de viagens"], ["abastecimento", "Locais de abastecimento"], ["formaPagamento", "Formas de pagamento"], ["situacao", "Situações de conferência"]];
   const add = (k: keyof Listas) => {
     const v = (txt[k] || "").trim().replace(/\s+/g, " ").toUpperCase();
     if (!v) return; if (listas[k].includes(v)) { toast.error("Já existe na lista"); return; }
