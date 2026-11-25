@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel } from "@/lib/viagens-db";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Pencil, Save, X, Share2, LogOut, UserCog, Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Scale, Printer, Download, Sun, Moon, ListChecks, ScrollText } from "lucide-react";
+import { Check, Pencil, Save, X, Share2, LogOut, UserCog, Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Scale, Printer, Download, Sun, Moon, ListChecks, ScrollText, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import { Logs } from "@/components/Logs";
 import { registrarLog } from "@/lib/logs";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CampoData, ListaSuspensa, LocalPicker, Upload } from "@/components/campos";
 import { Ajudante, Motorista, PlacaVeiculo } from "@/components/Identificacao";
 import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferencaViagem, kgComSinal, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, abastecimentoAcumulado, pesoProdutoMesVeiculo, pesoProdutoLocal, veiculosMaisViagens, normalizarLista, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, situacoesNota, aplicarSituacoesNota, semNumeroNF, type Listas, type Viagem, type NF } from "@/lib/viagens";
@@ -769,25 +770,95 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao }: {
   );
 }
 
+/** Suspensa com busca para escolher itens já cadastrados em Locais de entrega. */
+function SeletorLocaisViagem({ opcoes, selecionados, onAdicionar }: { opcoes: string[]; selecionados: string[]; onAdicionar: (valor: string) => void }) {
+  const [busca, setBusca] = useState("");
+  const filtradas = opcoes.filter((o) => !busca || o.toLocaleUpperCase("pt-BR").includes(busca.toLocaleUpperCase("pt-BR")));
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button type="button" variant="outline" className="w-full justify-start font-normal"><Search className="mr-2 h-4 w-4 shrink-0" /> Selecionar de Locais de entrega</Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-96 space-y-2">
+        <Input className="uppercase" placeholder="Pesquisar local de entrega..." value={busca} onChange={(e) => setBusca(e.target.value.toUpperCase())} />
+        <div className="max-h-64 space-y-1 overflow-y-auto">
+          {filtradas.length === 0 && <p className="text-sm text-muted-foreground">Nenhum local encontrado.</p>}
+          {filtradas.map((o) => {
+            const jaExiste = selecionados.includes(o);
+            return (
+              <button key={o} type="button" disabled={jaExiste} onClick={() => { onAdicionar(o); setBusca(""); }}
+                className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-accent disabled:opacity-50">
+                <span className="min-w-0">{o}</span>{jaExiste && <Check className="h-4 w-4 shrink-0" />}
+              </button>
+            );
+          })}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 function GerenciarListas({ listas, onChange }: { listas: Listas; onChange: (l: Listas) => void }) {
   const [txt, setTxt] = useState<Record<string, string>>({});
+  const [editando, setEditando] = useState<{ chave: keyof Listas; original: string; valor: string } | null>(null);
   const grupos: [keyof Listas, string][] = [["veiculo", "Veículos (placa)"], ["motorista", "Motoristas"], ["ajudante", "Ajudantes"], ["faturadaPor", "Faturada por"], ["produto", "Produtos"], ["local", "Locais de entrega"], ["localViagem", "Locais de viagens"], ["abastecimento", "Locais de abastecimento"], ["formaPagamento", "Formas de pagamento"], ["situacao", "Situações de conferência"]];
+  const valorFinal = (k: keyof Listas, bruto: string) => {
+    const v = bruto.trim().replace(/\s+/g, " ").toLocaleUpperCase("pt-BR");
+    return k === "veiculo" ? formatarPlaca(v) : v;
+  };
   const add = (k: keyof Listas) => {
-    const v = (txt[k] || "").trim().replace(/\s+/g, " ").toUpperCase();
+    const v = valorFinal(k, txt[k] || "");
     if (!v) return; if (listas[k].includes(v)) { toast.error("Já existe na lista"); return; }
     onChange({ ...listas, [k]: ordenarAlfabetico([...listas[k], v]) }); setTxt({ ...txt, [k]: "" }); toast.success("Adicionado com sucesso");
+  };
+  const salvarEdicao = () => {
+    if (!editando) return;
+    const v = valorFinal(editando.chave, editando.valor);
+    if (!v) { toast.error("Informe um valor"); return; }
+    if (v !== editando.original && listas[editando.chave].includes(v)) { toast.error("Já existe na lista"); return; }
+    onChange({ ...listas, [editando.chave]: ordenarAlfabetico(listas[editando.chave].map((x) => x === editando.original ? v : x)) });
+    setEditando(null); toast.success("Item alterado com sucesso");
   };
   return (
     <div className="grid gap-4 md:grid-cols-2">
       {grupos.map(([k, t]) => (
         <Card key={k} className="cartao-azul min-w-0"><CardHeader className="cartao-azul-cabecalho"><CardTitle>{t}</CardTitle></CardHeader>
           <CardContent className="cartao-azul-corpo space-y-3">
-            <div className="flex gap-2"><Input value={txt[k] || ""} placeholder="Novo nome" className="uppercase" onChange={(e) => setTxt({ ...txt, [k]: e.target.value.toUpperCase() })} onKeyDown={(e) => e.key === "Enter" && add(k)} />
+            {k === "localViagem" && (
+              <SeletorLocaisViagem
+                opcoes={listas.local}
+                selecionados={listas.localViagem}
+                onAdicionar={(valor) => {
+                  if (listas.localViagem.includes(valor)) { toast.error("Já existe na lista"); return; }
+                  onChange({ ...listas, localViagem: ordenarAlfabetico([...listas.localViagem, valor]) });
+                  toast.success("Adicionado com sucesso");
+                }}
+              />
+            )}
+            <div className="flex gap-2"><Input value={txt[k] || ""} placeholder="Novo nome" className="uppercase" onChange={(e) => setTxt({ ...txt, [k]: e.target.value.toLocaleUpperCase("pt-BR") })} onKeyDown={(e) => e.key === "Enter" && add(k)} />
               <Button size="icon" className="h-10 w-10 shrink-0" onClick={() => add(k)} aria-label={`Adicionar ${t}`}><Plus className="h-4 w-4" /></Button></div>
             {listas[k].length === 0 && <p className="text-sm text-muted-foreground">Nenhum item ainda.</p>}
             <ul className="space-y-1">{ordenarAlfabetico(listas[k]).map((o) => (
-              <li key={o} className="flex items-center justify-between rounded border px-3 py-1.5 text-sm">{k === "veiculo" ? <PlacaVeiculo texto={o} /> : k === "motorista" ? <Motorista nome={o} /> : k === "ajudante" ? <Ajudante nome={o} /> : <span>{o}</span>}
-                <Button variant="ghost" size="icon" onClick={() => onChange({ ...listas, [k]: listas[k].filter((x) => x !== o) })} aria-label={`Remover ${o}`}><Trash2 className="h-4 w-4" /></Button></li>))}</ul>
+              <li key={o} className="flex items-center justify-between gap-2 rounded border px-3 py-1.5 text-sm">
+                {editando?.chave === k && editando.original === o ? (
+                  <>
+                    <Input autoFocus className="h-8 uppercase" value={editando.valor} onChange={(e) => setEditando({ ...editando, valor: e.target.value.toLocaleUpperCase("pt-BR") })}
+                      onKeyDown={(e) => { if (e.key === "Enter") salvarEdicao(); if (e.key === "Escape") setEditando(null); }} />
+                    <div className="flex shrink-0 items-center gap-1">
+                      <Button size="icon" className="h-8 w-8" onClick={salvarEdicao} aria-label="Salvar edição"><Save className="h-4 w-4" /></Button>
+                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setEditando(null)} aria-label="Cancelar edição"><X className="h-4 w-4" /></Button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <span className="min-w-0 flex-1">{k === "veiculo" ? <PlacaVeiculo texto={o} /> : k === "motorista" ? <Motorista nome={o} /> : k === "ajudante" ? <Ajudante nome={o} /> : o}</span>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <Button variant="ghost" size="icon" onClick={() => setEditando({ chave: k, original: o, valor: o })} aria-label={`Editar ${o}`}><Pencil className="h-4 w-4" /></Button>
+                      <Button variant="ghost" size="icon" onClick={() => onChange({ ...listas, [k]: listas[k].filter((x) => x !== o) })} aria-label={`Remover ${o}`}><Trash2 className="h-4 w-4" /></Button>
+                    </div>
+                  </>
+                )}
+              </li>))}</ul>
           </CardContent></Card>
       ))}
     </div>
