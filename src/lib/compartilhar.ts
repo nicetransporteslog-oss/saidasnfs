@@ -163,7 +163,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
     caminhoArredondado(g, px, base - 12, larguraRotulo + 10, 16, 3);
     g.fillStyle = preto; g.fill();
     g.fillStyle = branco; g.font = "bold 10px Barlow, sans-serif"; g.fillText(textoRotulo, px + 5, base);
-    g.fillStyle = amarelo; g.font = "bold 22px 'Barlow Condensed', sans-serif"; g.fillText(valor, px + larguraRotulo + 16, base + 5);
+    g.fillStyle = branco; g.font = "bold 22px 'Barlow Condensed', sans-serif"; g.fillText(valor, px + larguraRotulo + 16, base + 5);
   });
 
   // Corpo: quatro pesos, oito detalhes, observações e a tabela de notas.

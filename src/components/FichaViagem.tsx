@@ -51,7 +51,7 @@ export function FichaViagem({ v }: { v: Viagem }) {
           ] as const).map(([rotulo, valor]) => (
             <div key={rotulo} className="flex items-center justify-end gap-2">
               <span className="rounded bg-black px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-white">{rotulo}</span>
-              <span className="font-display text-2xl font-black text-yellow-300">{valor}</span>
+              <span className="font-display text-2xl font-black text-white">{valor}</span>
             </div>
           ))}
         </div>
