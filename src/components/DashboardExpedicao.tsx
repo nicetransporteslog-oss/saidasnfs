@@ -4,7 +4,7 @@ import {
   Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { formatarPlaca, nfsValidas, pesoPorCaminhao, pesoPorDia, pesoPorProduto, pesoViagem, type Viagem } from "@/lib/viagens";
-import { ExternalLink, Share2 } from "lucide-react";
+import { BrushCleaning, ExternalLink, FileText, MapPin, Route, Scale, Share2, Truck, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { imagemPesoPorDia, type ResumoPesoDia } from "@/lib/compartilhar-dashboard";
 
@@ -56,6 +56,16 @@ function Painel({ titulo, hint, acao, children }: { titulo: string; hint?: strin
       </div>
       {children}
     </section>
+  );
+}
+
+/** Campo de pesquisa do painel com ícone de vassoura para limpar. */
+function CampoPesquisa({ valor, aoMudar, placeholder, ariaLabel }: { valor: string; aoMudar: (v: string) => void; placeholder: string; ariaLabel: string }) {
+  return (
+    <div className="dash-campo-pesquisa">
+      <input type="search" value={valor} onChange={(e) => aoMudar(e.target.value)} placeholder={placeholder} aria-label={ariaLabel} />
+      {valor && <button type="button" className="dash-btn-limpar" onClick={() => aoMudar("")} title="Limpar pesquisa" aria-label={`Limpar ${ariaLabel}`}><BrushCleaning size={15} /></button>}
+    </div>
   );
 }
 
@@ -212,19 +222,22 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
       <div className="dash-exp-corpo">
         <div className="dash-kpis">
           {[
-            { rotulo: "Peso Total Transportado", valor: fmt(dados.totalPeso), unidade: "kg", rodape: `${fmt(dados.totalPeso / 1000, 1)} toneladas no período` },
-            { rotulo: "Notas Fiscais", valor: fmt(dados.totalNfs), unidade: "NFs", rodape: `${fmt(dados.totalQtde)} volumes movimentados` },
-            { rotulo: "Viagens Realizadas", valor: fmt(viagens.length), unidade: "viagens", rodape: `${fmtKg(dados.totalPeso / Math.max(viagens.length, 1))} em média por viagem` },
-            { rotulo: "Motoristas Ativos", valor: fmt(dados.motoristas), unidade: "", rodape: `${dados.veiculos} veículos em operação` },
-            { rotulo: "Clientes Atendidos", valor: fmt(dados.clientesAtendidos), unidade: "", rodape: "locais distintos com peso computado" },
-            { rotulo: "Viagens Longas", valor: fmt(dados.viagensLongas.length), unidade: "", rodape: `${fmtKg(dados.viagensLongas.reduce((s, v) => s + pesoViagem(v), 0))} · só locais da lista` },
-          ].map((k, i) => (
-            <div key={k.rotulo} className="dash-kpi" style={{ background: (TEMAS_KPI[i] ?? TEMA_PADRAO).fundo, color: (TEMAS_KPI[i] ?? TEMA_PADRAO).texto }}>
-              <p className="dash-kpi-rotulo">{k.rotulo}</p>
-              <p className="dash-kpi-valor">{k.valor}<span>{k.unidade}</span></p>
-              <p className="dash-kpi-rodape">{k.rodape}</p>
-            </div>
-          ))}
+            { Icone: Scale, rotulo: "Peso Total Transportado", valor: fmt(dados.totalPeso), unidade: "kg", rodape: `${fmt(dados.totalPeso / 1000, 1)} toneladas no período` },
+            { Icone: FileText, rotulo: "Notas Fiscais", valor: fmt(dados.totalNfs), unidade: "NFs", rodape: `${fmt(dados.totalQtde)} volumes movimentados` },
+            { Icone: Truck, rotulo: "Viagens Realizadas", valor: fmt(viagens.length), unidade: "viagens", rodape: `${fmtKg(dados.totalPeso / Math.max(viagens.length, 1))} em média por viagem` },
+            { Icone: UserRound, rotulo: "Motoristas Ativos", valor: fmt(dados.motoristas), unidade: "", rodape: `${dados.veiculos} veículos em operação` },
+            { Icone: MapPin, rotulo: "Clientes Atendidos", valor: fmt(dados.clientesAtendidos), unidade: "", rodape: "locais distintos com peso computado" },
+            { Icone: Route, rotulo: "Viagens Longas", valor: fmt(dados.viagensLongas.length), unidade: "", rodape: `${fmtKg(dados.viagensLongas.reduce((s, v) => s + pesoViagem(v), 0))} · só locais da lista` },
+          ].map((k, i) => {
+            const Icone = k.Icone;
+            return (
+              <div key={k.rotulo} className="dash-kpi" style={{ background: (TEMAS_KPI[i] ?? TEMA_PADRAO).fundo, color: (TEMAS_KPI[i] ?? TEMA_PADRAO).texto }}>
+                <p className="dash-kpi-rotulo"><Icone size={13} aria-hidden="true" /> {k.rotulo}</p>
+                <p className="dash-kpi-valor">{k.valor}<span>{k.unidade}</span></p>
+                <p className="dash-kpi-rodape">{k.rodape}</p>
+              </div>
+            );
+          })}
         </div>
 
         <div className="dash-grade dash-grade-2">
@@ -254,12 +267,12 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
 
           <div className="dash-kpis-vertical">
             <div className="dash-kpi" style={{ background: TEMA_VEICULO.fundo, color: TEMA_VEICULO.texto }}>
-              <p className="dash-kpi-rotulo">Veículo com mais viagens</p>
+              <p className="dash-kpi-rotulo"><Truck size={13} aria-hidden="true" /> Veículo com mais viagens</p>
               <p className="dash-kpi-valor">{dados.veiculoTop?.veiculo ?? "—"}</p>
               <p className="dash-kpi-rodape">{fmt(dados.veiculoTop?.viagens ?? 0)} viagem(ns) · {fmtKg(dados.veiculoTop?.peso ?? 0)} em NFs</p>
             </div>
             <div className="dash-kpi" style={{ background: TEMA_MOTORISTA.fundo, color: TEMA_MOTORISTA.texto }}>
-              <p className="dash-kpi-rotulo">Motorista com mais viagens</p>
+              <p className="dash-kpi-rotulo"><UserRound size={13} aria-hidden="true" /> Motorista com mais viagens</p>
               <p className="dash-kpi-valor dash-kpi-valor-texto">{dados.motoristaTop?.motorista ?? "—"}</p>
               <p className="dash-kpi-rodape">{fmt(dados.motoristaTop?.viagens ?? 0)} viagem(ns) · {fmtKg(dados.motoristaTop?.peso ?? 0)} em NFs</p>
             </div>
@@ -328,7 +341,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
 
         <Painel titulo="Viagens Longas — Pesquisa por Motorista" hint={locaisViagem.length ? `${linhasLongas.length} viagem(ns) · locais da lista` : "Cadastre Locais de Viagens na aba Listas"}>
           <div className="dash-tabela-controles">
-            <input type="search" value={buscaLonga} onChange={(e) => setBuscaLonga(e.target.value)} placeholder="Buscar motorista, placa, produto ou ajudante..." aria-label="Buscar viagem longa por motorista" />
+            <CampoPesquisa valor={buscaLonga} aoMudar={setBuscaLonga} placeholder="Buscar motorista, placa, produto ou ajudante..." ariaLabel="Buscar viagem longa por motorista" />
           </div>
           <div className="dash-tabela-rolagem">
             <table className="dash-tabela">
@@ -363,7 +376,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
 
         <Painel titulo="Ranking Completo de Clientes/Locais por Peso Transportado" hint={`${linhas.length} local(is) distinto(s)`}>
           <div className="dash-tabela-controles">
-            <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar cliente ou local..." aria-label="Buscar cliente ou local" />
+            <CampoPesquisa valor={busca} aoMudar={setBusca} placeholder="Buscar cliente ou local..." ariaLabel="Buscar cliente ou local" />
           </div>
           <div className="dash-tabela-rolagem">
             <table className="dash-tabela">

@@ -530,7 +530,8 @@ div.cartao-azul-corpo button.cartao-selecionado > span:last-child { color: oklch
 }
 .dash-kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: currentColor; opacity: 0.7; }
 .dash-kpis-vertical { display: grid; grid-template-columns: 1fr; gap: 14px; align-content: start; }
-.dash-kpi-rotulo { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.8px; color: inherit; opacity: 0.85; font-weight: 700; margin: 0; }
+.dash-kpi-rotulo { display: flex; align-items: center; gap: 6px; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.8px; color: inherit; opacity: 0.85; font-weight: 700; margin: 0; }
+.dash-kpi-rotulo svg { flex: 0 0 auto; }
 .dash-kpi-valor { font-size: 24px; font-weight: 900; margin: 8px 0 0; letter-spacing: -0.3px; font-variant-numeric: tabular-nums; color: inherit; }
 .dash-kpi-valor-texto { font-size: 20px; overflow-wrap: anywhere; }
 .dash-kpi-valor span { font-size: 12px; color: inherit; opacity: 0.9; font-weight: 600; margin-left: 4px; }
@@ -570,6 +571,15 @@ div.cartao-azul-corpo button.cartao-selecionado > span:last-child { color: oklch
   padding: 9px 12px; border-radius: 8px; font-size: 13px; outline: none; min-width: 240px;
 }
 .dash-tabela-controles input:focus { border-color: var(--dash-laranja); }
+.dash-campo-pesquisa { position: relative; display: inline-flex; align-items: center; }
+.dash-campo-pesquisa input { padding-right: 40px !important; }
+.dash-campo-pesquisa input::-webkit-search-cancel-button { display: none; }
+.dash-btn-limpar {
+  position: absolute; right: 7px; display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent;
+  color: var(--dash-texto); cursor: pointer;
+}
+.dash-btn-limpar:hover { background: rgba(255, 255, 255, 0.14); }
 .dash-tabela-rolagem { max-height: 420px; overflow-y: auto; border-radius: 8px; }
 .dash-tabela { width: 100%; border-collapse: collapse; font-size: 13px; }
 .dash-tabela thead th {
