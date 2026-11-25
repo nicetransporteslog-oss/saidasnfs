@@ -205,7 +205,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   linhaAssinatura("Motorista", v.motorista, H - 124);
   linhaAssinatura("Ajudante", v.ajudante, H - 92);
 
-  // Faixa de totais fixa no rodapé: três linhas compactas, no mesmo formato e proporção.
+  // Faixa de totais fixa no canto inferior direito: três linhas compactas, no mesmo formato e proporção.
   g.fillStyle = azul; g.fillRect(M, H - 66, W - M * 2, 48);
   const etiqueta = (textoEtiqueta: string, x: number, base: number) => {
     g.font = "bold 11px Barlow, sans-serif";
@@ -220,7 +220,12 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
     ["QTDE. TOTAL DE NFs:", String(v.nfs.length)],
   ] as const).forEach(([rotulo, valor], i) => {
     const base = H - 54 - i * 16;
-    const xValor = M + 12 + etiqueta(rotulo, M + 12, base) + 6;
+    g.font = "bold 11px Barlow, sans-serif";
+    const larguraRotulo = g.measureText(rotulo).width + 8;
+    g.font = "bold 15px Barlow, sans-serif";
+    const larguraValor = g.measureText(valor).width;
+    const x = W - M - 12 - larguraRotulo - 6 - larguraValor;
+    const xValor = x + etiqueta(rotulo, x, base) + 6;
     g.fillStyle = "#fde047"; g.font = "bold 15px Barlow, sans-serif";
     g.fillText(valor, xValor, base + 1);
   });
