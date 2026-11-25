@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel } from "@/lib/viagens-db";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Route as RouteIcon, Scale, Printer, Download, Sun, Moon, ListChecks, ScrollText, Search } from "lucide-react";
+import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Route as RouteIcon, Scale, Printer, Download, Sun, Moon, ListChecks, ScrollText, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -355,11 +355,14 @@ function Dashboard({ vs, motoristas, locaisViagem }: { vs: Viagem[]; motoristas:
   const [local, setLocal] = useState("todos");
   const [dia, setDia] = useState<string | null>(null);
   const [longa, setLonga] = useState("todas");
+  const [motorista, setMotorista] = useState("todos");
   const conc = concluidas(vs);
   const produtos = pesoPorProduto(conc).map((p) => p.produto);
   const locais = normalizarLista(conc.flatMap((v) => v.nfs.map((n) => n.local)));
+  const motoristasDisponiveis = normalizarLista([...motoristas, ...conc.map((v) => v.motorista)]);
   const base = conc.filter((v) => (mes === "todos" || v.data.startsWith(mes)) && (cam === "todos" || v.veiculo.toUpperCase().includes(cam.toUpperCase().trim())) && (produto === "todos" || (v.produto.trim().toUpperCase() || "SEM PRODUTO").includes(produto.toUpperCase().trim())) && (local === "todos" || v.nfs.some((n) => n.local.trim().toUpperCase() === local))
-    && (longa === "todas" || (longa === "longas") === !!v.viagemLonga));
+    && (longa === "todas" || (longa === "longas") === !!v.viagemLonga)
+    && (motorista === "todos" || (v.motorista.trim().toUpperCase() || "SEM INFORMAÇÃO") === motorista));
   const porDia = pesoPorDia(base);
   const dias = [...new Set(base.map((v) => v.data))].sort().reverse();
   const filtrado = dia ? base.filter((v) => v.data === dia) : base;
@@ -414,6 +417,13 @@ function Dashboard({ vs, motoristas, locaisViagem }: { vs: Viagem[]; motoristas:
           className="sm:w-44"
         />
         <ListaSuspensa
+          ariaLabel="Pesquisar motorista" placeholder="Todos os motoristas" rotuloBusca="Pesquisar motorista..."
+          valor={motorista === "todos" ? "" : motorista} opcoes={motoristasDisponiveis}
+          aoMudar={(v) => { setMotorista(v || "todos"); setDia(null); }}
+          renderizar={(o) => <span className="inline-flex items-center gap-1"><UserRound className="h-3.5 w-3.5" />{o}</span>}
+          className="sm:w-44"
+        />
+        <ListaSuspensa
           ariaLabel="Pesquisar viagens longas" placeholder="Todas as viagens" rotuloBusca="Pesquisar tipo de viagem..."
           valor={longa === "todas" ? "" : longa === "longas" ? "Viagens longas" : "Viagens curtas"}
           opcoes={["Viagens longas", "Viagens curtas"]}
@@ -423,7 +433,7 @@ function Dashboard({ vs, motoristas, locaisViagem }: { vs: Viagem[]; motoristas:
         />
         <button
           type="button"
-          onClick={() => { setMes("todos"); setCam("todos"); setProduto("todos"); setLocal("todos"); setDia(null); setLonga("todas"); }}
+          onClick={() => { setMes("todos"); setCam("todos"); setProduto("todos"); setLocal("todos"); setDia(null); setLonga("todas"); setMotorista("todos"); }}
           className="cartao-azul col-span-2 flex h-10 w-full items-center justify-center gap-2 px-3 text-xs font-black uppercase transition hover:bg-primary hover:text-primary-foreground sm:col-span-1 sm:w-44"
           title="Limpar pesquisa"
         >
