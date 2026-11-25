@@ -85,7 +85,6 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   const linha = "#cbd5e1";
   const M = 40;
   const dir = (s: string, x: number, y: number) => g.fillText(s, x - g.measureText(s).width, y);
-  const cen = (s: string, x: number, y: number) => g.fillText(s, x - g.measureText(s).width / 2, y);
 
   g.fillStyle = "#ffffff"; g.fillRect(0, 0, W, H);
   g.fillStyle = azul; g.fillRect(0, 0, W, 54);
@@ -95,10 +94,10 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
 
   // Uma única linha com os oito campos principais.
   let y = 78;
-  const campo = (rot: string, val: string, x: number, destaque = false, icone?: (ix: number, iy: number) => void) => {
+  const campo = (rot: string, val: string, x: number, destaque = false, icone?: (ix: number, iy: number) => void, cor?: string, tam?: number) => {
     g.fillStyle = cinza; g.font = "bold 11px Barlow, sans-serif"; g.fillText(rot.toUpperCase(), x, y);
     if (icone) icone(x, y + 3);
-    g.fillStyle = destaque ? azul : texto; g.font = `bold ${destaque ? 17 : 16}px Barlow, sans-serif`;
+    g.fillStyle = cor ?? (destaque ? azul : texto); g.font = `bold ${tam ?? (destaque ? 17 : 16)}px Barlow, sans-serif`;
     g.fillText((val || "—").slice(0, icone ? 10 : 14), x + (icone ? 31 : 0), y + 17);
   };
   const largura = (W - M * 2) / 8;
@@ -109,7 +108,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   campo("Entrada", kg(v.entrada), M + largura * 4, true);
   campo("Saída", kg(v.saida), M + largura * 5, true);
   campo("Líquido", kg(r.liquido), M + largura * 6, true);
-  campo("Diferença", kg(r.diferenca), M + largura * 7, true);
+  campo("Diferença", kg(r.diferenca), M + largura * 7, false, undefined, "#dc2626", 20);
   y += 34;
   g.fillStyle = linha; g.fillRect(M, y, W - M * 2, 2);
   y += 16;
@@ -208,10 +207,11 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
 
   // Faixa de totais fixa no rodapé.
   g.fillStyle = azul; g.fillRect(M, H - 52, W - M * 2, 34);
-  g.fillStyle = "#ffffff"; g.font = "bold 19px Barlow, sans-serif";
-  g.fillText(`PESO TOTAL DAS NFs: ${kg(r.peso)}`, M + 12, H - 29);
-  g.font = "bold 15px Barlow, sans-serif";
-  cen(`QTD TOTAL NAS NOTAS: ${r.qtd}`, W / 2, H - 29);
+  g.fillStyle = "#fde047"; g.font = "bold 20px Barlow, sans-serif";
+  g.fillText(`PESO TOTAL DAS NFs: ${kg(r.peso)}`, M + 12, H - 36);
+  g.font = "bold 16px Barlow, sans-serif";
+  g.fillText(`QUANTIDADE TOTAL DE PESO: ${r.qtd}`, M + 12, H - 19);
+  g.fillStyle = "#ffffff"; g.font = "bold 15px Barlow, sans-serif";
   dir(`QTDE. TOTAL DE NFs: ${v.nfs.length}`, W - M - 12, H - 29);
 
   g.fillStyle = cinza; g.font = "12px Barlow, sans-serif"; g.fillText("NC Service · Ficha de viagem · Página 1/1", M, H - 8);

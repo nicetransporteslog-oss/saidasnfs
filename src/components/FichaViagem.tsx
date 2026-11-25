@@ -9,10 +9,10 @@ export function FichaViagem({ v }: { v: Viagem }) {
   const qtdTotal = nfsValidas(v).reduce((s, n) => s + (Number(n.qtde) || 0), 0);
   const nfsOrdenadas = ordenarNotasPorEntrega(v.nfs);
 
-  const campo = (rotulo: string, valor: string, destaque = false) => (
+  const campo = (rotulo: string, valor: string, destaque = false, estilo?: "diferenca") => (
     <div className="min-w-0">
       <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{rotulo}</p>
-      <p className={`truncate text-base ${destaque ? "font-display text-lg font-black text-primary" : "font-bold text-foreground"}`}>{valor || "—"}</p>
+      <p className={`truncate text-base ${estilo === "diferenca" ? "font-display text-2xl font-black text-red-500" : destaque ? "font-display text-lg font-black text-primary" : "font-bold text-foreground"}`}>{valor || "—"}</p>
     </div>
   );
   const simNao = (valor: boolean) => (valor ? "SIM" : "NÃO");
@@ -45,9 +45,9 @@ export function FichaViagem({ v }: { v: Viagem }) {
         </div>
         <div className="text-right">
           <p className="text-xs font-bold uppercase tracking-widest opacity-75">Peso total NFs</p>
-          <p className="font-display text-xl font-black text-primary">{kg(peso)}</p>
+          <p className="font-display text-2xl font-black text-yellow-300">{kg(peso)}</p>
+          <p className="font-display text-lg font-black text-yellow-300">Quantidade total de peso: {qtdTotal}</p>
           <p className="text-xs font-black uppercase tracking-wide">Qtde. total de NFs: {v.nfs.length}</p>
-          <p className="text-xs font-black uppercase tracking-wide">Qtde. total nas notas: {qtdTotal}</p>
         </div>
       </div>
 
@@ -56,7 +56,7 @@ export function FichaViagem({ v }: { v: Viagem }) {
         {campo("Peso entrada", kg(v.entrada), true)}
         {campo("Peso saída", kg(v.saida), true)}
         {campo("Peso líquido", kg(pesoLiquido(v)), true)}
-        {campo("Diferença", kg(diferencaViagem(v)), true)}
+        {campo("Diferença", kg(diferencaViagem(v)), true, "diferenca")}
       </div>
 
       <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 border-b-2 pb-2 sm:grid-cols-4 lg:grid-cols-8">
