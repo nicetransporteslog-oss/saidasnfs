@@ -108,7 +108,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   campo("Entrada", kg(v.entrada), M + largura * 4, true);
   campo("Saída", kg(v.saida), M + largura * 5, true);
   campo("Líquido", kg(r.liquido), M + largura * 6, true);
-  campo("Diferença", kg(r.diferenca), M + largura * 7, false, undefined, "#dc2626", 20);
+  campo("Diferença", kg(r.diferenca), M + largura * 7, false, undefined, r.diferenca >= 0 ? azul : "#dc2626", 20);
   y += 34;
   g.fillStyle = linha; g.fillRect(M, y, W - M * 2, 2);
   y += 16;
