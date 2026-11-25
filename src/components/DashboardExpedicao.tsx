@@ -23,6 +23,11 @@ const TEMAS_KPI: TemaKpi[] = [
 ];
 const TEMA_VEICULO = { fundo: "#2d6cff", texto: "#ffffff" };
 const TEMA_MOTORISTA = { fundo: "#ff3d81", texto: "#1a000d" };
+/** Placas informadas para monitoramento, normalizadas com os aliases do sistema. */
+const PLACAS_FROTA = [
+  "BYY3J82", "DIP5A99", "ELO1A63", "FCV6G15", "FYQ-1G19", "GDI0C87", "GDY5H31", "GEN0F35",
+  "GKB7H98", "HMT7D53", "STT5A83", "SUU-0I44", "SWF5E05", "TIZ9B37", "TKE4H18", "TLV3A89",
+].map(formatarPlaca);
 
 const fmt = (n: number, dec = 0) => Number(n).toLocaleString("pt-BR", { minimumFractionDigits: dec, maximumFractionDigits: dec });
 const fmtKg = (n: number) => n >= 1_000_000 ? `${(n / 1_000_000).toFixed(2).replace(".", ",")} Mkg` : n >= 1000 ? `${(n / 1000).toFixed(1).replace(".", ",")} t` : `${fmt(n)} kg`;
@@ -83,7 +88,10 @@ export default function DashboardExpedicao({ viagens }: { viagens: Viagem[] }) {
 
     const porDia = pesoPorDia(viagens);
     const porProduto = pesoPorProduto(viagens);
-    const porVeiculo = pesoPorCaminhao(viagens).sort((a, b) => b.viagens - a.viagens || b.peso - a.peso);
+    const mapaVeiculos = new Map(pesoPorCaminhao(viagens).map((c) => [c.veiculo, c]));
+    const porVeiculo = PLACAS_FROTA
+      .map((veiculo) => mapaVeiculos.get(veiculo) ?? { veiculo, peso: 0, nfs: 0, viagens: 0 })
+      .sort((a, b) => b.viagens - a.viagens || b.peso - a.peso || a.veiculo.localeCompare(b.veiculo, "pt-BR"));
     const veiculoTop = porVeiculo[0];
 
     return { notas, totalPeso, totalQtde, totalNfs, motoristas, veiculos, conferencia,
@@ -213,10 +221,10 @@ export default function DashboardExpedicao({ viagens }: { viagens: Viagem[] }) {
           </Painel>
         </div>
 
-        <Painel titulo="Caminhões com mais viagens — Top 15" hint="viagens no topo · peso em kg na barra">
+        <Painel titulo={`Caminhões com mais viagens — ${PLACAS_FROTA.length} placas monitoradas`} hint="viagens no topo · peso em kg na barra">
           <div className="dash-grafico altura-280">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={dados.porVeiculo.slice(0, 15)} margin={{ top: 24, right: 8, left: 0, bottom: 0 }}>
+              <BarChart data={dados.porVeiculo} margin={{ top: 24, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke={COR.grid} vertical={false} />
                 <XAxis dataKey="veiculo" tick={{ fill: "#ffffff", fontSize: 9.5, textAnchor: "end" }} interval={0} height={52} axisLine={false} tickLine={false} />
                 <YAxis tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#ffffff", fontSize: 10 }} axisLine={false} tickLine={false} width={42} />
