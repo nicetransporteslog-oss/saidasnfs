@@ -6,6 +6,7 @@ import {
 import { formatarPlaca, nfsValidas, pesoPorCaminhao, pesoPorDia, pesoPorProduto, pesoViagem, type Viagem } from "@/lib/viagens";
 import { Share2 } from "lucide-react";
 import { toast } from "sonner";
+import { imagemPesoPorDia } from "@/lib/compartilhar-dashboard";
 
 /** Dashboard escuro no formato do arquivo dashboard_saidas_junho2026.html. */
 const COR = {
@@ -130,31 +131,29 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados }: {
   const maxCliente = Math.max(...dados.porCliente.map((c) => c.peso), 1);
 
   const compartilharPesoPorDia = async () => {
-    const primeiroDia = dados.porDia[0];
-    const ultimoDia = dados.porDia[dados.porDia.length - 1];
-    const periodo = primeiroDia && ultimoDia ? `${diaCurto(primeiroDia.data)} a ${diaCurto(ultimoDia.data)}` : "—";
-    const porDia = dados.porDia.map((d) =>
-      `• ${diaCurto(d.data)} — ${fmt(d.peso, 2)} kg · ${fmt(d.viagens)} viagem(ns) · ${fmt(d.nfs)} NFs · ${fmt(d.veiculos)} veículo(s)`,
-    ).join("\n");
-    const mensagem = [
-      "*NC Service — Peso transportado por dia*",
-      `Período filtrado: ${periodo}`,
-      "",
-      `Total: ${fmt(dados.totalPeso, 2)} kg (${fmt(dados.totalPeso / 1000, 1)} t) · ${fmt(viagens.length)} viagens · ${fmt(dados.totalNfs)} NFs · ${fmt(dados.totalQtde)} volumes`,
-      `Clientes atendidos: ${fmt(dados.clientesAtendidos)} · Motoristas ativos: ${fmt(dados.motoristas)}`,
-      "",
-      "*Por dia*",
-      porDia || "—",
-    ].join("\n");
     try {
-      if (navigator.share) {
-        await navigator.share({ title: "Peso transportado por dia", text: mensagem });
-        return;
+      const blob = await imagemPesoPorDia({
+        linhas: dados.porDia,
+        totalPeso: dados.totalPeso,
+        totalNfs: dados.totalNfs,
+        totalQtde: dados.totalQtde,
+        viagens: viagens.length,
+        clientes: dados.clientesAtendidos,
+        motoristas: dados.motoristas,
+      });
+      const nome = `peso-expedido-${new Date().toISOString().slice(0, 10)}.png`;
+      const arquivo = new File([blob], nome, { type: "image/png" });
+      if (navigator.canShare?.({ files: [arquivo] })) {
+        try { await navigator.share({ files: [arquivo] }); return; }
+        catch (e) { if ((e as Error).name === "AbortError") return; }
       }
-      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(mensagem)}`, "_blank", "noopener,noreferrer");
-    } catch (e) {
-      if ((e as Error).name === "AbortError") return;
-      toast.error("Não foi possível compartilhar o resumo.");
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = nome; a.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      window.open("https://web.whatsapp.com/", "_blank", "noopener,noreferrer");
+    } catch {
+      toast.error("Não foi possível gerar a imagem do resumo.");
     }
   };
 
@@ -193,7 +192,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados }: {
           <Painel
             titulo="Peso Transportado por Dia (kg)"
             hint="barra = peso · linha = viagens"
-            acao={<button type="button" className="dash-btn-compartilhar" onClick={compartilharPesoPorDia} title="Compartilhar peso total por dia com informações"><Share2 size={14} /> Compartilhar</button>}
+            acao={<button type="button" className="dash-btn-compartilhar" onClick={compartilharPesoPorDia} title="Compartilhar imagem com o peso expedido por dia"><Share2 size={14} /> Compartilhar imagem</button>}
           >
             <div className="dash-grafico altura-280">
               <ResponsiveContainer width="100%" height="100%">
