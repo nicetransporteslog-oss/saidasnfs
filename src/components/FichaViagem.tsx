@@ -1,4 +1,4 @@
-import { contaNf, diferencaViagem, kg, nfsValidas, ordenarNotasPorEntrega, pesoLiquido, pesoViagem, type Viagem } from "@/lib/viagens";
+import { contaNf, diferencaViagem, kg, nfsValidas, ordenarNotasPorEntrega, pesoLiquido, pesoViagem, semNumeroNF, type Viagem } from "@/lib/viagens";
 import { Ajudante, Motorista, PlacaVeiculo } from "@/components/Identificacao";
 
 const numeroEntrega = (tipo: string) => (tipo.match(/\d+/) ?? [])[0] ?? "—";
@@ -93,7 +93,7 @@ export function FichaViagem({ v }: { v: Viagem }) {
           </thead>
           <tbody className="divide-y">
             {nfsOrdenadas.map((n, i) => (
-              <tr key={i} className={contaNf(n) ? "" : "text-muted-foreground line-through"}>
+              <tr key={i} className={[contaNf(n) ? "" : "text-muted-foreground line-through", semNumeroNF(n) ? "nf-sem-numero" : ""].filter(Boolean).join(" ")}>
                 <td className="px-2 py-1.5 font-bold">{n.tipoDocumento === "ORÇAMENTO" && <span className="mr-1 rounded bg-primary/20 px-1 text-[9px] font-black uppercase">Orç</span>}{n.nf || "—"}</td>
                 <td className="px-2 py-1.5 font-bold">{Number(n.qtde) || 0}</td>
                 <td className="px-2 py-1.5">{n.faturadaPor || "—"}</td>

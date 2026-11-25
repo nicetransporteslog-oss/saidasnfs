@@ -23,6 +23,8 @@ export type Viagem = {
 
 export const NAO_CONTA = ["REAGENDADA", "CANCELADA", "DEVOLUÇÃO"];
 export const contaNf = (n: NF) => !NAO_CONTA.includes(n.tipo);
+/** Nota sem número preenchido — usada para destacar a linha em amarelo. */
+export const semNumeroNF = (n: Pick<NF, "nf">) => !String(n.nf ?? "").trim();
 export const nfsValidas = (v: Pick<Viagem, "nfs">) => v.nfs.filter(contaNf);
 
 /** Ordena as notas por número de entrega (Entrega 1, Entrega 2...), com parciais e sem número depois. */

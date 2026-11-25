@@ -1,4 +1,4 @@
-import { kg, pesoViagem, pesoLiquido, diferencaViagem, contaNf, formatarPlaca, nfsValidas, ordenarNotasPorEntrega, type Viagem, type NF } from "./viagens";
+import { kg, pesoViagem, pesoLiquido, diferencaViagem, contaNf, formatarPlaca, nfsValidas, ordenarNotasPorEntrega, semNumeroNF, type Viagem, type NF } from "./viagens";
 
 const dataBR = (d: string) => d.split("-").reverse().join("/");
 const numeroEntrega = (n: NF) => (n.tipo.match(/\d+/) ?? [])[0] ?? "—";
@@ -167,6 +167,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   const tamFonte = Math.max(9, Math.min(16, Math.round(altLinha * 0.85)));
 
   for (const n of nfs) {
+    if (semNumeroNF(n)) { g.fillStyle = "#fde047"; g.fillRect(M, y, W - M * 2, altLinha); }
     g.fillStyle = linha; g.fillRect(M, y + altLinha - 1, W - M * 2, 1);
     g.globalAlpha = 1;
     g.fillStyle = texto; g.font = `${tamFonte}px Barlow, sans-serif`;

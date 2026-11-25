@@ -392,6 +392,21 @@ div.cartao-azul-corpo [role="combobox"] { background: oklch(0.22 0 0) !important
   color: var(--texto) !important;
   border-color: var(--azul-escuro) !important;
 }
+/* Notas sem número de NF: linha amarela com texto escuro, nos dois temas. */
+tr.nf-sem-numero,
+tr.nf-sem-numero > td,
+div.cartao-azul-corpo tr.nf-sem-numero > td {
+  background-color: #fde047 !important;
+  color: #1f2937 !important;
+}
+tr.nf-sem-numero .text-muted-foreground,
+tr.nf-sem-numero .text-foreground,
+tr.nf-sem-numero .text-primary,
+.tema-claro tr.nf-sem-numero .text-muted-foreground,
+.tema-claro tr.nf-sem-numero .text-foreground,
+.tema-claro tr.nf-sem-numero .text-primary {
+  color: #1f2937 !important;
+}
 /* Faixa do caminhão no modo escuro: cinza escuro com halo azul e vinho */
 :root .banner-carga {
   background: radial-gradient(ellipse at 50% 45%, oklch(0.32 0 0) 0%, oklch(0.18 0 0) 72%) !important;

@@ -20,7 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { CampoData, ListaSuspensa, LocalPicker, Upload } from "@/components/campos";
 import { Ajudante, Motorista, PlacaVeiculo } from "@/components/Identificacao";
-import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferencaViagem, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, pesoPorMes, abastecimentoAcumulado, pesoProdutoMesVeiculo, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, situacoesNota, aplicarSituacoesNota, type Listas, type Viagem, type NF } from "@/lib/viagens";
+import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferencaViagem, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, pesoPorMes, abastecimentoAcumulado, pesoProdutoMesVeiculo, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, situacoesNota, aplicarSituacoesNota, semNumeroNF, type Listas, type Viagem, type NF } from "@/lib/viagens";
 
 export const Route = createFileRoute("/_authenticated/app")({
   head: () => ({
@@ -948,7 +948,7 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao }: {
             </thead>
             <tbody>
               {linhas.map(({ v, n }) => (
-                <tr key={`${v.id}-${n.id}`} className="border-t">
+                <tr key={`${v.id}-${n.id}`} className={`border-t ${semNumeroNF(n) ? "nf-sem-numero" : ""}`}>
                   <td className={cel}>{fmtDataCheio(v.data)}</td>
                   <td className={cel}><PlacaVeiculo texto={v.veiculo} mini /></td>
                   <td className={cel}><span className="block truncate" title={v.motorista}>{v.motorista || "—"}</span></td>
