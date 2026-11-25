@@ -4,9 +4,9 @@ import {
   Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { formatarPlaca, nfsValidas, pesoPorCaminhao, pesoPorDia, pesoPorProduto, pesoViagem, type Viagem } from "@/lib/viagens";
-import { Share2 } from "lucide-react";
+import { ExternalLink, Share2 } from "lucide-react";
 import { toast } from "sonner";
-import { imagemPesoPorDia } from "@/lib/compartilhar-dashboard";
+import { imagemPesoPorDia, type ResumoPesoDia } from "@/lib/compartilhar-dashboard";
 
 /** Dashboard escuro no formato do arquivo dashboard_saidas_junho2026.html. */
 const COR = {
@@ -130,17 +130,19 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados }: {
     setOrdem((o) => ({ chave, dir: o.chave === chave ? (o.dir === -1 ? 1 : -1) : -1 }));
   const maxCliente = Math.max(...dados.porCliente.map((c) => c.peso), 1);
 
+  const resumoImagem: ResumoPesoDia = {
+    linhas: dados.porDia,
+    totalPeso: dados.totalPeso,
+    totalNfs: dados.totalNfs,
+    totalQtde: dados.totalQtde,
+    viagens: viagens.length,
+    clientes: dados.clientesAtendidos,
+    motoristas: dados.motoristas,
+  };
+
   const compartilharPesoPorDia = async () => {
     try {
-      const blob = await imagemPesoPorDia({
-        linhas: dados.porDia,
-        totalPeso: dados.totalPeso,
-        totalNfs: dados.totalNfs,
-        totalQtde: dados.totalQtde,
-        viagens: viagens.length,
-        clientes: dados.clientesAtendidos,
-        motoristas: dados.motoristas,
-      });
+      const blob = await imagemPesoPorDia(resumoImagem);
       const nome = `peso-expedido-${new Date().toISOString().slice(0, 10)}.png`;
       const arquivo = new File([blob], nome, { type: "image/png" });
       if (navigator.canShare?.({ files: [arquivo] })) {
@@ -154,6 +156,23 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados }: {
       window.open("https://web.whatsapp.com/", "_blank", "noopener,noreferrer");
     } catch {
       toast.error("Não foi possível gerar a imagem do resumo.");
+    }
+  };
+
+  const abrirImagemNoNavegador = async () => {
+    const janela = window.open("", "_blank");
+    if (!janela) { toast.error("Pop-up bloqueado. Permita pop-ups para abrir a imagem."); return; }
+    try {
+      const blob = await imagemPesoPorDia(resumoImagem);
+      const url = URL.createObjectURL(blob);
+      janela.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Peso expedido por dia</title>
+      <style>html,body{margin:0;background:#080b1a;display:flex;justify-content:center}img{display:block;max-width:100%;height:auto}</style>
+      </head><body><img src="${url}" alt="Peso expedido por dia"></body></html>`);
+      janela.document.close();
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch {
+      janela.close();
+      toast.error("Não foi possível abrir a imagem no navegador.");
     }
   };
 
@@ -192,7 +211,10 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados }: {
           <Painel
             titulo="Peso Transportado por Dia (kg)"
             hint="barra = peso · linha = viagens"
-            acao={<button type="button" className="dash-btn-compartilhar" onClick={compartilharPesoPorDia} title="Compartilhar imagem com o peso expedido por dia"><Share2 size={14} /> Compartilhar imagem</button>}
+            acao={<>
+              <button type="button" className="dash-btn-compartilhar" onClick={compartilharPesoPorDia} title="Compartilhar imagem com o peso expedido por dia"><Share2 size={14} /> Compartilhar imagem</button>
+              <button type="button" className="dash-btn-abrir-imagem" onClick={abrirImagemNoNavegador} title="Abrir a imagem em uma nova aba do navegador"><ExternalLink size={14} /> Abrir imagem</button>
+            </>}
           >
             <div className="dash-grafico altura-280">
               <ResponsiveContainer width="100%" height="100%">

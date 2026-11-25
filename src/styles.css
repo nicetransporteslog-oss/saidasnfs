@@ -552,6 +552,15 @@ div.cartao-azul-corpo button.cartao-selecionado > span:last-child { color: oklch
 }
 .dash-btn-compartilhar:hover { filter: brightness(1.15); }
 .dash-btn-compartilhar:active { transform: translateY(1px); }
+.dash-btn-abrir-imagem {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: #00e5ff; color: #001a24;
+  border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 8px;
+  padding: 6px 10px; font-size: 11px; font-weight: 800; cursor: pointer;
+  box-shadow: 0 6px 14px -8px #00e5ff;
+}
+.dash-btn-abrir-imagem:hover { filter: brightness(1.12); }
+.dash-btn-abrir-imagem:active { transform: translateY(1px); }
 .dash-grafico { position: relative; width: 100%; }
 .dash-grafico.altura-280 { height: 280px; }
 .dash-grafico.altura-320 { height: 320px; }
