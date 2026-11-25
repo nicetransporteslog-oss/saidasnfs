@@ -110,6 +110,52 @@ export function pesoProdutoMesVeiculo(vs: Viagem[]) {
   return [...m.values()].sort((a, b) => b.mes.localeCompare(a.mes) || a.produto.localeCompare(b.produto, "pt-BR") || a.veiculo.localeCompare(b.veiculo, "pt-BR"));
 }
 
+/** Peso das NFs somado por local e produto. */
+export function pesoProdutoLocal(vs: Viagem[]) {
+  const m = new Map<string, { local: string; produto: string; peso: number; nfs: number; viagens: number }>();
+  for (const v of vs) {
+    const produto = v.produto.trim().toUpperCase() || "SEM PRODUTO";
+    const grupos = new Set(nfsValidas(v).map((n) => n.local.trim().toUpperCase()).filter(Boolean));
+    for (const local of grupos.size ? grupos : ["SEM LOCAL"]) {
+      const k = `${local}|${produto}`;
+      const e = m.get(k) ?? { local, produto, peso: 0, nfs: 0, viagens: 0 };
+      const notasLocal = nfsValidas(v).filter((n) => n.local.trim().toUpperCase() === local);
+      e.peso += notasLocal.reduce((s, n) => s + (Number(n.peso) || 0), 0);
+      e.nfs += notasLocal.length;
+      e.viagens += 1;
+      m.set(k, e);
+    }
+  }
+  return [...m.values()].sort((a, b) => a.local.localeCompare(b.local, "pt-BR") || a.produto.localeCompare(b.produto, "pt-BR"));
+}
+
+/** Veículos ordenados por quantidade de viagens, com motoristas, locais e ajudantes de cada um. */
+export function veiculosMaisViagens(vs: Viagem[]) {
+  const m = new Map<string, {
+    veiculo: string; viagens: number; nfs: number; peso: number;
+    motoristas: Set<string>; locais: Set<string>; ajudantes: Set<string>;
+  }>();
+  for (const v of vs) {
+    const veiculo = formatarPlaca(v.veiculo) || "—";
+    const e = m.get(veiculo) ?? { veiculo, viagens: 0, nfs: 0, peso: 0, motoristas: new Set<string>(), locais: new Set<string>(), ajudantes: new Set<string>() };
+    e.viagens += 1;
+    e.nfs += nfsValidas(v).length;
+    e.peso += pesoViagem(v);
+    if (v.motorista?.trim()) e.motoristas.add(v.motorista.trim().toUpperCase());
+    if (v.ajudante?.trim()) e.ajudantes.add(v.ajudante.trim().toUpperCase());
+    for (const n of v.nfs) if (n.local?.trim()) e.locais.add(n.local.trim().toUpperCase());
+    m.set(veiculo, e);
+  }
+  return [...m.values()]
+    .sort((a, b) => b.viagens - a.viagens || b.peso - a.peso || a.veiculo.localeCompare(b.veiculo, "pt-BR"))
+    .map(({ motoristas, locais, ajudantes, ...r }) => ({
+      ...r,
+      motoristas: ordenarAlfabetico([...motoristas]),
+      locais: ordenarAlfabetico([...locais]),
+      ajudantes: ordenarAlfabetico([...ajudantes]),
+    }));
+}
+
 export function pesquisarNotas(vs: Viagem[], nota: string, data: string, veiculo: string) {
   return vs.flatMap((v) => v.nfs.map((n) => ({ v, n })))
     .filter(({ v, n }) => (!nota.trim() || n.nf.toUpperCase().includes(nota.trim().toUpperCase())) && (!data || v.data === data) && (!veiculo.trim() || v.veiculo.toUpperCase().includes(veiculo.toUpperCase().trim())))

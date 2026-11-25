@@ -20,7 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { CampoData, ListaSuspensa, LocalPicker, Upload } from "@/components/campos";
 import { Ajudante, Motorista, PlacaVeiculo } from "@/components/Identificacao";
-import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferencaViagem, kgComSinal, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, pesoPorMes, abastecimentoAcumulado, pesoProdutoMesVeiculo, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, situacoesNota, aplicarSituacoesNota, semNumeroNF, type Listas, type Viagem, type NF } from "@/lib/viagens";
+import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferencaViagem, kgComSinal, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, pesoPorMes, abastecimentoAcumulado, pesoProdutoMesVeiculo, pesoProdutoLocal, veiculosMaisViagens, normalizarLista, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, situacoesNota, aplicarSituacoesNota, semNumeroNF, type Listas, type Viagem, type NF } from "@/lib/viagens";
 
 export const Route = createFileRoute("/_authenticated/app")({
   head: () => ({
@@ -346,10 +346,12 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
   const [mes, setMes] = useState("todos");
   const [cam, setCam] = useState("todos");
   const [produto, setProduto] = useState("todos");
+  const [local, setLocal] = useState("todos");
   const [dia, setDia] = useState<string | null>(null);
   const conc = concluidas(vs);
   const produtos = pesoPorProduto(conc).map((p) => p.produto);
-  const base = conc.filter((v) => (mes === "todos" || v.data.startsWith(mes)) && (cam === "todos" || v.veiculo.toUpperCase().includes(cam.toUpperCase().trim())) && (produto === "todos" || (v.produto.trim().toUpperCase() || "SEM PRODUTO").includes(produto.toUpperCase().trim())));
+  const locais = normalizarLista(conc.flatMap((v) => v.nfs.map((n) => n.local)));
+  const base = conc.filter((v) => (mes === "todos" || v.data.startsWith(mes)) && (cam === "todos" || v.veiculo.toUpperCase().includes(cam.toUpperCase().trim())) && (produto === "todos" || (v.produto.trim().toUpperCase() || "SEM PRODUTO").includes(produto.toUpperCase().trim())) && (local === "todos" || v.nfs.some((n) => n.local.trim().toUpperCase() === local)));
   const porDia = pesoPorDia(base);
   const dias = [...new Set(base.map((v) => v.data))].sort().reverse();
   const filtrado = dia ? base.filter((v) => v.data === dia) : base;
@@ -362,6 +364,9 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
   const totalAbastecido = abastecimentos.reduce((s, a) => s + a.valor, 0);
   const totalLitros = abastecimentos.reduce((s, a) => s + a.litros, 0);
   const totalPesoAcumulado = pesoProdMesVeic.reduce((s, p) => s + p.peso, 0);
+  const pesoProdLocal = pesoProdutoLocal(filtrado);
+  const totalPesoProdLocal = pesoProdLocal.reduce((s, p) => s + p.peso, 0);
+  const rankVeiculos = veiculosMaisViagens(filtrado);
 
   const veiculoFoco = (cam !== "todos" ? porCam.find((c) => c.veiculo === cam) : null) ?? porCam[0];
   const pesoExibido = veiculoFoco?.peso ?? 0;
@@ -394,9 +399,15 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
           aoMudar={(v) => { setProduto(v || "todos"); setDia(null); }}
           className="sm:w-44"
         />
+        <ListaSuspensa
+          ariaLabel="Filtrar local" placeholder="Todos os locais" rotuloBusca="Pesquisar local..."
+          valor={local === "todos" ? "" : local} opcoes={locais}
+          aoMudar={(v) => { setLocal(v || "todos"); setDia(null); }}
+          className="sm:w-44"
+        />
         <button
           type="button"
-          onClick={() => { setMes("todos"); setCam("todos"); setProduto("todos"); setDia(null); }}
+          onClick={() => { setMes("todos"); setCam("todos"); setProduto("todos"); setLocal("todos"); setDia(null); }}
           className="cartao-azul col-span-2 flex h-10 w-full items-center justify-center gap-2 px-3 text-xs font-black uppercase transition hover:bg-primary hover:text-primary-foreground sm:col-span-1 sm:w-44"
           title="Limpar pesquisa"
         >
@@ -519,6 +530,98 @@ function Dashboard({ vs }: { vs: Viagem[] }) {
                   <td className="text-right">{kg(totalPesoAcumulado)}</td>
                 </tr>
               </tfoot>
+            </table>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Peso acumulado por produto e local */}
+      <Card className="cartao-azul">
+        <CardHeader className="cartao-azul-cabecalho">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="font-display uppercase">Peso acumulado por produto e local</CardTitle>
+              <p className="text-xs text-muted-foreground">Soma das NFs por local e produto</p>
+            </div>
+            <span className="rounded-md border bg-muted px-2 py-0.5 text-xs font-bold">{kg(totalPesoProdLocal)}</span>
+          </div>
+        </CardHeader>
+        <CardContent className="cartao-azul-corpo overflow-x-auto">
+          {pesoProdLocal.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">Nenhum peso registrado neste período.</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead className="text-left text-muted-foreground">
+                <tr>
+                  <th className="py-2">Local</th>
+                  <th>Produto</th>
+                  <th className="text-right">Viagens</th>
+                  <th className="text-right">NFs</th>
+                  <th className="text-right">Peso acumulado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pesoProdLocal.map((p) => (
+                  <tr key={`${p.local}-${p.produto}`} className="border-t">
+                    <td className="py-2 font-semibold">{p.local}</td>
+                    <td>{p.produto}</td>
+                    <td className="text-right">{p.viagens}</td>
+                    <td className="text-right">{p.nfs}</td>
+                    <td className="text-right font-semibold">{kg(p.peso)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot className="border-t-2 font-black">
+                <tr>
+                  <td colSpan={4} className="py-2 text-right">Total geral</td>
+                  <td className="text-right">{kg(totalPesoProdLocal)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Veículos que mais têm viagens, com motorista, local e ajudantes */}
+      <Card className="cartao-azul">
+        <CardHeader className="cartao-azul-cabecalho">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="font-display uppercase">Veículos com mais viagens</CardTitle>
+              <p className="text-xs text-muted-foreground">Ordenado por quantidade de viagens no período</p>
+            </div>
+            <span className="rounded-md border bg-muted px-2 py-0.5 text-xs font-bold">{rankVeiculos.reduce((s, c) => s + c.viagens, 0)} viagem(s)</span>
+          </div>
+        </CardHeader>
+        <CardContent className="cartao-azul-corpo overflow-x-auto">
+          {rankVeiculos.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">Nenhum veículo registrado neste período.</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead className="text-left text-muted-foreground">
+                <tr>
+                  <th className="py-2">Veículo</th>
+                  <th className="text-right">Viagens</th>
+                  <th className="text-right">NFs</th>
+                  <th>Motorista(s)</th>
+                  <th>Local(is)</th>
+                  <th>Ajudante(s)</th>
+                  <th className="text-right">Peso NFs</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rankVeiculos.map((c) => (
+                  <tr key={c.veiculo} className="border-t">
+                    <td className="py-2"><PlacaVeiculo texto={c.veiculo} compacta /></td>
+                    <td className="text-right font-bold">{c.viagens}</td>
+                    <td className="text-right">{c.nfs}</td>
+                    <td>{c.motoristas.length ? c.motoristas.join(", ") : "—"}</td>
+                    <td>{c.locais.length ? c.locais.join(", ") : "—"}</td>
+                    <td>{c.ajudantes.length ? c.ajudantes.join(", ") : "—"}</td>
+                    <td className="text-right font-semibold">{kg(c.peso)}</td>
+                  </tr>
+                ))}
+              </tbody>
             </table>
           )}
         </CardContent>
