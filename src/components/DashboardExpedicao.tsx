@@ -61,6 +61,7 @@ function Painel({ titulo, hint, acao, children }: { titulo: string; hint?: strin
 
 export default function DashboardExpedicao({ viagens, motoristasCadastrados }: { viagens: Viagem[]; motoristasCadastrados: string[] }) {
   const [busca, setBusca] = useState("");
+  const [buscaLonga, setBuscaLonga] = useState("");
   const [ordem, setOrdem] = useState<{ chave: ChaveOrdem; dir: 1 | -1 }>({ chave: "peso", dir: -1 });
 
   const dados = useMemo(() => {
@@ -72,7 +73,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados }: {
     const motoristasComViagem = new Set(viagens.map((v) => texto(v.motorista)).filter((m) => cadastrados.has(m)));
     const motoristas = motoristasComViagem.size;
     const veiculos = new Set(viagens.map((v) => formatarPlaca(v.veiculo)).filter(Boolean)).size;
-    const conferencia = totalNfs ? (notas.filter(({ n }) => n.conferida).length / totalNfs) * 100 : 0;
+    const viagensLongas = viagens.filter((v) => !!v.viagemLonga);
 
     const clientes = new Map<string, ClienteLinha>();
     for (const { n } of notas) {
@@ -110,7 +111,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados }: {
       .sort((a, b) => b.viagens - a.viagens || b.peso - a.peso || a.veiculo.localeCompare(b.veiculo, "pt-BR"));
     const veiculoTop = porVeiculo[0];
 
-    return { notas, totalPeso, totalQtde, totalNfs, motoristas, veiculos, conferencia,
+    return { notas, totalPeso, totalQtde, totalNfs, motoristas, veiculos, viagensLongas,
       porCliente, clientesAtendidos, porMotorista, motoristaTop, porDia, porProduto, porVeiculo, veiculoTop };
   }, [viagens, motoristasCadastrados]);
 
@@ -125,6 +126,14 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados }: {
           : ordem.dir * ((av as number) - (bv as number));
       });
   }, [dados.porCliente, busca, ordem]);
+
+  const linhasLongas = useMemo(() => {
+    const q = buscaLonga.trim().toLocaleLowerCase("pt-BR");
+    return dados.viagensLongas
+      .filter((v) => !q || [v.motorista, v.veiculo, v.produto, v.ajudante]
+        .some((campo) => texto(campo).toLocaleLowerCase("pt-BR").includes(q)))
+      .sort((a, b) => b.data.localeCompare(a.data));
+  }, [dados.viagensLongas, buscaLonga]);
 
   const alternarOrdem = (chave: ChaveOrdem) =>
     setOrdem((o) => ({ chave, dir: o.chave === chave ? (o.dir === -1 ? 1 : -1) : -1 }));
@@ -197,7 +206,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados }: {
             { rotulo: "Viagens Realizadas", valor: fmt(viagens.length), unidade: "viagens", rodape: `${fmtKg(dados.totalPeso / Math.max(viagens.length, 1))} em média por viagem` },
             { rotulo: "Motoristas Ativos", valor: fmt(dados.motoristas), unidade: "", rodape: `${dados.veiculos} veículos em operação` },
             { rotulo: "Clientes Atendidos", valor: fmt(dados.clientesAtendidos), unidade: "", rodape: "locais distintos com peso computado" },
-            { rotulo: "Taxa de Conferência", valor: `${fmt(dados.conferencia, 1)}%`, unidade: "", rodape: "NFs conferidas / total de NFs" },
+            { rotulo: "Viagens Longas", valor: fmt(dados.viagensLongas.length), unidade: "", rodape: `${fmtKg(dados.viagensLongas.reduce((s, v) => s + pesoViagem(v), 0))} transportados` },
           ].map((k, i) => (
             <div key={k.rotulo} className="dash-kpi" style={{ background: (TEMAS_KPI[i] ?? TEMA_PADRAO).fundo, color: (TEMAS_KPI[i] ?? TEMA_PADRAO).texto }}>
               <p className="dash-kpi-rotulo">{k.rotulo}</p>
@@ -303,6 +312,41 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados }: {
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
+          </div>
+        </Painel>
+
+        <Painel titulo="Viagens Longas — Pesquisa por Motorista" hint={`${linhasLongas.length} viagem(ns) encontrada(s)`}>
+          <div className="dash-tabela-controles">
+            <input type="search" value={buscaLonga} onChange={(e) => setBuscaLonga(e.target.value)} placeholder="Buscar motorista, placa, produto ou ajudante..." aria-label="Buscar viagem longa por motorista" />
+          </div>
+          <div className="dash-tabela-rolagem">
+            <table className="dash-tabela">
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Veículo</th>
+                  <th>Motorista</th>
+                  <th>Ajudante</th>
+                  <th>Produto</th>
+                  <th className="num">NFs</th>
+                  <th className="num">Peso (kg)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {linhasLongas.map((v) => (
+                  <tr key={v.id}>
+                    <td>{v.data.split("-").reverse().join("/")}</td>
+                    <td>{formatarPlaca(v.veiculo)}</td>
+                    <td>{texto(v.motorista)}</td>
+                    <td>{v.ajudante || "—"}</td>
+                    <td>{v.produto || "—"}</td>
+                    <td className="num">{fmt(nfsValidas(v).length)}</td>
+                    <td className="num">{fmt(pesoViagem(v), 2)}</td>
+                  </tr>
+                ))}
+                {linhasLongas.length === 0 && <tr><td colSpan={7} className="dash-vazio">Nenhuma viagem longa encontrada.</td></tr>}
+              </tbody>
+            </table>
           </div>
         </Painel>
 
