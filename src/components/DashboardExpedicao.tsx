@@ -7,7 +7,7 @@ import { contaNf, formatarPlaca, kg, nfsValidas, pesoPorCaminhao, pesoPorDia, pe
 
 /** Dashboard escuro no formato do arquivo dashboard_saidas_junho2026.html. */
 const COR = {
-  texto: "#eef2f5", dim: "#9fb0bd", laranja: "#ff8a3d", laranja2: "#ffb35c",
+  texto: "#ffffff", dim: "#ffffff", laranja: "#ff8a3d", laranja2: "#ffb35c",
   aco: "#8fa3b0", ok: "#3ddc97", warn: "#f2c94c", ruim: "#ff5c5c", grid: "rgba(255,255,255,0.06)",
 };
 
@@ -15,7 +15,7 @@ const fmt = (n: number, dec = 0) => Number(n).toLocaleString("pt-BR", { minimumF
 const fmtKg = (n: number) => n >= 1_000_000 ? `${(n / 1_000_000).toFixed(2).replace(".", ",")} Mkg` : n >= 1000 ? `${(n / 1000).toFixed(1).replace(".", ",")} t` : `${fmt(n)} kg`;
 const texto = (s: string) => String(s ?? "").trim().toUpperCase() || "SEM INFORMAÇÃO";
 const diaCurto = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
-const dica = { contentStyle: { background: "#141a22", border: "1px solid #26303c", borderRadius: 8, color: COR.texto, fontSize: 12 } };
+const dica = { contentStyle: { background: "#141a22", border: "1px solid #26303c", borderRadius: 8, color: "#ffffff", fontSize: 12 }, labelStyle: { color: "#ffffff" }, itemStyle: { color: "#ffffff" } };
 
 type ClienteLinha = { empresa: string; peso: number; nfs: number; qtde: number };
 type ChaveOrdem = keyof ClienteLinha;
@@ -145,11 +145,11 @@ export default function DashboardExpedicao({ viagens }: { viagens: Viagem[] }) {
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={dados.porDia} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={COR.grid} vertical={false} />
-                  <XAxis dataKey="data" tickFormatter={diaCurto} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
-                  <YAxis yAxisId="peso" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} width={42} />
-                  <YAxis yAxisId="viagens" orientation="right" allowDecimals={false} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} width={28} />
+                  <XAxis dataKey="data" tickFormatter={diaCurto} tick={{ fill: "#ffffff", fontSize: 10 }} axisLine={false} tickLine={false} />
+                  <YAxis yAxisId="peso" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#ffffff", fontSize: 10 }} axisLine={false} tickLine={false} width={42} />
+                  <YAxis yAxisId="viagens" orientation="right" allowDecimals={false} tick={{ fill: "#ffffff", fontSize: 10 }} axisLine={false} tickLine={false} width={28} />
                   <Tooltip {...dica} formatter={(valor: number, nome: string) => [nome === "Viagens" ? fmt(valor) : fmt(valor, 2), nome]} />
-                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  <Legend wrapperStyle={{ color: "#ffffff", fontSize: 11 }} />
                   <Bar yAxisId="peso" dataKey="peso" name="Peso (kg)" fill="rgba(255,138,61,0.55)" radius={[4, 4, 0, 0]} />
                   <Line yAxisId="viagens" type="monotone" dataKey="viagens" name="Viagens" stroke={COR.aco} strokeWidth={2} dot={{ r: 2.5 }} />
                 </ComposedChart>
@@ -165,7 +165,7 @@ export default function DashboardExpedicao({ viagens }: { viagens: Viagem[] }) {
                     {dados.status.map((s) => <Cell key={s.nome} fill={s.cor} />)}
                   </Pie>
                   <Tooltip {...dica} formatter={(valor: number, nome: string) => [`${fmt(valor)} ${valor === 1 ? "nota" : "notas"}`, nome]} />
-                  <Legend wrapperStyle={{ fontSize: 10 }} />
+                  <Legend wrapperStyle={{ color: "#ffffff", fontSize: 10 }} />
                 </PieChart>
               </ResponsiveContainer>
             </div>
@@ -178,8 +178,8 @@ export default function DashboardExpedicao({ viagens }: { viagens: Viagem[] }) {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={dados.porCliente.slice(0, 15)} layout="vertical" margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={COR.grid} horizontal={false} />
-                  <XAxis type="number" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
-                  <YAxis type="category" dataKey="empresa" width={112} tick={{ fontSize: 9.5 }} axisLine={false} tickLine={false} />
+                  <XAxis type="number" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#ffffff", fontSize: 10 }} axisLine={false} tickLine={false} />
+                  <YAxis type="category" dataKey="empresa" width={112} tick={{ fill: "#ffffff", fontSize: 9.5 }} axisLine={false} tickLine={false} />
                   <Tooltip {...dica} formatter={(valor: number) => [fmt(valor, 2), "Peso (kg)"]} />
                   <Bar dataKey="peso" fill={COR.laranja} radius={[0, 4, 4, 0]} barSize={13} />
                 </BarChart>
@@ -192,8 +192,8 @@ export default function DashboardExpedicao({ viagens }: { viagens: Viagem[] }) {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={dados.porMotorista.slice(0, 15)} layout="vertical" margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={COR.grid} horizontal={false} />
-                  <XAxis type="number" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
-                  <YAxis type="category" dataKey="motorista" width={92} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
+                  <XAxis type="number" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#ffffff", fontSize: 10 }} axisLine={false} tickLine={false} />
+                  <YAxis type="category" dataKey="motorista" width={92} tick={{ fill: "#ffffff", fontSize: 10 }} axisLine={false} tickLine={false} />
                   <Tooltip {...dica} formatter={(valor: number, _nome: string, props: { payload?: { viagens?: number } }) => [fmt(valor, 2), `Peso (kg) · ${props.payload?.viagens ?? 0} viagem(ns)`]} />
                   <Bar dataKey="peso" fill={COR.aco} radius={[0, 4, 4, 0]} barSize={13} />
                 </BarChart>
@@ -209,7 +209,7 @@ export default function DashboardExpedicao({ viagens }: { viagens: Viagem[] }) {
                     {dados.porProduto.map((p, i) => <Cell key={p.produto} fill={[COR.laranja, COR.aco, COR.warn, COR.ok][i % 4]} />)}
                   </Pie>
                   <Tooltip {...dica} formatter={(valor: number) => fmtKg(valor)} />
-                  <Legend wrapperStyle={{ fontSize: 10 }} />
+                  <Legend wrapperStyle={{ color: "#ffffff", fontSize: 10 }} />
                 </PieChart>
               </ResponsiveContainer>
             </div>
@@ -221,11 +221,11 @@ export default function DashboardExpedicao({ viagens }: { viagens: Viagem[] }) {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={dados.porVeiculo.slice(0, 15)} margin={{ top: 24, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke={COR.grid} vertical={false} />
-                <XAxis dataKey="veiculo" tick={{ fontSize: 9.5, textAnchor: "end" }} interval={0} height={52} axisLine={false} tickLine={false} />
-                <YAxis tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} width={42} />
+                <XAxis dataKey="veiculo" tick={{ fill: "#ffffff", fontSize: 9.5, textAnchor: "end" }} interval={0} height={52} axisLine={false} tickLine={false} />
+                <YAxis tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#ffffff", fontSize: 10 }} axisLine={false} tickLine={false} width={42} />
                 <Tooltip {...dica} formatter={(valor: number, _nome: string, props: { payload?: { viagens?: number; nfs?: number } }) => [fmt(valor, 2), `Peso (kg) · ${props.payload?.viagens ?? 0} viagem(ns) · ${props.payload?.nfs ?? 0} NFs`]} />
                 <Bar dataKey="peso" fill="rgba(255,138,61,0.7)" radius={[5, 5, 0, 0]} maxBarSize={34}>
-                  <LabelList dataKey="viagens" position="top" fill={COR.texto} fontSize={11} fontWeight={700} />
+                  <LabelList dataKey="viagens" position="top" fill="#ffffff" fontSize={11} fontWeight={700} />
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
