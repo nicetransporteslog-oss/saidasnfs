@@ -205,27 +205,25 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   linhaAssinatura("Motorista", v.motorista, H - 124);
   linhaAssinatura("Ajudante", v.ajudante, H - 92);
 
-  // Faixa de totais fixa no rodapé: rótulos pretos em caixa alta, só os números em amarelo.
-  g.fillStyle = azul; g.fillRect(M, H - 52, W - M * 2, 34);
-  const etiqueta = (textoEtiqueta: string, x: number, base: number, fonte: string) => {
-    g.font = fonte;
+  // Faixa de totais fixa no rodapé: três linhas no mesmo formato e proporção.
+  g.fillStyle = azul; g.fillRect(M, H - 76, W - M * 2, 58);
+  const etiqueta = (textoEtiqueta: string, x: number, base: number) => {
+    g.font = "bold 14px Barlow, sans-serif";
     const largura = g.measureText(textoEtiqueta).width;
     g.fillStyle = "#ffffff"; g.fillRect(x, base - 13, largura + 10, 16);
     g.fillStyle = "#000000"; g.fillText(textoEtiqueta, x + 5, base);
     return largura + 10;
   };
-  let xTotais = M + 12;
-  xTotais += etiqueta("PESO TOTAL DAS NFs:", xTotais, H - 36, "bold 15px Barlow, sans-serif") + 8;
-  g.fillStyle = "#fde047"; g.font = "bold 20px Barlow, sans-serif";
-  g.fillText(kg(r.peso), xTotais, H - 35);
-
-  xTotais = M + 12;
-  xTotais += etiqueta("QUANTIDADE DE AMARRADOS:", xTotais, H - 21, "bold 14px Barlow, sans-serif") + 8;
-  g.fillStyle = "#fde047"; g.font = "bold 18px Barlow, sans-serif";
-  g.fillText(String(r.qtd), xTotais, H - 20);
-
-  g.fillStyle = "#ffffff"; g.font = "bold 15px Barlow, sans-serif";
-  dir(`QTDE. TOTAL DE NFs: ${v.nfs.length}`, W - M - 12, H - 28);
+  ([
+    ["PESO TOTAL DAS NFs:", kg(r.peso)],
+    ["QUANTIDADE DE AMARRADOS:", String(r.qtd)],
+    ["QTDE. TOTAL DE NFs:", String(v.nfs.length)],
+  ] as const).forEach(([rotulo, valor], i) => {
+    const base = H - 62 - i * 20;
+    const xValor = M + 12 + etiqueta(rotulo, M + 12, base) + 8;
+    g.fillStyle = "#fde047"; g.font = "bold 20px Barlow, sans-serif";
+    g.fillText(valor, xValor, base + 1);
+  });
 
   g.fillStyle = cinza; g.font = "12px Barlow, sans-serif"; g.fillText("NC Service · Ficha de viagem · Página 1/1", M, H - 8);
   return new Promise((resolve) => c.toBlob((b) => resolve(b!), "image/png"));
