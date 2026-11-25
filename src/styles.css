@@ -482,16 +482,17 @@ div.cartao-azul-corpo button.cartao-selecionado > span:last-child { color: oklch
 
 /* Dashboard de expedição — formato do dashboard_saidas_junho2026.html */
 .dash-exp {
-  --dash-bg: #0d1117;
-  --dash-painel: #141a22;
-  --dash-linha: #26303c;
+  --dash-bg: #080b1a;
+  --dash-painel: #121826;
+  --dash-linha: #2b3350;
   --dash-texto: #ffffff;
   --dash-dim: #ffffff;
   --dash-laranja: #ff8a3d;
   --dash-laranja-2: #ffb35c;
   background:
-    radial-gradient(1200px 600px at 90% -10%, rgba(255, 138, 61, 0.07), transparent 60%),
-    radial-gradient(900px 500px at 0% 0%, rgba(143, 163, 176, 0.06), transparent 55%),
+    radial-gradient(900px 500px at 100% 0%, rgba(247, 37, 133, 0.24), transparent 60%),
+    radial-gradient(900px 500px at 0% 10%, rgba(0, 229, 255, 0.20), transparent 60%),
+    radial-gradient(700px 500px at 50% 100%, rgba(255, 123, 0, 0.18), transparent 65%),
     var(--dash-bg);
   color: var(--dash-texto);
   border: 1px solid var(--dash-linha);
@@ -523,15 +524,17 @@ div.cartao-azul-corpo button.cartao-selecionado > span:last-child { color: oklch
 .dash-exp-corpo { padding: 26px 32px 40px; }
 .dash-kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin-bottom: 22px; }
 .dash-kpi {
-  background: linear-gradient(180deg, #1a212b, var(--dash-painel));
-  border: 1px solid var(--dash-linha); border-radius: 12px; padding: 16px 16px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 12px; padding: 16px 16px 14px;
   position: relative; overflow: hidden;
+  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.75);
 }
-.dash-kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--dash-laranja); opacity: 0.85; }
-.dash-kpi-rotulo { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--dash-dim); font-weight: 600; margin: 0; }
-.dash-kpi-valor { font-size: 24px; font-weight: 800; margin: 8px 0 0; letter-spacing: -0.3px; font-variant-numeric: tabular-nums; }
-.dash-kpi-valor span { font-size: 12px; color: #ffffff; font-weight: 500; margin-left: 4px; }
-.dash-kpi-rodape { font-size: 11px; color: #ffffff; margin: 6px 0 0; }
+.dash-kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: currentColor; opacity: 0.7; }
+.dash-kpis-vertical { display: grid; grid-template-columns: 1fr; gap: 14px; align-content: start; }
+.dash-kpi-rotulo { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.8px; color: inherit; opacity: 0.85; font-weight: 700; margin: 0; }
+.dash-kpi-valor { font-size: 24px; font-weight: 900; margin: 8px 0 0; letter-spacing: -0.3px; font-variant-numeric: tabular-nums; color: inherit; }
+.dash-kpi-valor-texto { font-size: 20px; overflow-wrap: anywhere; }
+.dash-kpi-valor span { font-size: 12px; color: inherit; opacity: 0.9; font-weight: 600; margin-left: 4px; }
+.dash-kpi-rodape { font-size: 11px; color: inherit; opacity: 0.85; margin: 6px 0 0; font-weight: 600; }
 .dash-grade { display: grid; gap: 16px; margin-bottom: 16px; }
 .dash-grade-2 { grid-template-columns: 1.35fr 1fr; }
 .dash-grade-3 { grid-template-columns: 1fr 1fr 0.85fr; }

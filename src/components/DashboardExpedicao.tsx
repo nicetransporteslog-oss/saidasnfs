@@ -3,13 +3,26 @@ import {
   Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, Line, ComposedChart,
   Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
-import { contaNf, formatarPlaca, kg, nfsValidas, pesoPorCaminhao, pesoPorDia, pesoPorProduto, pesoViagem, type Viagem } from "@/lib/viagens";
+import { formatarPlaca, nfsValidas, pesoPorCaminhao, pesoPorDia, pesoPorProduto, pesoViagem, type Viagem } from "@/lib/viagens";
 
 /** Dashboard escuro no formato do arquivo dashboard_saidas_junho2026.html. */
 const COR = {
-  texto: "#ffffff", dim: "#ffffff", laranja: "#ff8a3d", laranja2: "#ffb35c",
-  aco: "#8fa3b0", ok: "#3ddc97", warn: "#f2c94c", ruim: "#ff5c5c", grid: "rgba(255,255,255,0.06)",
+  texto: "#ffffff", dim: "#ffffff", laranja: "#ff6b35", laranja2: "#ffb703",
+  aco: "#00e5ff", ok: "#39ff14", warn: "#ffd166", ruim: "#f72585", grid: "rgba(255,255,255,0.10)",
 };
+/** Fundos vibrantes com cor de texto escolhida para contraste. */
+type TemaKpi = { fundo: string; texto: string };
+const TEMA_PADRAO: TemaKpi = { fundo: "#2d6cff", texto: "#ffffff" };
+const TEMAS_KPI: TemaKpi[] = [
+  { fundo: "#ff7b00", texto: "#160a00" },
+  { fundo: "#ffd166", texto: "#1a1200" },
+  { fundo: "#00e5ff", texto: "#001a24" },
+  { fundo: "#7b2ff7", texto: "#ffffff" },
+  { fundo: "#39ff14", texto: "#062000" },
+  { fundo: "#f72585", texto: "#ffffff" },
+];
+const TEMA_VEICULO = { fundo: "#2d6cff", texto: "#ffffff" };
+const TEMA_MOTORISTA = { fundo: "#ff3d81", texto: "#1a000d" };
 
 const fmt = (n: number, dec = 0) => Number(n).toLocaleString("pt-BR", { minimumFractionDigits: dec, maximumFractionDigits: dec });
 const fmtKg = (n: number) => n >= 1_000_000 ? `${(n / 1_000_000).toFixed(2).replace(".", ",")} Mkg` : n >= 1000 ? `${(n / 1000).toFixed(1).replace(".", ",")} t` : `${fmt(n)} kg`;
@@ -38,7 +51,6 @@ export default function DashboardExpedicao({ viagens }: { viagens: Viagem[] }) {
 
   const dados = useMemo(() => {
     const notas = viagens.flatMap((v) => nfsValidas(v).map((n) => ({ v, n })));
-    const todas = viagens.flatMap((v) => v.nfs.map((n) => ({ v, n })));
     const totalPeso = viagens.reduce((s, v) => s + pesoViagem(v), 0);
     const totalQtde = notas.reduce((s, { n }) => s + (Number(n.qtde) || 0), 0);
     const totalNfs = notas.length;
@@ -67,29 +79,15 @@ export default function DashboardExpedicao({ viagens }: { viagens: Viagem[] }) {
       motoristaMap.set(motorista, e);
     }
     const porMotorista = [...motoristaMap.values()].sort((a, b) => b.peso - a.peso);
-
-    const statusMap = new Map<string, number>();
-    for (const { n } of todas) {
-      const s = !contaNf(n) ? n.tipo.toUpperCase()
-        : n.conferida && n.assinada ? "SIM"
-        : n.conferida ? "ANDAMENTO"
-        : "NÃO ASSINOU";
-      statusMap.set(s, (statusMap.get(s) ?? 0) + 1);
-    }
-    const coresStatus: Record<string, string> = {
-      SIM: COR.ok, ANDAMENTO: COR.warn, "NÃO ASSINOU": COR.ruim,
-      REAGENDADA: COR.aco, CANCELADA: COR.ruim, "DEVOLUÇÃO": COR.laranja2,
-    };
-    const status = [...statusMap.entries()]
-      .map(([nome, valor]) => ({ nome, valor, cor: coresStatus[nome] ?? COR.laranja }))
-      .sort((a, b) => b.valor - a.valor);
+    const motoristaTop = [...porMotorista].sort((a, b) => b.viagens - a.viagens || b.peso - a.peso)[0];
 
     const porDia = pesoPorDia(viagens);
     const porProduto = pesoPorProduto(viagens);
     const porVeiculo = pesoPorCaminhao(viagens).sort((a, b) => b.viagens - a.viagens || b.peso - a.peso);
+    const veiculoTop = porVeiculo[0];
 
     return { notas, totalPeso, totalQtde, totalNfs, motoristas, veiculos, conferencia,
-      porCliente, porMotorista, status, porDia, porProduto, porVeiculo };
+      porCliente, porMotorista, motoristaTop, porDia, porProduto, porVeiculo, veiculoTop };
   }, [viagens]);
 
   const linhas = useMemo(() => {
@@ -130,8 +128,8 @@ export default function DashboardExpedicao({ viagens }: { viagens: Viagem[] }) {
             { rotulo: "Motoristas Ativos", valor: fmt(dados.motoristas), unidade: "", rodape: `${dados.veiculos} veículos em operação` },
             { rotulo: "Clientes Atendidos", valor: fmt(dados.porCliente.length), unidade: "", rodape: "empresas distintas no período" },
             { rotulo: "Taxa de Conferência", valor: `${fmt(dados.conferencia, 1)}%`, unidade: "", rodape: "NFs conferidas / total de NFs" },
-          ].map((k) => (
-            <div key={k.rotulo} className="dash-kpi">
+          ].map((k, i) => (
+            <div key={k.rotulo} className="dash-kpi" style={{ background: (TEMAS_KPI[i] ?? TEMA_PADRAO).fundo, color: (TEMAS_KPI[i] ?? TEMA_PADRAO).texto }}>
               <p className="dash-kpi-rotulo">{k.rotulo}</p>
               <p className="dash-kpi-valor">{k.valor}<span>{k.unidade}</span></p>
               <p className="dash-kpi-rodape">{k.rodape}</p>
@@ -150,26 +148,25 @@ export default function DashboardExpedicao({ viagens }: { viagens: Viagem[] }) {
                   <YAxis yAxisId="viagens" orientation="right" allowDecimals={false} tick={{ fill: "#ffffff", fontSize: 10 }} axisLine={false} tickLine={false} width={28} />
                   <Tooltip {...dica} formatter={(valor: number, nome: string) => [nome === "Viagens" ? fmt(valor) : fmt(valor, 2), nome]} />
                   <Legend wrapperStyle={{ color: "#ffffff", fontSize: 11 }} />
-                  <Bar yAxisId="peso" dataKey="peso" name="Peso (kg)" fill="rgba(255,138,61,0.55)" radius={[4, 4, 0, 0]} />
+                  <Bar yAxisId="peso" dataKey="peso" name="Peso (kg)" fill={COR.laranja} fillOpacity={0.8} radius={[4, 4, 0, 0]} />
                   <Line yAxisId="viagens" type="monotone" dataKey="viagens" name="Viagens" stroke={COR.aco} strokeWidth={2} dot={{ r: 2.5 }} />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
           </Painel>
 
-          <Painel titulo="Status de Conferência das NFs" hint="% do total de notas">
-            <div className="dash-grafico altura-280">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={dados.status} dataKey="valor" nameKey="nome" innerRadius="62%" outerRadius="86%" stroke="#141a22" strokeWidth={3}>
-                    {dados.status.map((s) => <Cell key={s.nome} fill={s.cor} />)}
-                  </Pie>
-                  <Tooltip {...dica} formatter={(valor: number, nome: string) => [`${fmt(valor)} ${valor === 1 ? "nota" : "notas"}`, nome]} />
-                  <Legend wrapperStyle={{ color: "#ffffff", fontSize: 10 }} />
-                </PieChart>
-              </ResponsiveContainer>
+          <div className="dash-kpis-vertical">
+            <div className="dash-kpi" style={{ background: TEMA_VEICULO.fundo, color: TEMA_VEICULO.texto }}>
+              <p className="dash-kpi-rotulo">Veículo com mais viagens</p>
+              <p className="dash-kpi-valor">{dados.veiculoTop?.veiculo ?? "—"}</p>
+              <p className="dash-kpi-rodape">{fmt(dados.veiculoTop?.viagens ?? 0)} viagem(ns) · {fmtKg(dados.veiculoTop?.peso ?? 0)} em NFs</p>
             </div>
-          </Painel>
+            <div className="dash-kpi" style={{ background: TEMA_MOTORISTA.fundo, color: TEMA_MOTORISTA.texto }}>
+              <p className="dash-kpi-rotulo">Motorista com mais viagens</p>
+              <p className="dash-kpi-valor dash-kpi-valor-texto">{dados.motoristaTop?.motorista ?? "—"}</p>
+              <p className="dash-kpi-rodape">{fmt(dados.motoristaTop?.viagens ?? 0)} viagem(ns) · {fmtKg(dados.motoristaTop?.peso ?? 0)} em NFs</p>
+            </div>
+          </div>
         </div>
 
         <div className="dash-grade dash-grade-3">
@@ -224,7 +221,7 @@ export default function DashboardExpedicao({ viagens }: { viagens: Viagem[] }) {
                 <XAxis dataKey="veiculo" tick={{ fill: "#ffffff", fontSize: 9.5, textAnchor: "end" }} interval={0} height={52} axisLine={false} tickLine={false} />
                 <YAxis tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#ffffff", fontSize: 10 }} axisLine={false} tickLine={false} width={42} />
                 <Tooltip {...dica} formatter={(valor: number, _nome: string, props: { payload?: { viagens?: number; nfs?: number } }) => [fmt(valor, 2), `Peso (kg) · ${props.payload?.viagens ?? 0} viagem(ns) · ${props.payload?.nfs ?? 0} NFs`]} />
-                <Bar dataKey="peso" fill="rgba(255,138,61,0.7)" radius={[5, 5, 0, 0]} maxBarSize={34}>
+                <Bar dataKey="peso" fill={COR.laranja} fillOpacity={0.85} radius={[5, 5, 0, 0]} maxBarSize={34}>
                   <LabelList dataKey="viagens" position="top" fill="#ffffff" fontSize={11} fontWeight={700} />
                 </Bar>
               </BarChart>
