@@ -108,7 +108,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   campo("Entrada", kg(v.entrada), M + largura * 4, true);
   campo("Saída", kg(v.saida), M + largura * 5, true);
   campo("Líquido", kg(r.liquido), M + largura * 6, true);
-  campo("Diferença", kg(r.diferenca), M + largura * 7, false, undefined, r.diferenca >= 0 ? azul : "#dc2626", 20);
+  campo("Diferença", kg(r.diferenca), M + largura * 7, false, undefined, "#dc2626", 20);
   y += 34;
   g.fillStyle = linha; g.fillRect(M, y, W - M * 2, 2);
   y += 16;
@@ -205,8 +205,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   linhaAssinatura("Motorista", v.motorista, H - 124);
   linhaAssinatura("Ajudante", v.ajudante, H - 92);
 
-  // Faixa de totais fixa no canto inferior esquerdo: três linhas compactas, no mesmo formato e proporção.
-  g.fillStyle = azul; g.fillRect(M, H - 66, W - M * 2, 48);
+  // Totais no canto inferior esquerdo, sem faixa de fundo: três linhas compactas, no mesmo formato e proporção.
   const etiqueta = (textoEtiqueta: string, x: number, base: number) => {
     g.font = "bold 11px Barlow, sans-serif";
     const largura = g.measureText(textoEtiqueta).width;

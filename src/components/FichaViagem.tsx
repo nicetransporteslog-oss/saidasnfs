@@ -6,14 +6,13 @@ const numeroEntrega = (tipo: string) => (tipo.match(/\d+/) ?? [])[0] ?? "—";
 /** Mesmo layout usado nas abas Registros e Por viagem e na ficha de impressão. */
 export function FichaViagem({ v }: { v: Viagem }) {
   const peso = pesoViagem(v);
-  const diferenca = diferencaViagem(v);
   const qtdTotal = nfsValidas(v).reduce((s, n) => s + (Number(n.qtde) || 0), 0);
   const nfsOrdenadas = ordenarNotasPorEntrega(v.nfs);
 
-  const campo = (rotulo: string, valor: string, destaque = false, classeValor = "") => (
+  const campo = (rotulo: string, valor: string, destaque = false, estilo?: "diferenca") => (
     <div className="min-w-0">
       <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{rotulo}</p>
-      <p className={`truncate text-base ${classeValor || (destaque ? "font-display text-lg font-black text-primary" : "font-bold text-foreground")}`}>{valor || "—"}</p>
+      <p className={`truncate text-base ${estilo === "diferenca" ? "font-display text-2xl font-black text-red-500" : destaque ? "font-display text-lg font-black text-primary" : "font-bold text-foreground"}`}>{valor || "—"}</p>
     </div>
   );
   const simNao = (valor: boolean) => (valor ? "SIM" : "NÃO");
@@ -63,7 +62,7 @@ export function FichaViagem({ v }: { v: Viagem }) {
         {campo("Peso entrada", kg(v.entrada), true)}
         {campo("Peso saída", kg(v.saida), true)}
         {campo("Peso líquido", kg(pesoLiquido(v)), true)}
-        {campo("Diferença", kg(diferenca), false, `font-display text-2xl font-black ${diferenca >= 0 ? "text-blue-600" : "text-red-500"}`)}
+        {campo("Diferença", kg(diferencaViagem(v)), true, "diferenca")}
       </div>
 
       <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 border-b-2 pb-2 sm:grid-cols-4 lg:grid-cols-8">
