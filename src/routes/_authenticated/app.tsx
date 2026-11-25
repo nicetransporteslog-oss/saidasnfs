@@ -38,7 +38,14 @@ export const Route = createFileRoute("/_authenticated/app")({
 
 const fmtData = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
 const fmtDataCheio = (d: string) => d.split("-").reverse().join("/");
-const fmtMes = (m: string) => m.split("-").reverse().join("/");
+const MESES_PT = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+/** Rótulo amigável do mês no filtro: "janeiro de 2026". */
+const fmtMes = (m: string) => `${MESES_PT[Number(m.slice(5, 7)) - 1] ?? m.slice(5, 7)} de ${m.slice(0, 4)}`;
+const mesDeRotulo = (rotulo: string) => {
+  const [nome, ano] = rotulo.split(" de ");
+  const i = MESES_PT.findIndex((x) => x === (nome || "").toLocaleLowerCase("pt-BR"));
+  return i >= 0 && ano ? `${ano}-${String(i + 1).padStart(2, "0")}` : "todos";
+};
 const dinheiro = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const ROTULOS_LISTAS: Record<keyof Listas, string> = {
   veiculo: "Veículos", motorista: "Motoristas", ajudante: "Ajudantes", produto: "Produtos",
@@ -377,8 +384,8 @@ function Dashboard({ vs, motoristas, locaisViagem }: { vs: Viagem[]; motoristas:
       <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
         <ListaSuspensa
           ariaLabel="Filtrar mês" placeholder="Todos os meses" rotuloBusca="Pesquisar mês..."
-          valor={mes === "todos" ? "" : mes} opcoes={meses.map((m) => m.split("-").reverse().join("/"))}
-          aoMudar={(v) => { const m = v ? v.split("/").reverse().join("-") : "todos"; setMes(m); setDia(null); }}
+          valor={mes === "todos" ? "" : fmtMes(mes)} opcoes={meses.map(fmtMes)}
+          aoMudar={(v) => { setMes(v ? mesDeRotulo(v) : "todos"); setDia(null); }}
           className="sm:w-44"
         />
         <ListaSuspensa
