@@ -210,8 +210,8 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   const etiqueta = (textoEtiqueta: string, x: number, base: number) => {
     g.font = "bold 11px Barlow, sans-serif";
     const largura = g.measureText(textoEtiqueta).width;
-    g.fillStyle = "#ffffff"; g.fillRect(x, base - 11, largura + 8, 13);
-    g.fillStyle = "#000000"; g.fillText(textoEtiqueta, x + 4, base);
+    g.fillStyle = "#000000"; g.fillRect(x, base - 11, largura + 8, 13);
+    g.fillStyle = "#ffffff"; g.fillText(textoEtiqueta, x + 4, base);
     return largura + 8;
   };
   ([
