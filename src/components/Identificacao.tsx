@@ -21,23 +21,41 @@ export function PlacaVeiculo({ texto, compacta = false, mini = false }: { texto:
   );
 }
 
+/** Medidas responsivas compartilhadas por texto + ícone em todas as abas. */
+const txtAuto = "clamp(10px, calc(0.8vw + 6px), 14px)";
+const icoAuto = "clamp(10px, calc(0.7vw + 6px), 16px)";
+const txtAutoPequeno = "clamp(9px, calc(0.65vw + 6px), 12px)";
+const icoAutoPequeno = "clamp(9px, calc(0.5vw + 6px), 12px)";
+
 /** Nome do motorista com ícone próprio. */
 export function Motorista({ nome }: { nome: string }) {
-  return <span className="inline-flex min-w-0 items-center gap-1.5"><UserRound className="h-4 w-4 shrink-0 opacity-80" aria-label="Motorista" /><span className="break-words">{nome || "—"}</span></span>;
+  const valor = nome || "—";
+  return (
+    <span className="inline-flex min-w-0 max-w-full items-center gap-1.5" title={valor}>
+      <UserRound className="shrink-0 opacity-80" style={{ width: icoAuto, height: icoAuto }} aria-label="Motorista" />
+      <span className="min-w-0 truncate break-words" style={{ fontSize: txtAuto, lineHeight: 1.15 }}>{valor}</span>
+    </span>
+  );
 }
 
 /** Nome do ajudante com ícone de trabalhador. */
 export function Ajudante({ nome }: { nome: string }) {
-  return <span className="inline-flex min-w-0 items-center gap-1.5"><HardHat className="h-4 w-4 shrink-0 opacity-80" aria-label="Ajudante" /><span className="break-words">{nome || "—"}</span></span>;
+  const valor = nome || "—";
+  return (
+    <span className="inline-flex min-w-0 max-w-full items-center gap-1.5" title={valor}>
+      <HardHat className="shrink-0 opacity-80" style={{ width: icoAuto, height: icoAuto }} aria-label="Ajudante" />
+      <span className="min-w-0 truncate break-words" style={{ fontSize: txtAuto, lineHeight: 1.15 }}>{valor}</span>
+    </span>
+  );
 }
 
 /** Local de entrega exibido como uma "placa de endereço" com símbolo de localização. */
 export function LocalEntrega({ local, className = "" }: { local?: string; className?: string }) {
   if (!local) return <span className={`text-xs text-muted-foreground ${className}`}>&mdash;</span>;
   return (
-    <span className={`inline-flex items-center gap-1 min-w-0 max-w-full overflow-hidden rounded border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs font-bold ${className}`} title={local}>
-      <MapPin className="h-3 w-3 shrink-0 opacity-90" aria-label="Local de entrega" />
-      <span className="truncate">{local}</span>
+    <span className={`inline-flex items-center gap-1 min-w-0 max-w-full overflow-hidden rounded border border-primary/40 bg-primary/10 px-2 py-0.5 font-bold ${className}`} title={local}>
+      <MapPin className="shrink-0 opacity-90" style={{ width: icoAutoPequeno, height: icoAutoPequeno }} aria-label="Local de entrega" />
+      <span className="min-w-0 flex-1 truncate" style={{ fontSize: txtAutoPequeno, lineHeight: 1.15 }}>{local}</span>
     </span>
   );
 }

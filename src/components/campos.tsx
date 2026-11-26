@@ -83,13 +83,13 @@ export function ListaSuspensa({
       </PopoverTrigger>
       <PopoverContent className="w-[min(20rem,calc(100vw-2rem))] space-y-2">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-label={rotuloBusca} />
-          <Input className="h-10 pl-9" placeholder={rotuloBusca} value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" style={{ width: "clamp(12px,calc(0.6vw + 8px),16px)", height: "clamp(12px,calc(0.6vw + 8px),16px)" }} aria-label={rotuloBusca} />
+          <Input className="h-10 pl-9" style={{ fontSize: "clamp(11px,calc(0.7vw + 7px),14px)" }} placeholder={rotuloBusca} value={busca} onChange={(e) => setBusca(e.target.value)} />
         </div>
         {permitirNovo && (
           <div className="flex gap-2">
-            <Input className="h-10 uppercase" placeholder={rotuloNovo} value={novo} onChange={(e) => setNovo(e.target.value)} onKeyDown={(e) => e.key === "Enter" && adicionarNovo()} />
-            <Button size="icon" className="h-10 w-10 shrink-0" onClick={adicionarNovo} aria-label={`Adicionar ${rotuloNovo}`}><Plus className="h-4 w-4" /></Button>
+            <Input className="h-10 uppercase" style={{ fontSize: "clamp(11px,calc(0.7vw + 7px),14px)" }} placeholder={rotuloNovo} value={novo} onChange={(e) => setNovo(e.target.value)} onKeyDown={(e) => e.key === "Enter" && adicionarNovo()} />
+            <Button size="icon" className="h-10 w-10 shrink-0" onClick={adicionarNovo} aria-label={`Adicionar ${rotuloNovo}`}><Plus style={{ width: "clamp(12px,calc(0.6vw + 8px),16px)", height: "clamp(12px,calc(0.6vw + 8px),16px)" }} /></Button>
           </div>
         )}
         <div className="max-h-64 space-y-1 overflow-y-auto">

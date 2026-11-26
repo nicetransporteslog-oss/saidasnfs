@@ -71,16 +71,17 @@ export function Logs({ ativo }: { ativo?: boolean }) {
       <CardContent className="space-y-3 pt-4">
         <div className="grid gap-3 md:grid-cols-[1fr_220px_220px]">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-label="Pesquisar logs" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" style={{ width: "clamp(12px,calc(0.6vw + 8px),16px)", height: "clamp(12px,calc(0.6vw + 8px),16px)" }} aria-label="Pesquisar logs" />
             <Input
               className="h-11 pl-9 pr-9"
+              style={{ fontSize: "clamp(11px,calc(0.7vw + 7px),14px)" }}
               placeholder="Pesquisar por usuário, ação ou detalhe..."
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
               aria-label="Pesquisar logs do sistema"
             />
             {busca && (
-              <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" onClick={() => setBusca("")} title="Limpar pesquisa" aria-label="Limpar pesquisa"><BrushCleaning className="h-4 w-4" /></button>
+              <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" onClick={() => setBusca("")} title="Limpar pesquisa" aria-label="Limpar pesquisa"><BrushCleaning style={{ width: "clamp(12px,calc(0.6vw + 8px),16px)", height: "clamp(12px,calc(0.6vw + 8px),16px)" }} /></button>
             )}
           </div>
           <ListaSuspensa

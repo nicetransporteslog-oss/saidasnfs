@@ -475,10 +475,10 @@ function Dashboard({ vs, listas, motoristas, locaisViagem }: { vs: Viagem[]; lis
         <button
           type="button"
           onClick={() => { setMes("todos"); setCam("todos"); setProduto("todos"); setLocal("todos"); setDia(null); setLonga("todas"); setMotorista("todos"); }}
-          className="cartao-azul col-span-2 flex h-10 w-full items-center justify-center gap-2 px-3 text-xs font-black uppercase transition hover:bg-primary hover:text-primary-foreground sm:col-span-1 sm:w-44"
+          className="cartao-azul col-span-2 flex h-10 w-full items-center justify-center gap-2 px-3 text-[clamp(10px,calc(0.6vw+7px),12px)] font-black uppercase transition hover:bg-primary hover:text-primary-foreground sm:col-span-1 sm:w-44"
           title="Limpar pesquisa"
         >
-          <BrushCleaning className="h-4 w-4" />Limpar pesquisa
+          <BrushCleaning style={{ width: "clamp(12px,calc(0.6vw+8px),16px)", height: "clamp(12px,calc(0.6vw+8px),16px)" }} />Limpar pesquisa
         </button>
         <p className="col-span-2 w-full text-xs text-muted-foreground sm:order-last">Todas as viagens. NFs reagendadas, canceladas e devolução não entram.</p>
       </div>

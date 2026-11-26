@@ -5,7 +5,7 @@ import {
 } from "recharts";
 import { formatarPlaca, nfsValidas, pesoPorCaminhao, pesoPorDia, pesoPorProduto, pesoViagem, type Viagem } from "@/lib/viagens";
 import { BrushCleaning, ExternalLink, FileText, MapPin, Route, Scale, Share2, Truck, UserRound } from "lucide-react";
-import { LocalEntrega } from "@/components/Identificacao";
+import { LocalEntrega, PlacaVeiculo } from "@/components/Identificacao";
 import { toast } from "sonner";
 import { imagemPesoPorDia, type ResumoPesoDia } from "@/lib/compartilhar-dashboard";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -61,12 +61,13 @@ function Painel({ titulo, hint, acao, children }: { titulo: string; hint?: strin
   );
 }
 
-/** Campo de pesquisa do painel com ícone de vassoura para limpar. */
+/** Campo de pesquisa do painel com ícone de vassoura para limpar. Texto e ícone se ajustam à tela. */
 function CampoPesquisa({ valor, aoMudar, placeholder, ariaLabel }: { valor: string; aoMudar: (v: string) => void; placeholder: string; ariaLabel: string }) {
+  const ico = "clamp(12px, calc(0.7vw + 8px), 16px)";
   return (
     <div className="dash-campo-pesquisa">
-      <input type="search" value={valor} onChange={(e) => aoMudar(e.target.value)} placeholder={placeholder} aria-label={ariaLabel} />
-      {valor && <button type="button" className="dash-btn-limpar" onClick={() => aoMudar("")} title="Limpar pesquisa" aria-label={`Limpar ${ariaLabel}`}><BrushCleaning size={15} /></button>}
+      <input type="search" value={valor} onChange={(e) => aoMudar(e.target.value)} placeholder={placeholder} aria-label={ariaLabel} style={{ fontSize: "clamp(11px, calc(0.7vw + 7px), 13px)" }} />
+      {valor && <button type="button" className="dash-btn-limpar" onClick={() => aoMudar("")} title="Limpar pesquisa" aria-label={`Limpar ${ariaLabel}`}><BrushCleaning style={{ width: ico, height: ico }} /></button>}
     </div>
   );
 }
@@ -378,7 +379,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
                 {linhasLongas.map(({ v, local }) => (
                   <tr key={v.id}>
                     <td data-label="Data">{v.data.split("-").reverse().join("/")}</td>
-                    <td data-label="Veículo">{formatarPlaca(v.veiculo)}</td>
+                    <td data-label="Veículo"><PlacaVeiculo texto={v.veiculo} mini /></td>
                     <td data-label="Motorista">{texto(v.motorista)}</td>
                     <td data-label="Ajudante">{v.ajudante || "—"}</td>
                     <td data-label="Local"><LocalEntrega local={local} /></td>
