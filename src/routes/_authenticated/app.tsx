@@ -325,7 +325,17 @@ function App() {
     <div className="app-casca min-h-screen bg-background pb-36 md:pb-8">
       <header className="sticky top-0 z-30 bg-secondary text-secondary-foreground shadow-md">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-3 py-2.5 sm:px-4 sm:py-3">
-          <div className="rounded-lg bg-accent p-2 text-accent-foreground"><Truck className="h-6 w-6" /></div>
+          <div className="flex items-center gap-2" title="HERA METAIS">
+            <img
+              src="/logo-hera.png"
+              alt="HERA METAIS"
+              className="h-8 w-auto max-w-[120px] rounded-lg border border-primary/30 bg-secondary/50 object-contain"
+              onError={(e) => {
+                (e.target as HTMLImageElement).style.display = "none";
+              }}
+            />
+            <div className="rounded-lg bg-accent p-2 text-accent-foreground hidden md:block"><Truck className="h-6 w-6" /></div>
+          </div>
           <div className="min-w-0">
             <h1 className="font-display text-xl font-bold uppercase leading-none tracking-wide text-neon-blue sm:text-2xl">NC Service</h1>
             <p className="text-[11px] leading-tight opacity-70 sm:text-xs">Transportes · Controle de cargas</p>

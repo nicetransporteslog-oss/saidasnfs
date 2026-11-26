@@ -84,7 +84,11 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
     const totalNfs = notas.length;
     const cadastrados = new Set(motoristasCadastrados.map((m) => texto(m)).filter((m) => m !== "SEM INFORMAÇÃO"));
     const motoristasComViagem = new Set(viagens.map((v) => texto(v.motorista)).filter((m) => cadastrados.has(m)));
-    const motoristas = motoristasComViagem.size;
+    const motoristasComoAjudante = new Set(
+      viagens.map((v) => texto(v.ajudante)).filter((m) => m !== "SEM INFORMAÇÃO" && m !== "—" && cadastrados.has(m)),
+    );
+    const motoristasAtivos = new Set([...motoristasComViagem, ...motoristasComoAjudante]);
+    const motoristas = motoristasAtivos.size;
     const veiculos = new Set(viagens.map((v) => formatarPlaca(v.veiculo)).filter(Boolean)).size;
     const locaisPermitidos = new Set(locaisViagem.map(chaveLocal).filter(Boolean));
     const viagensLongas = viagens.filter((v) => !!v.viagemLonga
@@ -135,7 +139,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
       .sort((a, b) => b.viagens - a.viagens || b.peso - a.peso || a.veiculo.localeCompare(b.veiculo, "pt-BR"));
     const veiculoTop = porVeiculo[0];
 
-    return { notas, totalPeso, totalQtde, totalNfs, motoristas, veiculos, viagensLongas,
+    return { notas, totalPeso, totalQtde, totalNfs, motoristas, motoristasComoAjudante: motoristasComoAjudante.size, veiculos, viagensLongas,
       porCliente, clientesAtendidos, porMotorista, motoristaTop, porDia, porProduto, porVeiculo, veiculoTop };
   }, [viagens, motoristasCadastrados, locaisViagem]);
 
@@ -239,7 +243,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
             { Icone: Scale, rotulo: "Peso Total Transportado", valor: fmt(dados.totalPeso), unidade: "kg", rodape: `${fmt(dados.totalPeso / 1000, 1)} toneladas no período` },
             { Icone: FileText, rotulo: "Notas Fiscais", valor: fmt(dados.totalNfs), unidade: "NFs", rodape: `${fmt(dados.totalQtde)} volumes movimentados` },
             { Icone: Truck, rotulo: "Entregas Realizadas", valor: fmt(viagens.length), unidade: "entregas", rodape: `${fmtKg(dados.totalPeso / Math.max(viagens.length, 1))} em média por entrega` },
-            { Icone: UserRound, rotulo: "Motoristas Ativos", valor: fmt(dados.motoristas), unidade: "", rodape: `${dados.veiculos} veículos em operação` },
+            { Icone: UserRound, rotulo: "Motoristas Ativos", valor: fmt(dados.motoristas), unidade: "", rodape: `${dados.veiculos} veículos em operação${dados.motoristasComoAjudante ? ` · ${dados.motoristasComoAjudante} motorista(s) também como ajudante` : ""}` },
             { Icone: MapPin, rotulo: "Clientes Atendidos", valor: fmt(dados.clientesAtendidos), unidade: "", rodape: "locais distintos com peso computado" },
             { Icone: Route, rotulo: "Viagens Longas", valor: fmt(dados.viagensLongas.length), unidade: "", rodape: `${fmtKg(dados.viagensLongas.reduce((s, v) => s + pesoViagem(v), 0))} · só locais da lista` },
           ].map((k, i) => {
