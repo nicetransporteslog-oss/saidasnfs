@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel } from "@/lib/viagens-db";
+import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel, unificarNomesNuvem } from "@/lib/viagens-db";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Route as RouteIcon, Scale, Printer, Download, Sun, Moon, ListChecks, ScrollText, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -246,7 +246,8 @@ function App() {
   };
   useEffect(() => {
     meuPapel().then((p) => { setAdmin(p === "admin"); setSemAcesso(p === null); });
-    recarregarDados();
+    /** Unifica grafias antigas uma vez e só depois carrega a interface. */
+    void unificarNomesNuvem().then(recarregarDados).catch(recarregarDados);
     const aoFocar = () => recarregarDados();
     window.addEventListener("focus", aoFocar);
     return () => window.removeEventListener("focus", aoFocar);

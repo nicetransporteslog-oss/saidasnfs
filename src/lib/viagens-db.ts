@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { comPadroes, formatarPlaca, listasPadrao, type Listas, type Viagem } from "./viagens";
+import { aplicarUnificacao } from "./nomes";
 
 export async function carregarViagens(): Promise<Viagem[]> {
   const { data, error } = await supabase.from("viagens").select("dados").order("criado_em");
@@ -24,6 +25,21 @@ export async function carregarListasNuvem(): Promise<Listas> {
 export async function gravarListas(l: Listas) {
   const { error } = await supabase.from("listas").upsert({ id: 1, dados: l as never });
   if (error) throw error;
+}
+
+/**
+ * Unifica grafias iguais/parecidas de motoristas e locais em registros e listas.
+ * Só grava o que mudou; nada é apagado. Seguro para executar a cada carregamento.
+ */
+export async function unificarNomesNuvem() {
+  const [viagens, listas] = await Promise.all([carregarViagens(), carregarListasNuvem()]);
+  const resultado = aplicarUnificacao(viagens, listas);
+  if (!resultado.alteradas.length && !resultado.listasAlteradas) {
+    return { viagens: 0, listas: false };
+  }
+  await Promise.all(resultado.alteradas.map((v) => gravarViagem(v)));
+  if (resultado.listasAlteradas) await gravarListas(resultado.listas);
+  return { viagens: resultado.alteradas.length, listas: resultado.listasAlteradas };
 }
 export async function meuPapel(): Promise<"admin" | "membro" | null> {
   const { data: u } = await supabase.auth.getUser();
