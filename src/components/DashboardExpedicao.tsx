@@ -5,6 +5,7 @@ import {
 } from "recharts";
 import { formatarPlaca, nfsValidas, pesoPorCaminhao, pesoPorDia, pesoPorProduto, pesoViagem, type Viagem } from "@/lib/viagens";
 import { BrushCleaning, ExternalLink, FileText, MapPin, Route, Scale, Share2, Truck, UserRound } from "lucide-react";
+import { LocalEntrega } from "@/components/Identificacao";
 import { toast } from "sonner";
 import { imagemPesoPorDia, type ResumoPesoDia } from "@/lib/compartilhar-dashboard";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -376,7 +377,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
                     <td data-label="Veículo">{formatarPlaca(v.veiculo)}</td>
                     <td data-label="Motorista">{texto(v.motorista)}</td>
                     <td data-label="Ajudante">{v.ajudante || "—"}</td>
-                    <td data-label="Local">{local}</td>
+                    <td data-label="Local"><LocalEntrega local={local} /></td>
                     <td className="num" data-label="NFs">{fmt(nfsValidas(v).length)}</td>
                     <td className="num" data-label="Peso (kg)">{fmt(pesoViagem(v), 2)}</td>
                   </tr>

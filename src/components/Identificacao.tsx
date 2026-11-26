@@ -1,4 +1,4 @@
-import { CarFront, HardHat, UserRound } from "lucide-react";
+import { CarFront, HardHat, MapPin, UserRound } from "lucide-react";
 import { formatarPlaca } from "@/lib/viagens";
 
 /** Placa do veículo com ícone, usada em todas as abas. */
@@ -22,4 +22,15 @@ export function Motorista({ nome }: { nome: string }) {
 /** Nome do ajudante com ícone de trabalhador. */
 export function Ajudante({ nome }: { nome: string }) {
   return <span className="inline-flex min-w-0 items-center gap-1.5"><HardHat className="h-4 w-4 shrink-0 opacity-80" aria-label="Ajudante" /><span className="break-words">{nome || "—"}</span></span>;
+}
+
+/** Local de entrega exibido como uma "placa de endereço" com símbolo de localização. */
+export function LocalEntrega({ local, className = "" }: { local?: string; className?: string }) {
+  if (!local) return <span className={`text-xs text-muted-foreground ${className}`}>&mdash;</span>;
+  return (
+    <span className={`inline-flex items-center gap-1 rounded border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs font-bold ${className}`} title={local}>
+      <MapPin className="h-3 w-3 shrink-0 opacity-90" aria-label="Local de entrega" />
+      {local}
+    </span>
+  );
 }

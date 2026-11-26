@@ -20,7 +20,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CampoData, ListaSuspensa, LocalPicker, Upload } from "@/components/campos";
-import { Ajudante, Motorista, PlacaVeiculo } from "@/components/Identificacao";
+import { Ajudante, LocalEntrega, Motorista, PlacaVeiculo } from "@/components/Identificacao";
 import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferencaViagem, kgComSinal, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, abastecimentoAcumulado, pesoProdutoMesVeiculo, pesoProdutoLocal, veiculosMaisViagens, normalizarLista, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, situacoesNota, aplicarSituacoesNota, semNumeroNF, type Listas, type Viagem, type NF } from "@/lib/viagens";
 
 export const Route = createFileRoute("/_authenticated/app")({
@@ -823,7 +823,13 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao, onAdicionar
                   <td className={`${cel} font-bold`} data-label="Nota">{n.nf || "—"}</td>
                   <td className={cel} data-label="Cliente / Local">
                     <span className="line-clamp-2 break-words font-semibold" title={n.cliente}>{n.cliente || "—"}</span>
-                    <span className="block truncate text-xs text-muted-foreground" title={n.local || n.tipo}>{n.local || n.tipo}</span>
+                    {n.local ? (
+                      <LocalEntrega local={n.local} className="block w-full" />
+                    ) : (
+                      <span className="block truncate text-xs text-muted-foreground" title={n.tipo}>
+                        {n.tipo || "—"}
+                      </span>
+                    )}
                   </td>
                   <td className={`${cel} text-right`} data-label="Qtde">{n.qtde || 0}</td>
                   <td className={`${cel} text-right font-bold`} data-label="Peso">{kg(Number(n.peso) || 0)}</td>
@@ -878,7 +884,7 @@ function SeletorLocaisViagem({ opcoes, selecionados, onAdicionar }: { opcoes: st
             return (
               <button key={o} type="button" disabled={jaExiste} onClick={() => { onAdicionar(o); setBusca(""); }}
                 className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-accent disabled:opacity-50">
-                <span className="min-w-0">{o}</span>{jaExiste && <Check className="h-4 w-4 shrink-0" />}
+                <LocalEntrega local={o} className="min-w-0" />{jaExiste && <Check className="h-4 w-4 shrink-0" />}
               </button>
             );
           })}
@@ -941,7 +947,7 @@ function GerenciarListas({ listas, onChange }: { listas: Listas; onChange: (l: L
                   </>
                 ) : (
                   <>
-                    <span className="min-w-0 flex-1">{k === "veiculo" ? <PlacaVeiculo texto={o} /> : k === "motorista" ? <Motorista nome={o} /> : k === "ajudante" ? <Ajudante nome={o} /> : o}</span>
+                    <span className="min-w-0 flex-1">{k === "veiculo" ? <PlacaVeiculo texto={o} /> : k === "motorista" ? <Motorista nome={o} /> : k === "ajudante" ? <Ajudante nome={o} /> : k === "local" ? <LocalEntrega local={o} /> : o}</span>
                     <div className="flex shrink-0 items-center gap-1">
                       <Button variant="ghost" size="icon" onClick={() => setEditando({ chave: k, original: o, valor: o })} aria-label={`Editar ${o}`}><Pencil className="h-4 w-4" /></Button>
                       <Button variant="ghost" size="icon" onClick={() => onChange({ ...listas, [k]: listas[k].filter((x) => x !== o) })} aria-label={`Remover ${o}`}><Trash2 className="h-4 w-4" /></Button>

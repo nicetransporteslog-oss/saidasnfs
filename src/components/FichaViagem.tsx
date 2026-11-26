@@ -1,5 +1,5 @@
 import { contaNf, diferencaViagem, kg, kgComSinal, nfsValidas, ordenarNotasPorEntrega, pesoLiquido, pesoViagem, semNumeroNF, type Viagem } from "@/lib/viagens";
-import { Ajudante, Motorista, PlacaVeiculo } from "@/components/Identificacao";
+import { Ajudante, LocalEntrega, Motorista, PlacaVeiculo } from "@/components/Identificacao";
 
 const numeroEntrega = (tipo: string) => (tipo.match(/\d+/) ?? [])[0] ?? "—";
 
@@ -104,7 +104,7 @@ export function FichaViagem({ v }: { v: Viagem }) {
                 <td className="px-2 py-1.5 font-bold" data-label="NF">{n.tipoDocumento === "ORÇAMENTO" && <span className="mr-1 rounded bg-primary/20 px-1 text-[9px] font-black uppercase">Orç</span>}{n.nf || "—"}</td>
                 <td className="px-2 py-1.5 font-bold" data-label="Qtd">{Number(n.qtde) || 0}</td>
                 <td className="px-2 py-1.5" data-label="Faturada por">{n.faturadaPor || "—"}</td>
-                <td className="px-2 py-1.5" data-label="Local"><span>{n.local || "—"}</span>{n.obs && <span className="mt-0.5 block text-xs italic text-muted-foreground" title={n.obs}>Obs.: {n.obs}</span>}</td>
+                <td className="px-2 py-1.5" data-label="Local"><LocalEntrega local={n.local} />{n.obs && <span className="mt-0.5 block text-xs italic text-muted-foreground" title={n.obs}>Obs.: {n.obs}</span>}</td>
                 <td className="px-2 py-1.5 text-right font-bold" data-label="Peso">{kg(Number(n.peso) || 0)}</td>
                 <td className="px-2 py-1.5 font-semibold" data-label="Entrega">{numeroEntrega(n.tipo) !== "—" ? `Entrega ${numeroEntrega(n.tipo)}` : n.tipo || "—"}{n.parcial && <span className="ml-1 text-[10px] font-black uppercase">Parcial</span>}{n.concluida && <span className="ml-1">✓</span>}</td>
                 <td className="px-2 py-1.5 text-center" data-label="OK"><span className="inline-flex h-4 w-4 items-center justify-center rounded-sm border-2 border-current text-[10px] font-black leading-none">{n.conferida ? "✓" : ""}</span></td>
