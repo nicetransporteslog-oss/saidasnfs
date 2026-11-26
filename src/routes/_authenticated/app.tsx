@@ -629,84 +629,95 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
         {inicial && <Button variant="outline" className="h-10 w-full" disabled={salvando} onClick={onCancel}><X />Cancelar edição</Button>}
         <Button className={`h-10 w-full ${inicial ? "" : "sm:col-span-2"}`} disabled={salvando} onClick={salvarForm}><Save />{salvando ? "Salvando..." : inicial ? "Salvar alterações" : "Salvar viagem"}</Button>
       </div>
-      <Card className="cartao-azul"><CardHeader className="cartao-azul-cabecalho"><CardTitle className="font-display uppercase">{inicial ? "Editar viagem" : "Dados da viagem"}</CardTitle></CardHeader>
-        <CardContent className="cartao-azul-corpo grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="space-y-1"><Label>Data</Label><CampoData value={f.data} onChange={(v) => set("data", v)} diasComCadastro={diasComCadastro} /></div>
-          <div className="space-y-1"><Label>Veículo (placa)</Label>
-            <ListaSuspensa
-              ariaLabel="Veículo (placa)" valor={f.veiculo} opcoes={listas.veiculo.map(formatarPlaca)} aoMudar={(v) => set("veiculo", formatarPlaca(v))}
-              placeholder="ABC-1D23" rotuloBusca="Pesquisar placa..." rotuloNovo="Nova placa" permitirNovo
-              mensagemSucesso="Placa adicionada com sucesso" formatarNovo={formatarPlaca} aoAdicionar={adicionarNaLista("veiculo")}
-              renderizar={(o) => <PlacaVeiculo texto={o} compacta />}
-            />
-          </div>
-          {suspensa("Motorista", "motorista")}{suspensa("Ajudante", "ajudante")}
-          {suspensa("Produto", "produto")}
-          <div className="space-y-1"><Label>Paletes</Label><Input type="number" inputMode="numeric" value={f.paletes || ""} onChange={(e) => set("paletes", Number(e.target.value))} /></div>
-          <div className="space-y-1"><Label>Peso entrada (kg)</Label><Input type="number" inputMode="decimal" value={f.entrada || ""} onChange={(e) => set("entrada", Number(e.target.value))} /></div>
-          <div className="space-y-1"><Label>Peso saída (kg)</Label><Input type="number" inputMode="decimal" value={f.saida || ""} onChange={(e) => set("saida", Number(e.target.value))} /></div>
-          <div className="space-y-1"><Label>Diferença (kg)</Label><Input readOnly value={kg(diferencaViagem(f))} className="bg-muted" /></div>
-          <div className="space-y-1"><Label>Peso líquido</Label><Input readOnly value={kg(pesoLiquido(f))} className="bg-muted font-semibold" /></div>
-          {(["celular", "cartao", "rastreado", "viagemLonga"] as const).map((k) => (
-            <label key={k} className={`flex min-h-11 items-center justify-between gap-2 rounded-md border-2 px-3 text-sm font-semibold ${f[k] ? "border-primary bg-primary/5 text-primary" : "border-primary/35 bg-card"}`}>{({ celular: "Celular", cartao: "Cartão", rastreado: "Rastreado", viagemLonga: "Viagem longa" })[k]}<Switch checked={!!f[k]} onCheckedChange={(c) => set(k, c)} /></label>
-          ))}
-        </CardContent></Card>
-
       <Card className="cartao-azul">
         <CardHeader className="cartao-azul-cabecalho">
-          <CardTitle className="flex items-center gap-1.5 font-display text-sm uppercase"><Scale className="h-4 w-4" />Controle de Carga</CardTitle>
-          <Button size="icon" variant="ghost" className="h-7 w-7 text-white hover:bg-white/10" title="Limpar valores estabelecidos" aria-label="Limpar valores estabelecidos"
-            onClick={() => { set("pesoEstabelecido", 0); set("qtdeEstabelecida", 0); toast.success("Valores estabelecidos limpos"); }}><BrushCleaning className="h-4 w-4" /></Button>
+          <CardTitle className="font-display uppercase">{inicial ? "Editar viagem" : "Dados da viagem"}</CardTitle>
         </CardHeader>
-        <CardContent className="cartao-azul-corpo grid gap-2 sm:grid-cols-2">
-          <div className="space-y-0.5"><Label className="text-[11px]">Peso estabelecido (kg)</Label><Input className="h-9" type="number" inputMode="decimal" value={f.pesoEstabelecido || ""} onChange={(e) => set("pesoEstabelecido", Number(e.target.value))} placeholder="0" /></div>
-          <div className="space-y-0.5"><Label className="text-[11px]">Qtde. estabelecida (volumes)</Label><Input className="h-9" type="number" inputMode="numeric" value={f.qtdeEstabelecida || ""} onChange={(e) => set("qtdeEstabelecida", Number(e.target.value))} placeholder="0" /></div>
-          <div className="space-y-0.5 rounded border border-primary/30 bg-card px-2 py-1">
-            <span className="block text-[10px] font-black uppercase tracking-wide text-muted-foreground">Saldo peso</span>
-            <p className={`font-display text-xl font-black ${saldoPeso > 0 ? "text-blue-600" : saldoPeso < 0 ? "text-red-600" : "text-foreground"}`}>{kgSaldo(saldoPeso)}</p>
+        <CardContent className="cartao-azul-corpo space-y-4">
+          <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-1"><Label>Data</Label><CampoData value={f.data} onChange={(v) => set("data", v)} diasComCadastro={diasComCadastro} /></div>
+            <div className="space-y-1"><Label>Veículo (placa)</Label>
+              <ListaSuspensa
+                ariaLabel="Veículo (placa)" valor={f.veiculo} opcoes={listas.veiculo.map(formatarPlaca)} aoMudar={(v) => set("veiculo", formatarPlaca(v))}
+                placeholder="ABC-1D23" rotuloBusca="Pesquisar placa..." rotuloNovo="Nova placa" permitirNovo
+                mensagemSucesso="Placa adicionada com sucesso" formatarNovo={formatarPlaca} aoAdicionar={adicionarNaLista("veiculo")}
+                renderizar={(o) => <PlacaVeiculo texto={o} compacta />}
+              />
+            </div>
+            {suspensa("Motorista", "motorista")}{suspensa("Ajudante", "ajudante")}
+            {suspensa("Produto", "produto")}
+            <div className="space-y-1"><Label>Paletes</Label><Input type="number" inputMode="numeric" value={f.paletes || ""} onChange={(e) => set("paletes", Number(e.target.value))} /></div>
+            <div className="space-y-1"><Label>Peso entrada (kg)</Label><Input type="number" inputMode="decimal" value={f.entrada || ""} onChange={(e) => set("entrada", Number(e.target.value))} /></div>
+            <div className="space-y-1"><Label>Peso saída (kg)</Label><Input type="number" inputMode="decimal" value={f.saida || ""} onChange={(e) => set("saida", Number(e.target.value))} /></div>
+            <div className="space-y-1"><Label>Diferença (kg)</Label><Input readOnly value={kg(diferencaViagem(f))} className="bg-muted" /></div>
+            <div className="space-y-1"><Label>Peso líquido</Label><Input readOnly value={kg(pesoLiquido(f))} className="bg-muted font-semibold" /></div>
+            {(["celular", "cartao", "rastreado", "viagemLonga"] as const).map((k) => (
+              <label key={k} className={`flex min-h-11 items-center justify-between gap-2 rounded-md border-2 px-3 text-sm font-semibold ${f[k] ? "border-primary bg-primary/5 text-primary" : "border-primary/35 bg-card"}`}>{({ celular: "Celular", cartao: "Cartão", rastreado: "Rastreado", viagemLonga: "Viagem longa" })[k]}<Switch checked={!!f[k]} onCheckedChange={(c) => set(k, c)} /></label>
+            ))}
           </div>
-          <div className="space-y-0.5 rounded border border-primary/30 bg-card px-2 py-1">
-            <span className="block text-[10px] font-black uppercase tracking-wide text-muted-foreground">Saldo quantidade</span>
-            <p className={`font-display text-xl font-black ${saldoQtde > 0 ? "text-blue-600" : saldoQtde < 0 ? "text-red-600" : "text-foreground"}`}>{fmtComSinal(saldoQtde)}</p>
+
+          <div className="space-y-2 border-t-2 border-primary/30 pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="flex items-center gap-1.5 font-display text-sm font-black uppercase text-primary"><Scale className="h-4 w-4" />Controle de Carga</h3>
+              <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:text-foreground" title="Limpar valores estabelecidos" aria-label="Limpar valores estabelecidos"
+                onClick={() => { set("pesoEstabelecido", 0); set("qtdeEstabelecida", 0); toast.success("Valores estabelecidos limpos"); }}><BrushCleaning className="h-4 w-4" /></Button>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div className="space-y-0.5"><Label className="text-[11px]">Peso estabelecido (kg)</Label><Input className="h-9" type="number" inputMode="decimal" value={f.pesoEstabelecido || ""} onChange={(e) => set("pesoEstabelecido", Number(e.target.value))} placeholder="0" /></div>
+              <div className="space-y-0.5"><Label className="text-[11px]">Qtde. estabelecida (volumes)</Label><Input className="h-9" type="number" inputMode="numeric" value={f.qtdeEstabelecida || ""} onChange={(e) => set("qtdeEstabelecida", Number(e.target.value))} placeholder="0" /></div>
+              <div className="space-y-0.5 rounded border border-primary/30 bg-card px-2 py-1">
+                <span className="block text-[10px] font-black uppercase tracking-wide text-muted-foreground">Saldo peso</span>
+                <p className={`font-display text-xl font-black ${saldoPeso > 0 ? "text-blue-600" : saldoPeso < 0 ? "text-red-600" : "text-foreground"}`}>{kgSaldo(saldoPeso)}</p>
+              </div>
+              <div className="space-y-0.5 rounded border border-primary/30 bg-card px-2 py-1">
+                <span className="block text-[10px] font-black uppercase tracking-wide text-muted-foreground">Saldo quantidade</span>
+                <p className={`font-display text-xl font-black ${saldoQtde > 0 ? "text-blue-600" : saldoQtde < 0 ? "text-red-600" : "text-foreground"}`}>{fmtComSinal(saldoQtde)}</p>
+              </div>
+              <p className="text-[10px] text-muted-foreground sm:col-span-2">Azul = acima do estabelecido · vermelho = abaixo · zerado = sem saldo</p>
+            </div>
           </div>
-          <p className="text-[10px] text-muted-foreground sm:col-span-2">Azul = acima do estabelecido · vermelho = abaixo · zerado = sem saldo</p>
+
+          <div className="space-y-3 border-t-2 border-primary/30 pt-3" ref={notasRef}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-display text-sm font-black uppercase text-primary">Notas e orçamentos <span className="ml-1">({adicionadas.length})</span></h3>
+              <div className="flex items-center gap-2">
+                <Button className="h-9 flex items-center gap-1.5" variant="ghost" onClick={limparNotaAtual} title="Limpar dados da nota atual"><BrushCleaning className="h-4 w-4" />Limpar dados</Button>
+                <Button className="h-9 flex items-center gap-1.5 bg-black text-white font-bold hover:bg-black hover:text-white" variant="outline" onClick={adicionarNota}><Plus className="h-4 w-4" />Adicionar</Button>
+              </div>
+            </div>
+            <div ref={notaFormRef} className="space-y-2 rounded-lg border-2 border-primary/50 bg-card/40 p-3">
+              <p className="text-xs font-black uppercase tracking-wide text-primary">A ser adicionada</p>
+              {renderNota(notaAtual, indiceAtual, true)}
+            </div>
+            <div className="space-y-2">
+              <p className="text-xs font-black uppercase tracking-wide">Adicionadas ({adicionadas.length})</p>
+              {adicionadas.length === 0 && <p className="py-3 text-center text-xs text-muted-foreground">Nenhuma nota adicionada ainda.</p>}
+              {adicionadas.map((n, i) => renderNota(n, i))}
+            </div>
+          </div>
+
+          <div className="space-y-2 border-t-2 border-primary/30 pt-3">
+            <h3 className="font-display text-sm font-black uppercase text-primary">Fotos e documentos</h3>
+            <div className="grid gap-3 md:grid-cols-4">
+              <Upload label="Fotos da carga" value={f.fotosCarga ?? []} onChange={(a) => set("fotosCarga", a)} />
+              <Upload label="Romaneio de embarque" value={f.romaneio ?? []} onChange={(a) => set("romaneio", a)} />
+              <Upload label="CT-e" value={f.cte ?? []} onChange={(a) => set("cte", a)} />
+              <Upload label="MDF-e" value={f.mdfE ?? []} onChange={(a) => set("mdfE", a)} />
+            </div>
+          </div>
+
+          <div className="space-y-2 border-t-2 border-primary/30 pt-3">
+            <h3 className="font-display text-sm font-black uppercase text-primary">Abastecimento</h3>
+            <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="space-y-1"><Label>Litros de combustível abastecidos</Label><Input type="number" inputMode="decimal" value={f.litrosCombustivel || ""} onChange={(e) => set("litrosCombustivel", Number(e.target.value))} placeholder="0" /></div>
+              <div className="space-y-1"><Label>Valor abastecido (R$)</Label><Input type="number" inputMode="decimal" value={f.valorAbastecido || ""} onChange={(e) => set("valorAbastecido", Number(e.target.value))} placeholder="0,00" /></div>
+              <div className="space-y-1"><Label>KM abastecido</Label><Input type="number" inputMode="decimal" value={f.kmAbastecido || ""} onChange={(e) => set("kmAbastecido", Number(e.target.value))} placeholder="0" /></div>
+              {suspensaLista("Local de abastecimento", "abastecimento", f.localAbastecimento ?? "", (v) => set("localAbastecimento", v))}
+              {suspensaLista("Forma de pagamento", "formaPagamento", f.formaPagamento ?? "", (v) => set("formaPagamento", v))}
+            </div>
+          </div>
         </CardContent>
       </Card>
-
-      <Card className="cartao-azul"><CardHeader className="cartao-azul-cabecalho"><CardTitle className="font-display uppercase">Notas e orçamentos <span className="ml-1 text-sm">({adicionadas.length})</span></CardTitle>
-        <div className="flex items-center gap-2">
-          <Button className="h-9 flex items-center gap-1.5" variant="ghost" onClick={limparNotaAtual} title="Limpar dados da nota atual"><BrushCleaning className="h-4 w-4" />Limpar dados</Button>
-          <Button className="h-9 flex items-center gap-1.5 bg-black text-white font-bold hover:bg-black hover:text-white" variant="outline" onClick={adicionarNota}><Plus className="h-4 w-4" />Adicionar</Button>
-        </div>
-      </CardHeader>
-        <CardContent className="cartao-azul-corpo space-y-4" ref={notasRef}>
-          <div ref={notaFormRef} className="space-y-2 rounded-lg border-2 border-primary/50 bg-card/40 p-3">
-            <p className="text-xs font-black uppercase tracking-wide text-primary">A ser adicionada</p>
-            {renderNota(notaAtual, indiceAtual, true)}
-          </div>
-          <div className="space-y-2">
-            <p className="text-xs font-black uppercase tracking-wide">Adicionadas ({adicionadas.length})</p>
-            {adicionadas.length === 0 && <p className="py-3 text-center text-xs text-muted-foreground">Nenhuma nota adicionada ainda.</p>}
-            {adicionadas.map((n, i) => renderNota(n, i))}
-          </div>
-        </CardContent></Card>
-
-      <Card className="cartao-azul"><CardHeader className="cartao-azul-cabecalho"><CardTitle className="font-display uppercase">Fotos e documentos</CardTitle></CardHeader>
-        <CardContent className="cartao-azul-corpo grid gap-3 md:grid-cols-4">
-          <Upload label="Fotos da carga" value={f.fotosCarga ?? []} onChange={(a) => set("fotosCarga", a)} />
-          <Upload label="Romaneio de embarque" value={f.romaneio ?? []} onChange={(a) => set("romaneio", a)} />
-          <Upload label="CT-e" value={f.cte ?? []} onChange={(a) => set("cte", a)} />
-          <Upload label="MDF-e" value={f.mdfE ?? []} onChange={(a) => set("mdfE", a)} />
-        </CardContent></Card>
-
-      <Card className="cartao-azul"><CardHeader className="cartao-azul-cabecalho"><CardTitle className="font-display uppercase">Abastecimento</CardTitle></CardHeader>
-        <CardContent className="cartao-azul-corpo grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <div className="space-y-1"><Label>Litros de combustível abastecidos</Label><Input type="number" inputMode="decimal" value={f.litrosCombustivel || ""} onChange={(e) => set("litrosCombustivel", Number(e.target.value))} placeholder="0" /></div>
-          <div className="space-y-1"><Label>Valor abastecido (R$)</Label><Input type="number" inputMode="decimal" value={f.valorAbastecido || ""} onChange={(e) => set("valorAbastecido", Number(e.target.value))} placeholder="0,00" /></div>
-          <div className="space-y-1"><Label>KM abastecido</Label><Input type="number" inputMode="decimal" value={f.kmAbastecido || ""} onChange={(e) => set("kmAbastecido", Number(e.target.value))} placeholder="0" /></div>
-          {suspensaLista("Local de abastecimento", "abastecimento", f.localAbastecimento ?? "", (v) => set("localAbastecimento", v))}
-          {suspensaLista("Forma de pagamento", "formaPagamento", f.formaPagamento ?? "", (v) => set("formaPagamento", v))}
-        </CardContent></Card>
     </div>
   );
 }
