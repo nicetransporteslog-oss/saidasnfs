@@ -316,6 +316,18 @@ div.cartao-azul {
   box-shadow: 0 0 18px -8px var(--neon-blue), inset 0 0 30px -24px var(--neon-pink);
 }
 
+/* Último cadastro salvo: sempre no topo da aba Registros e em destaque */
+div.cartao-ultimo-cadastro {
+  border-color: var(--neon-pink) !important;
+  box-shadow: 0 0 0 3px rgba(255, 45, 149, 0.18), 0 0 26px -6px var(--neon-pink), inset 0 0 30px -24px var(--neon-pink);
+}
+.selo-ultimo-cadastro {
+  display: inline-flex; align-items: center; gap: 6px;
+  border-radius: 999px; padding: 3px 10px;
+  background: oklch(0.72 0.19 350); color: #1a000d;
+  font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em;
+}
+
 div.cartao-azul-cabecalho {
   display: flex;
   flex-direction: row;

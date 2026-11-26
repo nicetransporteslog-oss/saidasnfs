@@ -32,6 +32,13 @@ const carregarAbastecimentosLimpos = (): string[] => {
   catch { return []; }
 };
 
+/** Último cadastro salvo, mantido em evidência no topo da aba Registros. */
+const CHAVE_ULTIMO_CADASTRO = "nc-ultimo-cadastro";
+const carregarUltimoCadastro = (): string => {
+  try { return localStorage.getItem(CHAVE_ULTIMO_CADASTRO) ?? ""; }
+  catch { return ""; }
+};
+
 export const Route = createFileRoute("/_authenticated/app")({
   head: () => ({
     meta: [
@@ -247,6 +254,7 @@ function App() {
   const [semAcesso, setSemAcesso] = useState(false);
   const [modoClaro, setModoClaro] = useState(() => localStorage.getItem("nc-tema") === "claro");
   const [abastecimentosLimpos, setAbastecimentosLimpos] = useState<string[]>(carregarAbastecimentosLimpos);
+  const [ultimoCadastroId, setUltimoCadastroId] = useState<string>(carregarUltimoCadastro);
   const nav = useNavigate(); const qc = useQueryClient();
   const erro = (e: unknown) => toast.error("Não foi possível salvar: " + (e instanceof Error ? e.message : "erro"));
   /** Recarrega registros e listas ao trocar de aba ou ao voltar para a janela. */
@@ -390,13 +398,15 @@ function App() {
           onSave={async (v) => {
           try {
             await gravarViagem(v); setVs((p) => atualizarViagens(p, v)); sincronizarListasComViagem(v); limparCardAbastecimento(v);
+            setUltimoCadastroId(v.id);
+            try { localStorage.setItem(CHAVE_ULTIMO_CADASTRO, v.id); } catch { /* sem armazenamento local */ }
             void registrarLog(editando ? "Editou viagem" : "Cadastrou viagem", editando ? descreverEdicao(editando, v) : detalhesViagem(v), editando ? "EDICAO" : "CRIACAO");
             toast.success(editando ? "Edição salva com sucesso" : "Viagem cadastrada com sucesso"); setTab("lista"); setEditando(null);
           }
           catch (e) { erro(e); throw e; }
         }} /></TabsContent>
         <TabsContent value="lista">
-          <Lista vs={viagens} listas={listas} onAdicionarLista={adicionarNaLista} diasComCadastro={viagens.map((v) => v.data)} onEdit={(v) => { setEditando(v); setTab("novo"); window.scrollTo({ top: 0, behavior: "smooth" }); }} onDel={(id) => {
+          <Lista vs={viagens} listas={listas} onAdicionarLista={adicionarNaLista} diasComCadastro={viagens.map((v) => v.data)} ultimoId={ultimoCadastroId} onEdit={(v) => { setEditando(v); setTab("novo"); window.scrollTo({ top: 0, behavior: "smooth" }); }} onDel={(id) => {
             const alvo = viagens.find((v) => v.id === id);
             return apagarViagem(id).then(async () => {
               await registrarLog("Excluiu viagem", alvo ? detalhesViagem(alvo) : `ID ${id}`, "EXCLUSAO");
@@ -821,7 +831,7 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
   );
 }
 
-function Lista({ vs, listas, onAdicionarLista, diasComCadastro, onEdit, onDel }: { vs: Viagem[]; listas: Listas; onAdicionarLista: (chave: keyof Listas, valor: string) => void; diasComCadastro: string[]; onEdit: (v: Viagem) => void; onDel: (id: string) => void }) {
+function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit, onDel }: { vs: Viagem[]; listas: Listas; onAdicionarLista: (chave: keyof Listas, valor: string) => void; diasComCadastro: string[]; ultimoId?: string; onEdit: (v: Viagem) => void; onDel: (id: string) => void }) {
   const [q, setQ] = useState("");
   const [nota, setNota] = useState("");
   const [mes, setMes] = useState("todos");
@@ -837,7 +847,7 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, onEdit, onDel }:
   const sugestoesVeiculo = ordenarAlfabetico([...new Set([...vs.map((v) => formatarPlaca(v.veiculo)), ...listas.veiculo].filter(Boolean))]);
   const sugestoesLocal = ordenarAlfabetico([...new Set([...vs.flatMap((v) => v.nfs.map((n) => n.local)), ...listas.local].filter(Boolean))]);
   const l = [...vs]
-    .sort((a, b) => b.data.localeCompare(a.data))
+    .sort((a, b) => (a.id === ultimoId ? -1 : b.id === ultimoId ? 1 : 0) || b.data.localeCompare(a.data))
     .filter((v) => JSON.stringify(v).toLowerCase().includes(q.toLowerCase()))
     .filter((v) => !nota.trim() || v.nfs.some((n) => n.nf.toUpperCase().includes(nota.trim().toUpperCase())))
     .filter((v) => (mes === "todos" || v.data.startsWith(mes)))
@@ -873,7 +883,8 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, onEdit, onDel }:
         permitirNovo rotuloNovo="Novo termo" mensagemSucesso="Pesquisa aplicada" />
       {l.length === 0 && <p className="py-8 text-center text-muted-foreground">Nenhum registro.</p>}
       {l.map((v) => (
-        <Card key={v.id} className="cartao-azul"><CardContent className="cartao-azul-corpo space-y-3">
+        <Card key={v.id} className={`cartao-azul ${v.id === ultimoId ? "cartao-ultimo-cadastro" : ""}`}><CardContent className="cartao-azul-corpo space-y-3">
+          {v.id === ultimoId && <p className="selo-ultimo-cadastro">Último cadastro</p>}
           <Suspense fallback={<Carregando />}><FichaViagem v={v} /></Suspense>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
             <Button size="sm" variant="outline" className="h-10" onClick={() => onEdit(v)}><Pencil className="h-4 w-4" />Editar</Button>
