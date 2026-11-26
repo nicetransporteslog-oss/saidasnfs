@@ -489,15 +489,20 @@ function Dashboard({ vs, listas, motoristas, locaisViagem }: { vs: Viagem[]; lis
 }
 
 const nfVazia = (): NF => ({ id: crypto.randomUUID(), nf: "", qtde: 0, peso: 0, cliente: "", local: "", tipo: "ENTREGA 1", conferida: false, concluida: false, parcial: false, tipoDocumento: "NOTA", faturadaPor: "", obs: "" });
+/** Nova nota já com local de entrega e tipo da última nota adicionada. */
+const notaComUltimos = (ultima?: NF): NF => ({ ...nfVazia(), local: ultima?.local || "", tipo: ultima?.tipo || "ENTREGA 1" });
 /** Só descarta notas realmente vazias: qualquer dado preenchido deve ser salvo. */
 const notaVazia = (n: NF) => !n.nf.trim() && !n.qtde && !n.peso && !n.cliente?.trim() && !n.local?.trim() && !n.faturadaPor?.trim() && !n.obs?.trim() && !n.assinada && !n.conferida && !n.concluida && !n.parcial;
 
 function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasComCadastro }: { onSave: (v: Viagem) => Promise<void>; listas: Listas; inicial: Viagem | null; onCancel: () => void; onAdicionarLista: (chave: keyof Listas, valor: string) => void; diasComCadastro: string[] }) {
   const hoje = new Date().toISOString().slice(0, 10);
-  const vazio = (): Omit<Viagem, "id"> => ({ data: hoje, produto: "PERFIL", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagemLonga: false, nfs: [nfVazia()], fotosCarga: [], romaneio: [], cte: [], mdfE: [], litrosCombustivel: 0, valorAbastecido: 0, kmAbastecido: 0, localAbastecimento: "", formaPagamento: "", pesoEstabelecido: 0, qtdeEstabelecida: 0 });
-  const [f, setF] = useState<Omit<Viagem, "id">>(() => inicial
-    ? { ...inicial, nfs: [...inicial.nfs.map((n) => ({ ...n, id: n.id ?? crypto.randomUUID() })), nfVazia()] }
-    : vazio());
+  const vazio = (ultima?: NF): Omit<Viagem, "id"> => ({ data: hoje, produto: "PERFIL", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagemLonga: false, nfs: [notaComUltimos(ultima)], fotosCarga: [], romaneio: [], cte: [], mdfE: [], litrosCombustivel: 0, valorAbastecido: 0, kmAbastecido: 0, localAbastecimento: "", formaPagamento: "", pesoEstabelecido: 0, qtdeEstabelecida: 0 });
+  const [f, setF] = useState<Omit<Viagem, "id">>(() => {
+    const ultimaInicial = inicial?.nfs[inicial.nfs.length - 1];
+    return inicial
+      ? { ...inicial, nfs: [...inicial.nfs.map((n) => ({ ...n, id: n.id ?? crypto.randomUUID() })), notaComUltimos(ultimaInicial)] }
+      : vazio(ultimaInicial);
+  });
   const [salvando, setSalvando] = useState(false);
   const notasRef = useRef<HTMLDivElement>(null);
   const notaFormRef = useRef<HTMLDivElement>(null);
@@ -511,7 +516,7 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
   };
   /** Acrescenta a nova nota sempre no fim, sem alterar os dados já digitados na nota atual. */
   const adicionarNota = () => {
-    setF((p) => ({ ...p, nfs: [...p.nfs, nfVazia()] }));
+    setF((p) => ({ ...p, nfs: [...p.nfs, notaComUltimos(p.nfs[p.nfs.length - 2])] }));
     toast.success("Nota adicionada com sucesso");
     requestAnimationFrame(() => notaFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
@@ -645,17 +650,21 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
         </CardContent></Card>
 
       <Card className="cartao-azul">
-        <CardHeader className="cartao-azul-cabecalho"><CardTitle className="font-display uppercase">Controle de Carga</CardTitle></CardHeader>
+        <CardHeader className="cartao-azul-cabecalho"><CardTitle className="flex items-center gap-2 font-display uppercase"><Scale className="h-5 w-5" />Controle de Carga</CardTitle></CardHeader>
         <CardContent className="cartao-azul-corpo space-y-3">
           <div className="grid gap-2 sm:grid-cols-2">
             <div className="space-y-1"><Label>Peso total estabelecido (kg)</Label><Input type="number" inputMode="decimal" value={f.pesoEstabelecido || ""} onChange={(e) => set("pesoEstabelecido", Number(e.target.value))} placeholder="0" /></div>
             <div className="space-y-1"><Label>Quantidade total estabelecida (volumes)</Label><Input type="number" inputMode="numeric" value={f.qtdeEstabelecida || ""} onChange={(e) => set("qtdeEstabelecida", Number(e.target.value))} placeholder="0" /></div>
           </div>
-          <div className="grid gap-3 sm:grid-cols-4">
-            <div className="space-y-1"><span className="text-xs font-black uppercase tracking-wide text-muted-foreground">Peso computado</span><p className="font-display text-xl font-bold text-foreground">{kg(peso)}</p></div>
-            <div className="space-y-1"><span className="text-xs font-black uppercase tracking-wide text-muted-foreground">Qtde. computada</span><p className="font-display text-xl font-bold text-foreground">{fmt(qtdTotal)}</p></div>
-            <div className="space-y-1"><span className="text-xs font-black uppercase tracking-wide text-muted-foreground">Diferença peso</span><p className={`font-display text-xl font-bold ${pesoEst - peso > 0 ? "text-blue-600" : pesoEst - peso < 0 ? "text-red-600" : "text-foreground"}`}>{kgComSinal(pesoEst - peso)}</p></div>
-            <div className="space-y-1"><span className="text-xs font-black uppercase tracking-wide text-muted-foreground">Diferença qtde</span><p className={`font-display text-xl font-bold ${qtdeEst - qtdTotal > 0 ? "text-blue-600" : qtdeEst - qtdTotal < 0 ? "text-red-600" : "text-foreground"}`}>{fmtComSinal(qtdeEst - qtdTotal)}</p></div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1 rounded-lg border-2 border-primary/30 bg-card p-3">
+              <span className="text-xs font-black uppercase tracking-wide text-muted-foreground">Saldo de peso (estabelecido − NFs)</span>
+              <p className={`font-display text-3xl font-black ${pesoEst - peso > 0 ? "text-blue-600" : pesoEst - peso < 0 ? "text-red-600" : "text-foreground"}`}>{kgComSinal(pesoEst - peso)}</p>
+            </div>
+            <div className="space-y-1 rounded-lg border-2 border-primary/30 bg-card p-3">
+              <span className="text-xs font-black uppercase tracking-wide text-muted-foreground">Saldo de quantidade (estabelecido − NFs)</span>
+              <p className={`font-display text-3xl font-black ${qtdeEst - qtdTotal > 0 ? "text-blue-600" : qtdeEst - qtdTotal < 0 ? "text-red-600" : "text-foreground"}`}>{fmtComSinal(qtdeEst - qtdTotal)}</p>
+            </div>
           </div>
           <p className="text-xs text-muted-foreground">Azul = saldo positivo · vermelho = abaixo do estabelecido · cor padrão = zerado</p>
         </CardContent>
@@ -676,13 +685,6 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
             <p className="text-xs font-black uppercase tracking-wide">Adicionadas ({adicionadas.length})</p>
             {adicionadas.length === 0 && <p className="py-3 text-center text-xs text-muted-foreground">Nenhuma nota adicionada ainda.</p>}
             {adicionadas.map((n, i) => renderNota(n, i))}
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-secondary p-4 text-secondary-foreground">
-            <span className="flex items-center gap-2"><Scale className="h-5 w-5" />Soma das NFs</span>
-            <span className="flex flex-wrap items-center gap-x-6 gap-y-1 font-display text-xl font-bold sm:text-2xl">
-              <span>Peso: {kg(peso)}</span>
-              <span>Qtde: {fmt(qtdTotal)} volumes</span>
-            </span>
           </div>
         </CardContent></Card>
 
