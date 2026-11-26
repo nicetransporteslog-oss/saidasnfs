@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel, unificarNomesNuvem } from "@/lib/viagens-db";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Route as RouteIcon, Scale, Printer, Download, Sun, Moon, ListChecks, ScrollText, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,10 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { baixarImagemViagem, compartilharViagem, imprimirViagem } from "@/lib/compartilhar";
-import { FichaViagem } from "@/components/FichaViagem";
-import DashboardExpedicao from "@/components/DashboardExpedicao";
-import { Logs } from "@/components/Logs";
 import { registrarLog } from "@/lib/logs";
 import { fmtMes, mesDeRotulo } from "@/lib/datas";
 import { Switch } from "@/components/ui/switch";
@@ -22,6 +18,12 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { CampoData, ListaSuspensa, LocalPicker, Upload } from "@/components/campos";
 import { Ajudante, LocalEntrega, Motorista, PlacaVeiculo } from "@/components/Identificacao";
 import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferencaViagem, kgComSinal, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, abastecimentoAcumulado, pesoProdutoMesVeiculo, pesoProdutoLocal, veiculosMaisViagens, normalizarLista, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, situacoesNota, aplicarSituacoesNota, semNumeroNF, type Listas, type Viagem, type NF, type Abastecimento } from "@/lib/viagens";
+
+/** Módulos pesados carregados sob demanda: gráficos, fichas e logs não travam o primeiro render. */
+const DashboardExpedicao = lazy(() => import("@/components/DashboardExpedicao"));
+const FichaViagem = lazy(() => import("@/components/FichaViagem").then((m) => ({ default: m.FichaViagem })));
+const Logs = lazy(() => import("@/components/Logs").then((m) => ({ default: m.Logs })));
+const Carregando = () => <div className="py-10 text-center text-sm text-muted-foreground" aria-live="polite">Carregando...</div>;
 
 export const Route = createFileRoute("/_authenticated/app")({
   head: () => ({
@@ -359,7 +361,7 @@ function App() {
           <TabsTrigger value="listas" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Users className="h-4 w-4" />Listas</TabsTrigger>
           <TabsTrigger value="logs" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ScrollText className="h-4 w-4" />Logs</TabsTrigger>
         </TabsList>
-        <TabsContent value="dash"><Dashboard vs={viagens} listas={listas} motoristas={listas.motorista} locaisViagem={listas.localViagem} /></TabsContent>
+        <TabsContent value="dash"><Suspense fallback={<Carregando />}><Dashboard vs={viagens} listas={listas} motoristas={listas.motorista} locaisViagem={listas.localViagem} /></Suspense></TabsContent>
         <TabsContent value="notas"><Notas vs={viagens} listas={listas} onAlterarSituacao={alterarSituacao} onAdicionarSituacao={adicionarSituacao} onAdicionarLista={adicionarNaLista} diasComCadastro={viagens.map((v) => v.data)} /></TabsContent>
         <TabsContent value="novo"><Cadastro key={editando?.id ?? "nova"} listas={listas} inicial={editando} diasComCadastro={viagens.map((v) => v.data)} onCancel={() => { setEditando(null); setTab("lista"); }}
           onAdicionarLista={adicionarNaLista}
@@ -381,7 +383,7 @@ function App() {
           }} />
         </TabsContent>
         <TabsContent value="listas"><GerenciarListas listas={listas} onChange={mudarListas} /></TabsContent>
-        <TabsContent value="logs"><Logs ativo={tab === "logs"} /></TabsContent>
+        <TabsContent value="logs"><Suspense fallback={<Carregando />}><Logs ativo={tab === "logs"} /></Suspense></TabsContent>
       </Tabs>
     </div>
   );
@@ -482,7 +484,7 @@ function Dashboard({ vs, listas, motoristas, locaisViagem }: { vs: Viagem[]; lis
         <p className="col-span-2 w-full text-xs text-muted-foreground sm:order-last">Todas as viagens. NFs reagendadas, canceladas e devolução não entram.</p>
       </div>
 
-      <DashboardExpedicao viagens={filtrado} motoristasCadastrados={motoristas} locaisViagem={locaisViagem} />
+      <Suspense fallback={<Carregando />}><DashboardExpedicao viagens={filtrado} motoristasCadastrados={motoristas} locaisViagem={locaisViagem} /></Suspense>
     </div>
   );
 }
@@ -849,12 +851,12 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, onEdit, onDel }:
       {l.length === 0 && <p className="py-8 text-center text-muted-foreground">Nenhum registro.</p>}
       {l.map((v) => (
         <Card key={v.id} className="cartao-azul"><CardContent className="cartao-azul-corpo space-y-3">
-          <FichaViagem v={v} />
+          <Suspense fallback={<Carregando />}><FichaViagem v={v} /></Suspense>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
             <Button size="sm" variant="outline" className="h-10" onClick={() => onEdit(v)}><Pencil className="h-4 w-4" />Editar</Button>
-            <Button size="sm" className="h-10" onClick={() => baixarImagemViagem(v).catch(() => toast.error("Não foi possível gerar a imagem"))}><Download className="h-4 w-4" />Imagem</Button>
-            <Button size="sm" variant="outline" className="h-10" onClick={() => imprimirViagem(v).catch(() => toast.error("Não foi possível abrir a impressão"))}><Printer className="h-4 w-4" />PDF / Imprimir</Button>
-            <Button size="sm" className="h-10" onClick={() => compartilharViagem(v).catch(() => toast.error("Não foi possível compartilhar"))}><Share2 className="h-4 w-4" />WhatsApp</Button>
+            <Button size="sm" className="h-10" onClick={() => import("@/lib/compartilhar").then((m) => m.baixarImagemViagem(v)).catch(() => toast.error("Não foi possível gerar a imagem"))}><Download className="h-4 w-4" />Imagem</Button>
+            <Button size="sm" variant="outline" className="h-10" onClick={() => import("@/lib/compartilhar").then((m) => m.imprimirViagem(v)).catch(() => toast.error("Não foi possível abrir a impressão"))}><Printer className="h-4 w-4" />PDF / Imprimir</Button>
+            <Button size="sm" className="h-10" onClick={() => import("@/lib/compartilhar").then((m) => m.compartilharViagem(v)).catch(() => toast.error("Não foi possível compartilhar"))}><Share2 className="h-4 w-4" />WhatsApp</Button>
             <Button size="icon" variant="outline" className="h-10 w-10" onClick={() => confirm("Excluir viagem?") && onDel(v.id)} aria-label="Excluir viagem"><Trash2 className="h-4 w-4" /></Button>
           </div>
         </CardContent></Card>
@@ -876,18 +878,19 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao, onAdicionar
   const [mes, setMes] = useState("todos");
   const [data, setData] = useState("");
   const meses = useMemo(() => [...new Set(vs.map((v) => v.data.slice(0, 7)))].sort().reverse(), [vs]);
-  const sugestoesNotas = ordenarAlfabetico([...new Set(vs.flatMap((v) => v.nfs.map((n) => n.nf)).filter(Boolean))]);
-  const sugestoesVeiculos = ordenarAlfabetico([...new Set([...vs.map((v) => formatarPlaca(v.veiculo)), ...listas.veiculo].filter(Boolean))]);
+  const sugestoesNotas = useMemo(() => ordenarAlfabetico([...new Set(vs.flatMap((v) => v.nfs.map((n) => n.nf)).filter(Boolean))]), [vs]);
+  const sugestoesVeiculos = useMemo(() => ordenarAlfabetico([...new Set([...vs.map((v) => formatarPlaca(v.veiculo)), ...listas.veiculo].filter(Boolean))]), [vs, listas.veiculo]);
   const linhas = useMemo(() => vs.flatMap((v) => v.nfs.map((n) => ({ v, n })))
     .filter(({ v, n }) => (!nota.trim() || n.nf.toUpperCase().includes(nota.trim().toUpperCase()))
       && (!veic.trim() || v.veiculo.toUpperCase().includes(veic.trim().toUpperCase()))
       && (mes === "todos" || v.data.startsWith(mes))
       && (!data || v.data === data))
     .sort((a, b) => b.v.data.localeCompare(a.v.data)), [vs, nota, veic, mes, data]);
-  const pesoTotal = linhas.filter(({ n }) => contaNf(n)).reduce((s, { n }) => s + (Number(n.peso) || 0), 0);
-  const qtdTotal = linhas.filter(({ n }) => contaNf(n)).reduce((s, { n }) => s + (Number(n.qtde) || 0), 0);
-  const cab = "px-1.5 py-1 text-xs font-bold uppercase tracking-wide text-muted-foreground";
-  const cel = "px-1.5 py-1 align-middle text-xs";
+  const total = useMemo(() => linhas.reduce((s, { n }) => contaNf(n)
+    ? { peso: s.peso + (Number(n.peso) || 0), qtde: s.qtde + (Number(n.qtde) || 0) }
+    : s, { peso: 0, qtde: 0 }), [linhas]);
+  const cab = "px-1.5 py-1 text-center text-xs font-bold uppercase tracking-wide text-muted-foreground";
+  const cel = "px-1.5 py-1 text-center align-middle text-xs";
   const clienteFonte = (s: string) => s.length > 40 ? "clamp(9px,calc(0.5vw + 6px),10px)" : s.length > 24 ? "clamp(10px,calc(0.6vw + 6px),11px)" : "clamp(11px,calc(0.7vw + 7px),12px)";
   return (
     <div className="space-y-3">
@@ -915,8 +918,8 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao, onAdicionar
         <CardHeader className="cartao-azul-cabecalho">
           <CardTitle className="font-display uppercase">Notas inseridas <span className="ml-1 text-sm">({linhas.length})</span></CardTitle>
           <div className="flex flex-wrap items-center gap-3">
-            <span className="rounded-md border bg-muted px-2 py-0.5 text-xs font-bold">Qtde. total nas notas: {qtdTotal}</span>
-            <span className="text-sm font-black">{kg(pesoTotal)}</span>
+            <span className="rounded-md border bg-muted px-2 py-0.5 text-xs font-bold">Qtde. total nas notas: {total.qtde}</span>
+            <span className="text-sm font-black">{kg(total.peso)}</span>
           </div>
         </CardHeader>
         <CardContent className="cartao-azul-corpo lista-cartoes overflow-x-auto">
@@ -939,8 +942,8 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao, onAdicionar
                 <th className={cab}>Motorista</th>
                 <th className={cab}>Nota</th>
                 <th className={cab}>Cliente / Local</th>
-                <th className={`${cab} text-right`}>Qtde</th>
-                <th className={`${cab} text-right`}>Peso</th>
+                <th className={cab}>Qtde</th>
+                <th className={cab}>Peso</th>
                 <th className={cab}>Tipo</th>
                 <th className={cab}>Situação</th>
               </tr>
@@ -953,17 +956,19 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao, onAdicionar
                   <td className={cel} data-label="Motorista"><span className="block truncate" title={v.motorista}>{v.motorista || "—"}</span></td>
                   <td className={`${cel} font-bold`} data-label="Nota">{n.nf || "—"}</td>
                   <td className={cel} data-label="Cliente / Local">
-                    <span className="line-clamp-2 break-words font-semibold" style={{ fontSize: clienteFonte(n.cliente || "") }} title={n.cliente}>{n.cliente || "—"}</span>
-                    {n.local ? (
-                      <LocalEntrega local={n.local} />
-                    ) : (
-                      <span className="block truncate text-xs text-muted-foreground" title={n.tipo}>
-                        {n.tipo || "—"}
-                      </span>
-                    )}
+                    <div className="flex flex-col items-center gap-1 text-center">
+                      <span className="line-clamp-2 break-words font-semibold" style={{ fontSize: clienteFonte(n.cliente || "") }} title={n.cliente}>{n.cliente || "—"}</span>
+                      {n.local ? (
+                        <LocalEntrega local={n.local} />
+                      ) : (
+                        <span className="break-words text-xs text-muted-foreground" title={n.tipo}>
+                          {n.tipo || "—"}
+                        </span>
+                      )}
+                    </div>
                   </td>
-                  <td className={`${cel} text-right`} data-label="Qtde">{n.qtde || 0}</td>
-                  <td className={`${cel} text-right font-bold`} data-label="Peso">{kg(Number(n.peso) || 0)}</td>
+                  <td className={cel} data-label="Qtde">{n.qtde || 0}</td>
+                  <td className={`${cel} font-bold`} data-label="Peso">{kg(Number(n.peso) || 0)}</td>
                   <td className={cel} data-label="Tipo">{n.tipoDocumento === "ORÇAMENTO" ? "ORÇ." : "NF"}</td>
                   <td className={cel} data-label="Situação">
                     <ListaSuspensa compacto ariaLabel={`Situação da nota ${n.nf}`}
@@ -978,9 +983,9 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao, onAdicionar
             </tbody>
             <tfoot className="border-t-2 font-black">
               <tr>
-                <td colSpan={5} className="py-2 text-right">Total</td>
-                <td className="text-right" data-label="Qtde total">{qtdTotal}</td>
-                <td className="text-right" data-label="Peso total">{kg(pesoTotal)}</td>
+                <td colSpan={5} className="py-2 text-center">Total</td>
+                <td className="text-center" data-label="Qtde total">{total.qtde}</td>
+                <td className="text-center" data-label="Peso total">{kg(total.peso)}</td>
                 <td colSpan={2} />
               </tr>
             </tfoot>

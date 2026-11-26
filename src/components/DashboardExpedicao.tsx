@@ -7,7 +7,7 @@ import { formatarPlaca, nfsValidas, pesoPorCaminhao, pesoPorDia, pesoPorProduto,
 import { BrushCleaning, ExternalLink, FileText, MapPin, Route, Scale, Share2, Truck, UserRound } from "lucide-react";
 import { LocalEntrega, PlacaVeiculo } from "@/components/Identificacao";
 import { toast } from "sonner";
-import { imagemPesoPorDia, type ResumoPesoDia } from "@/lib/compartilhar-dashboard";
+import type { ResumoPesoDia } from "@/lib/compartilhar-dashboard";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 /** Dashboard escuro no formato do arquivo dashboard_saidas_junho2026.html. */
@@ -191,6 +191,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
 
   const compartilharPesoPorDia = async () => {
     try {
+      const { imagemPesoPorDia } = await import("@/lib/compartilhar-dashboard");
       const blob = await imagemPesoPorDia(resumoImagem);
       const nome = `peso-expedido-${new Date().toISOString().slice(0, 10)}.png`;
       const arquivo = new File([blob], nome, { type: "image/png" });
@@ -212,6 +213,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
     const janela = window.open("", "_blank");
     if (!janela) { toast.error("Pop-up bloqueado. Permita pop-ups para abrir a imagem."); return; }
     try {
+      const { imagemPesoPorDia } = await import("@/lib/compartilhar-dashboard");
       const blob = await imagemPesoPorDia(resumoImagem);
       const url = URL.createObjectURL(blob);
       janela.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Peso expedido por dia</title>
