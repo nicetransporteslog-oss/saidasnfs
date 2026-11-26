@@ -680,7 +680,7 @@ div.cartao-azul-corpo button.cartao-selecionado > span:last-child { color: oklch
     display: block; margin-bottom: 2px; font-size: 10px;
     letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.75;
   }
-  .lista-cartoes td[colspan] { text-align: right !important; }
+  .lista-cartoes td[colspan]:not(.dash-vazio) { text-align: right !important; }
   .lista-cartoes .dash-vazio { text-align: left !important; }
   .lista-cartoes .truncate, .lista-cartoes .line-clamp-2 {
     display: block !important; overflow: visible !important; white-space: normal !important;
