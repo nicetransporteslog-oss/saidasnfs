@@ -185,7 +185,7 @@ export function CampoData({ value, onChange, placeholder = "dd/mm/aaaa", onBlur,
           defaultMonth={isoParaDate(value) ?? new Date()}
           onSelect={escolher}
           modifiers={{ comCadastro: diasComCadastro.map((iso) => isoParaDate(iso)).filter((d): d is Date => !!d) }}
-          modifiersClassNames={{ comCadastro: "!bg-emerald-500/30 !text-emerald-200 font-bold ring-1 ring-emerald-400/70" }}
+          modifiersClassNames={{ comCadastro: "!bg-emerald-200 !text-black font-bold ring-1 ring-emerald-500" }}
         />
         <div className="border-t px-3 py-2 text-[11px] text-muted-foreground"><span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-emerald-500/60 align-middle" />Dias com cadastro</div>
       </PopoverContent>
