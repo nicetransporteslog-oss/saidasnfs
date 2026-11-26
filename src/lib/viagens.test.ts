@@ -58,3 +58,19 @@ describe("listas e resumo", () => {
     expect(_pd([v, { ...v, id: "b", saida: 500 }])[0]?.saida).toBe(1500);
   });
 });
+
+import { abastecimentoPorVeiculo as _apv } from "./viagens";
+describe("abastecimento por veículo", () => {
+  it("soma a lista por placa e aceita registros legados", () => {
+    const base = v("a", "2026-11-01", "AAA-1", []);
+    const lista = { ...base, abastecimentos: [
+      { litros: 100, valor: 500, km: 0, local: "", formaPagamento: "" },
+      { litros: 50, valor: 250, km: 0, local: "", formaPagamento: "" },
+    ] };
+    const legado = { ...base, id: "b", veiculo: "BBB-2", litrosCombustivel: 40, valorAbastecido: 200 };
+    expect(_apv([lista, legado])).toEqual([
+      { veiculo: "AAA-1", litros: 150, valor: 750, abastecimentos: 2 },
+      { veiculo: "BBB-2", litros: 40, valor: 200, abastecimentos: 1 },
+    ]);
+  });
+});

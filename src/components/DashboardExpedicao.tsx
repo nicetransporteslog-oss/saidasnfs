@@ -3,7 +3,7 @@ import {
   Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, Line, ComposedChart,
   Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
-import { formatarPlaca, nfsValidas, pesoPorCaminhao, pesoPorDia, pesoPorProduto, pesoViagem, type Viagem } from "@/lib/viagens";
+import { abastecimentoPorVeiculo, formatarPlaca, nfsValidas, pesoPorCaminhao, pesoPorDia, pesoPorProduto, pesoViagem, type Viagem } from "@/lib/viagens";
 import { BrushCleaning, ExternalLink, FileText, MapPin, Route, Scale, Share2, Truck, UserRound } from "lucide-react";
 import { LocalEntrega, PlacaVeiculo } from "@/components/Identificacao";
 import { toast } from "sonner";
@@ -140,8 +140,14 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
       .sort((a, b) => b.viagens - a.viagens || b.peso - a.peso || a.veiculo.localeCompare(b.veiculo, "pt-BR"));
     const veiculoTop = porVeiculo[0];
 
+    const abastecimentoVeiculos = abastecimentoPorVeiculo(viagens);
+    const totalLitros = abastecimentoVeiculos.reduce((s, a) => s + a.litros, 0);
+    const totalValor = abastecimentoVeiculos.reduce((s, a) => s + a.valor, 0);
+    const totalAbastecimentos = abastecimentoVeiculos.reduce((s, a) => s + a.abastecimentos, 0);
+
     return { notas, totalPeso, totalQtde, totalNfs, motoristas, motoristasComoAjudante: motoristasComoAjudante.size, veiculos, viagensLongas,
-      porCliente, clientesAtendidos, porMotorista, motoristaTop, porDia, porProduto, porVeiculo, veiculoTop };
+      porCliente, clientesAtendidos, porMotorista, motoristaTop, porDia, porProduto, porVeiculo, veiculoTop,
+      abastecimentoVeiculos, totalLitros, totalValor, totalAbastecimentos };
   }, [viagens, motoristasCadastrados, locaisViagem]);
 
   const linhas = useMemo(() => {
@@ -357,6 +363,50 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
+          </div>
+        </Painel>
+
+        <Painel titulo="Combustível abastecido por veículo" hint={`${fmt(dados.totalLitros, 2)} L · ${fmt(dados.totalValor, 2)} reais · ${fmt(dados.totalAbastecimentos)} abastecimento(s)`}>
+          <div className="dash-tabela-rolagem lista-cartoes">
+            <table className="dash-tabela">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Veículo</th>
+                  <th className="num">Litros</th>
+                  <th className="num">Valor (R$)</th>
+                  <th className="num">Abast.</th>
+                  <th>Participação</th>
+                </tr>
+              </thead>
+              <tbody>
+                {dados.abastecimentoVeiculos.map((a, i) => (
+                  <tr key={a.veiculo}>
+                    <td data-label="Posição">{i + 1}º</td>
+                    <td data-label="Veículo"><PlacaVeiculo texto={a.veiculo} mini /></td>
+                    <td className="num" data-label="Litros">{fmt(a.litros, 2)} L</td>
+                    <td className="num" data-label="Valor (R$)">{fmt(a.valor, 2)}</td>
+                    <td className="num" data-label="Abastecimentos">{fmt(a.abastecimentos)}</td>
+                    <td data-label="Participação">
+                      <div className="dash-barra-linha">
+                        <span className="dash-barra"><i style={{ width: `${dados.totalLitros ? (a.litros / dados.totalLitros) * 100 : 0}%` }} /></span>
+                        <span className="dash-barra-pct">{dados.totalLitros ? fmt((a.litros / dados.totalLitros) * 100, 1) : "0,0"}%</span>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {dados.abastecimentoVeiculos.length === 0 && <tr><td colSpan={6} className="dash-vazio">Nenhum abastecimento registrado no período.</td></tr>}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colSpan={2} data-label="Total">Total</td>
+                  <td className="num" data-label="Litros">{fmt(dados.totalLitros, 2)} L</td>
+                  <td className="num" data-label="Valor (R$)">{fmt(dados.totalValor, 2)}</td>
+                  <td className="num" data-label="Abastecimentos">{fmt(dados.totalAbastecimentos)}</td>
+                  <td />
+                </tr>
+              </tfoot>
+            </table>
           </div>
         </Painel>
 

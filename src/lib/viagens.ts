@@ -98,6 +98,23 @@ export function abastecimentoAcumulado(vs: Viagem[]) {
   return [...m.values()].sort((a, b) => b.mes.localeCompare(a.mes) || a.veiculo.localeCompare(b.veiculo, "pt-BR"));
 }
 
+/** Ranking de combustível abastecido por veículo: litros, valor e quantidade de abastecimentos. */
+export function abastecimentoPorVeiculo(vs: Viagem[]) {
+  const m = new Map<string, { veiculo: string; litros: number; valor: number; abastecimentos: number }>();
+  for (const v of vs) {
+    const veiculo = formatarPlaca(v.veiculo) || "—";
+    const itens = (v.abastecimentos ?? []).filter((a) => Number(a.litros) || Number(a.valor) || Number(a.km) || a.local?.trim() || a.formaPagamento?.trim() || a.comprovante?.length);
+    const litros = itens.length ? itens.reduce((s, a) => s + (Number(a.litros) || 0), 0) : Number(v.litrosCombustivel) || 0;
+    const valor = itens.length ? itens.reduce((s, a) => s + (Number(a.valor) || 0), 0) : Number(v.valorAbastecido) || 0;
+    const quantidade = itens.length || (litros || valor ? 1 : 0);
+    if (!quantidade) continue;
+    const e = m.get(veiculo) ?? { veiculo, litros: 0, valor: 0, abastecimentos: 0 };
+    e.litros += litros; e.valor += valor; e.abastecimentos += quantidade;
+    m.set(veiculo, e);
+  }
+  return [...m.values()].sort((a, b) => b.litros - a.litros || a.veiculo.localeCompare(b.veiculo, "pt-BR"));
+}
+
 /** Peso acumulado por produto, mês e veículo. */
 export function pesoProdutoMesVeiculo(vs: Viagem[]) {
   const m = new Map<string, { produto: string; mes: string; veiculo: string; peso: number; nfs: number; viagens: number }>();

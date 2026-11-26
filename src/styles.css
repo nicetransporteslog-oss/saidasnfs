@@ -592,6 +592,7 @@ div.cartao-azul-corpo button.cartao-selecionado > span:last-child { color: oklch
 .dash-tabela .num, .dash-tabela td.num { text-align: right; }
 .dash-tabela tbody td { padding: 9px 12px; border-bottom: 1px solid #1f2731; }
 .dash-tabela tbody tr:hover { background: rgba(255, 138, 61, 0.05); }
+.dash-tabela tfoot td { padding: 10px 12px; border-top: 2px solid var(--dash-linha); font-weight: 900; }
 .dash-barra-linha { display: flex; align-items: center; gap: 8px; }
 .dash-barra { flex: 1; height: 6px; background: #1f2731; border-radius: 4px; overflow: hidden; max-width: 120px; }
 .dash-barra i { display: block; height: 100%; background: linear-gradient(90deg, var(--dash-laranja), var(--dash-laranja-2)); border-radius: 4px; }
