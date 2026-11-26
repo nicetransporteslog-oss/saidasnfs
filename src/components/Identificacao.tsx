@@ -48,13 +48,18 @@ export function Ajudante({ nome }: { nome: string }) {
   );
 }
 
-/** Local de entrega exibido como uma "placa de endereço" com símbolo de localização. */
+/** Local de entrega exibido como uma "placa de endereço" que acompanha o tamanho do texto. */
 export function LocalEntrega({ local, className = "" }: { local?: string; className?: string }) {
   if (!local) return <span className={`text-xs text-muted-foreground ${className}`}>&mdash;</span>;
+  const longo = local.length > 28;
+  const medio = local.length > 16;
+  const fonte = longo ? "clamp(9px,calc(0.5vw + 6px),10px)" : medio ? "clamp(9px,calc(0.6vw + 6px),11px)" : txtAutoPequeno;
+  const icone = longo ? "clamp(9px,calc(0.4vw + 6px),10px)" : medio ? "clamp(9px,calc(0.5vw + 6px),11px)" : icoAutoPequeno;
+  const espaco = longo ? "px-1.5 py-0.5" : "px-2 py-0.5";
   return (
-    <span className={`inline-flex items-center gap-1 min-w-0 max-w-full overflow-hidden rounded border border-primary/40 bg-primary/10 px-2 py-0.5 font-bold ${className}`} title={local}>
-      <MapPin className="shrink-0 opacity-90" style={{ width: icoAutoPequeno, height: icoAutoPequeno }} aria-label="Local de entrega" />
-      <span className="min-w-0 flex-1 truncate" style={{ fontSize: txtAutoPequeno, lineHeight: 1.15 }}>{local}</span>
+    <span className={`inline-flex max-w-full items-center gap-1 overflow-hidden rounded border border-primary/40 bg-primary/10 font-bold ${espaco} ${className}`} title={local}>
+      <MapPin className="shrink-0 opacity-90" style={{ width: icone, height: icone }} aria-label="Local de entrega" />
+      <span className="min-w-0 truncate" style={{ fontSize: fonte, lineHeight: 1.15 }}>{local}</span>
     </span>
   );
 }

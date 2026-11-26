@@ -888,6 +888,7 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao, onAdicionar
   const qtdTotal = linhas.filter(({ n }) => contaNf(n)).reduce((s, { n }) => s + (Number(n.qtde) || 0), 0);
   const cab = "px-1.5 py-1 text-xs font-bold uppercase tracking-wide text-muted-foreground";
   const cel = "px-1.5 py-1 align-middle text-xs";
+  const clienteFonte = (s: string) => s.length > 40 ? "clamp(9px,calc(0.5vw + 6px),10px)" : s.length > 24 ? "clamp(10px,calc(0.6vw + 6px),11px)" : "clamp(11px,calc(0.7vw + 7px),12px)";
   return (
     <div className="space-y-3">
       <Card className="cartao-azul">
@@ -952,9 +953,9 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao, onAdicionar
                   <td className={cel} data-label="Motorista"><span className="block truncate" title={v.motorista}>{v.motorista || "—"}</span></td>
                   <td className={`${cel} font-bold`} data-label="Nota">{n.nf || "—"}</td>
                   <td className={cel} data-label="Cliente / Local">
-                    <span className="line-clamp-2 break-words font-semibold" title={n.cliente}>{n.cliente || "—"}</span>
+                    <span className="line-clamp-2 break-words font-semibold" style={{ fontSize: clienteFonte(n.cliente || "") }} title={n.cliente}>{n.cliente || "—"}</span>
                     {n.local ? (
-                      <LocalEntrega local={n.local} className="block w-full" />
+                      <LocalEntrega local={n.local} />
                     ) : (
                       <span className="block truncate text-xs text-muted-foreground" title={n.tipo}>
                         {n.tipo || "—"}
