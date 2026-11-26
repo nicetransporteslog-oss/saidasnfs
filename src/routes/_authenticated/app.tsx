@@ -25,6 +25,13 @@ const FichaViagem = lazy(() => import("@/components/FichaViagem").then((m) => ({
 const Logs = lazy(() => import("@/components/Logs").then((m) => ({ default: m.Logs })));
 const Carregando = () => <div className="py-10 text-center text-sm text-muted-foreground" aria-live="polite">Carregando...</div>;
 
+/** Abastecimentos já conferidos no Cadastro: ficam fora do card do painel até que novos sejam incluídos. */
+const CHAVE_ABASTECIMENTOS_LIMPOS = "nc-abastecimentos-limpos";
+const carregarAbastecimentosLimpos = (): string[] => {
+  try { return JSON.parse(localStorage.getItem(CHAVE_ABASTECIMENTOS_LIMPOS) ?? "[]") as string[]; }
+  catch { return []; }
+};
+
 export const Route = createFileRoute("/_authenticated/app")({
   head: () => ({
     meta: [
@@ -239,6 +246,7 @@ function App() {
   const [admin, setAdmin] = useState(false);
   const [semAcesso, setSemAcesso] = useState(false);
   const [modoClaro, setModoClaro] = useState(() => localStorage.getItem("nc-tema") === "claro");
+  const [abastecimentosLimpos, setAbastecimentosLimpos] = useState<string[]>(carregarAbastecimentosLimpos);
   const nav = useNavigate(); const qc = useQueryClient();
   const erro = (e: unknown) => toast.error("Não foi possível salvar: " + (e instanceof Error ? e.message : "erro"));
   /** Recarrega registros e listas ao trocar de aba ou ao voltar para a janela. */
@@ -311,6 +319,20 @@ function App() {
   };
   /** Ignores registros antigos da aba de programação, que foi removida. */
   const viagens = useMemo(() => vs.filter((v) => !v.ehProgramacao), [vs]);
+  /** Ao salvar no Cadastro, esvazia o card de combustível: os abastecimentos atuais viram "conferidos". */
+  const limparCardAbastecimento = (salva: Viagem) => {
+    const chaves = new Set<string>();
+    for (const v of [...vs, salva]) {
+      if (v.abastecimentos?.length) v.abastecimentos.forEach((a, i) => chaves.add(`${v.id}|${a.id ?? i}`));
+      else if (Number(v.litrosCombustivel) || Number(v.valorAbastecido)) chaves.add(`${v.id}|legado`);
+    }
+    if (!chaves.size) return;
+    setAbastecimentosLimpos((anteriores) => {
+      const novo = [...new Set([...anteriores, ...chaves])];
+      try { localStorage.setItem(CHAVE_ABASTECIMENTOS_LIMPOS, JSON.stringify(novo)); } catch { /* sem armazenamento local */ }
+      return novo;
+    });
+  };
   const adicionarSituacao = (s: string) => adicionarNaLista("situacao", s);
   const alterarSituacao = async (v: Viagem, n: NF, sit: string[]) => {
     const nova: Viagem = { ...v, nfs: v.nfs.map((x) => (x.id === n.id ? aplicarSituacoesNota(x, sit) : x)) };
@@ -361,13 +383,13 @@ function App() {
           <TabsTrigger value="listas" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Users className="h-4 w-4" />Listas</TabsTrigger>
           <TabsTrigger value="logs" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ScrollText className="h-4 w-4" />Logs</TabsTrigger>
         </TabsList>
-        <TabsContent value="dash"><Suspense fallback={<Carregando />}><Dashboard vs={viagens} listas={listas} motoristas={listas.motorista} locaisViagem={listas.localViagem} /></Suspense></TabsContent>
+        <TabsContent value="dash"><Suspense fallback={<Carregando />}><Dashboard vs={viagens} listas={listas} motoristas={listas.motorista} locaisViagem={listas.localViagem} abastecimentosLimpos={abastecimentosLimpos} /></Suspense></TabsContent>
         <TabsContent value="notas"><Notas vs={viagens} listas={listas} onAlterarSituacao={alterarSituacao} onAdicionarSituacao={adicionarSituacao} onAdicionarLista={adicionarNaLista} diasComCadastro={viagens.map((v) => v.data)} /></TabsContent>
         <TabsContent value="novo"><Cadastro key={editando?.id ?? "nova"} listas={listas} inicial={editando} diasComCadastro={viagens.map((v) => v.data)} onCancel={() => { setEditando(null); setTab("lista"); }}
           onAdicionarLista={adicionarNaLista}
           onSave={async (v) => {
           try {
-            await gravarViagem(v); setVs((p) => atualizarViagens(p, v)); sincronizarListasComViagem(v);
+            await gravarViagem(v); setVs((p) => atualizarViagens(p, v)); sincronizarListasComViagem(v); limparCardAbastecimento(v);
             void registrarLog(editando ? "Editou viagem" : "Cadastrou viagem", editando ? descreverEdicao(editando, v) : detalhesViagem(v), editando ? "EDICAO" : "CRIACAO");
             toast.success(editando ? "Edição salva com sucesso" : "Viagem cadastrada com sucesso"); setTab("lista"); setEditando(null);
           }
@@ -389,7 +411,8 @@ function App() {
   );
 }
 
-function Dashboard({ vs, listas, motoristas, locaisViagem }: { vs: Viagem[]; listas: Listas; motoristas: string[]; locaisViagem: string[] }) {
+function Dashboard({ vs, listas, motoristas, locaisViagem, abastecimentosLimpos }: { vs: Viagem[]; listas: Listas; motoristas: string[]; locaisViagem: string[]; abastecimentosLimpos: string[] }) {
+  const processados = useMemo(() => new Set(abastecimentosLimpos), [abastecimentosLimpos]);
   const meses = useMemo(() => [...new Set(vs.map((v) => v.data.slice(0, 7)))].sort(), [vs]);
   const [mes, setMes] = useState("todos");
   const [cam, setCam] = useState("todos");
@@ -484,7 +507,7 @@ function Dashboard({ vs, listas, motoristas, locaisViagem }: { vs: Viagem[]; lis
         <p className="col-span-2 w-full text-xs text-muted-foreground sm:order-last">Todas as viagens. NFs reagendadas, canceladas e devolução não entram.</p>
       </div>
 
-      <Suspense fallback={<Carregando />}><DashboardExpedicao viagens={filtrado} motoristasCadastrados={motoristas} locaisViagem={locaisViagem} /></Suspense>
+      <Suspense fallback={<Carregando />}><DashboardExpedicao viagens={filtrado} motoristasCadastrados={motoristas} locaisViagem={locaisViagem} abastecimentosProcessados={processados} /></Suspense>
     </div>
   );
 }

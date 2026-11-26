@@ -72,7 +72,7 @@ function CampoPesquisa({ valor, aoMudar, placeholder, ariaLabel }: { valor: stri
   );
 }
 
-export default function DashboardExpedicao({ viagens, motoristasCadastrados, locaisViagem }: { viagens: Viagem[]; motoristasCadastrados: string[]; locaisViagem: string[] }) {
+export default function DashboardExpedicao({ viagens, motoristasCadastrados, locaisViagem, abastecimentosProcessados }: { viagens: Viagem[]; motoristasCadastrados: string[]; locaisViagem: string[]; abastecimentosProcessados?: ReadonlySet<string> }) {
   const mobile = useIsMobile();
   const [busca, setBusca] = useState("");
   const [buscaLonga, setBuscaLonga] = useState("");
@@ -140,7 +140,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
       .sort((a, b) => b.viagens - a.viagens || b.peso - a.peso || a.veiculo.localeCompare(b.veiculo, "pt-BR"));
     const veiculoTop = porVeiculo[0];
 
-    const abastecimentoVeiculos = abastecimentoPorVeiculo(viagens);
+    const abastecimentoVeiculos = abastecimentoPorVeiculo(viagens, abastecimentosProcessados);
     const totalLitros = abastecimentoVeiculos.reduce((s, a) => s + a.litros, 0);
     const totalValor = abastecimentoVeiculos.reduce((s, a) => s + a.valor, 0);
     const totalAbastecimentos = abastecimentoVeiculos.reduce((s, a) => s + a.abastecimentos, 0);
@@ -148,7 +148,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
     return { notas, totalPeso, totalQtde, totalNfs, motoristas, motoristasComoAjudante: motoristasComoAjudante.size, veiculos, viagensLongas,
       porCliente, clientesAtendidos, porMotorista, motoristaTop, porDia, porProduto, porVeiculo, veiculoTop,
       abastecimentoVeiculos, totalLitros, totalValor, totalAbastecimentos };
-  }, [viagens, motoristasCadastrados, locaisViagem]);
+  }, [viagens, motoristasCadastrados, locaisViagem, abastecimentosProcessados]);
 
   const linhas = useMemo(() => {
     const q = busca.trim().toLocaleLowerCase("pt-BR");

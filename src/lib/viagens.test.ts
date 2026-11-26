@@ -73,4 +73,15 @@ describe("abastecimento por veículo", () => {
       { veiculo: "BBB-2", litros: 40, valor: 200, abastecimentos: 1 },
     ]);
   });
+  it("itens marcados como processados ficam fora do ranking", () => {
+    const base = v("a", "2026-11-01", "AAA-1", []);
+    const lista = { ...base, abastecimentos: [
+      { id: "antigo", litros: 100, valor: 500, km: 0, local: "", formaPagamento: "" },
+      { id: "novo", litros: 30, valor: 150, km: 0, local: "", formaPagamento: "" },
+    ] };
+    expect(_apv([lista], new Set(["a|antigo"]))).toEqual([
+      { veiculo: "AAA-1", litros: 30, valor: 150, abastecimentos: 1 },
+    ]);
+    expect(_apv([lista], new Set(["a|antigo", "a|novo"]))).toEqual([]);
+  });
 });
