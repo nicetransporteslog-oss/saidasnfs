@@ -730,15 +730,15 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
                 onClick={() => { set("pesoEstabelecido", 0); set("qtdeEstabelecida", 0); toast.success("Valores estabelecidos limpos"); }}><BrushCleaning className="h-4 w-4" /></Button>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
-              <div className="space-y-0.5"><Label className="text-[11px]">Peso estabelecido (kg)</Label><Input className="h-9" type="number" inputMode="decimal" value={f.pesoEstabelecido || ""} onChange={(e) => set("pesoEstabelecido", Number(e.target.value))} placeholder="0" /></div>
               <div className="space-y-0.5"><Label className="text-[11px]">Qtde. estabelecida (volumes)</Label><Input className="h-9" type="number" inputMode="numeric" value={f.qtdeEstabelecida || ""} onChange={(e) => set("qtdeEstabelecida", Number(e.target.value))} placeholder="0" /></div>
-              <div className="space-y-0.5 rounded border border-primary/30 bg-card px-2 py-1">
-                <span className="block text-[10px] font-black uppercase tracking-wide text-muted-foreground">Saldo peso</span>
-                <p className={`font-display text-xl font-black ${saldoPeso > 0 ? "text-blue-600" : saldoPeso < 0 ? "text-red-600" : "text-foreground"}`}>{kgSaldo(saldoPeso)}</p>
-              </div>
+              <div className="space-y-0.5"><Label className="text-[11px]">Peso estabelecido (kg)</Label><Input className="h-9" type="number" inputMode="decimal" value={f.pesoEstabelecido || ""} onChange={(e) => set("pesoEstabelecido", Number(e.target.value))} placeholder="0" /></div>
               <div className="space-y-0.5 rounded border border-primary/30 bg-card px-2 py-1">
                 <span className="block text-[10px] font-black uppercase tracking-wide text-muted-foreground">Saldo quantidade</span>
                 <p className={`font-display text-xl font-black ${saldoQtde > 0 ? "text-blue-600" : saldoQtde < 0 ? "text-red-600" : "text-foreground"}`}>{fmtComSinal(saldoQtde)}</p>
+              </div>
+              <div className="space-y-0.5 rounded border border-primary/30 bg-card px-2 py-1">
+                <span className="block text-[10px] font-black uppercase tracking-wide text-muted-foreground">Saldo peso</span>
+                <p className={`font-display text-xl font-black ${saldoPeso > 0 ? "text-blue-600" : saldoPeso < 0 ? "text-red-600" : "text-foreground"}`}>{kgSaldo(saldoPeso)}</p>
               </div>
               <p className="text-[10px] text-muted-foreground sm:col-span-2">Azul = acima do estabelecido · vermelho = abaixo · zerado = sem saldo</p>
             </div>
