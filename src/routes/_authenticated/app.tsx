@@ -494,7 +494,7 @@ const notaVazia = (n: NF) => !n.nf.trim() && !n.qtde && !n.peso && !n.cliente?.t
 
 function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasComCadastro }: { onSave: (v: Viagem) => Promise<void>; listas: Listas; inicial: Viagem | null; onCancel: () => void; onAdicionarLista: (chave: keyof Listas, valor: string) => void; diasComCadastro: string[] }) {
   const hoje = new Date().toISOString().slice(0, 10);
-  const vazio = (): Omit<Viagem, "id"> => ({ data: hoje, produto: "", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagemLonga: false, nfs: [nfVazia()], fotosCarga: [], romaneio: [], litrosCombustivel: 0, valorAbastecido: 0, kmAbastecido: 0, localAbastecimento: "", formaPagamento: "" });
+  const vazio = (): Omit<Viagem, "id"> => ({ data: hoje, produto: "PERFIL", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagemLonga: false, nfs: [nfVazia()], fotosCarga: [], romaneio: [], cte: [], mdfE: [], litrosCombustivel: 0, valorAbastecido: 0, kmAbastecido: 0, localAbastecimento: "", formaPagamento: "" });
   const [f, setF] = useState<Omit<Viagem, "id">>(() => inicial
     ? { ...inicial, nfs: [...inicial.nfs.map((n) => ({ ...n, id: n.id ?? crypto.randomUUID() })), nfVazia()] }
     : vazio());
@@ -635,13 +635,15 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
           <div className="space-y-1"><Label>Diferença (kg)</Label><Input readOnly value={kg(diferencaViagem(f))} className="bg-muted" /></div>
           <div className="space-y-1"><Label>Peso líquido</Label><Input readOnly value={kg(pesoLiquido(f))} className="bg-muted font-semibold" /></div>
           {(["celular", "cartao", "rastreado", "viagemLonga"] as const).map((k) => (
-            <label key={k} className="flex min-h-11 items-center justify-between gap-2 rounded-md border-2 border-primary/35 bg-card px-3 text-sm font-semibold">{({ celular: "Celular", cartao: "Cartão", rastreado: "Rastreado", viagemLonga: "Viagem longa" })[k]}<Switch checked={!!f[k]} onCheckedChange={(c) => set(k, c)} /></label>
+            <label key={k} className={`flex min-h-11 items-center justify-between gap-2 rounded-md border-2 px-3 text-sm font-semibold ${f[k] ? "border-primary bg-primary/5 text-primary" : "border-primary/35 bg-card"}`}>{({ celular: "Celular", cartao: "Cartão", rastreado: "Rastreado", viagemLonga: "Viagem longa" })[k]}<Switch checked={!!f[k]} onCheckedChange={(c) => set(k, c)} /></label>
           ))}
         </CardContent></Card>
       <Card className="cartao-azul"><CardHeader className="cartao-azul-cabecalho"><CardTitle className="font-display uppercase">Fotos e documentos</CardTitle></CardHeader>
-        <CardContent className="cartao-azul-corpo grid gap-3 md:grid-cols-2">
+        <CardContent className="cartao-azul-corpo grid gap-3 md:grid-cols-4">
           <Upload label="Fotos da carga" value={f.fotosCarga ?? []} onChange={(a) => set("fotosCarga", a)} />
           <Upload label="Romaneio de embarque" value={f.romaneio ?? []} onChange={(a) => set("romaneio", a)} />
+          <Upload label="CT-e" value={f.cte ?? []} onChange={(a) => set("cte", a)} />
+          <Upload label="MDF-e" value={f.mdfE ?? []} onChange={(a) => set("mdfE", a)} />
         </CardContent></Card>
       <Card className="cartao-azul"><CardHeader className="cartao-azul-cabecalho"><CardTitle className="font-display uppercase">Abastecimento</CardTitle></CardHeader>
         <CardContent className="cartao-azul-corpo grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-3">
