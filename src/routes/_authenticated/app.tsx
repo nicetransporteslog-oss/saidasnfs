@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel, unificarNomesNuvem } from "@/lib/viagens-db";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Truck, Plus, Trash2, LayoutDashboard, ClipboardList, Route as RouteIcon, Scale, Printer, Download, Sun, Moon, ListChecks, ScrollText, Search } from "lucide-react";
+import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Route as RouteIcon, Scale, Printer, Download, Sun, Moon, ListChecks, ScrollText, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -334,7 +334,6 @@ function App() {
                 (e.target as HTMLImageElement).style.display = "none";
               }}
             />
-            <div className="rounded-lg bg-accent p-2 text-accent-foreground hidden md:block"><Truck className="h-6 w-6" /></div>
           </div>
           <div className="min-w-0">
             <h1 className="font-display text-xl font-bold uppercase leading-none tracking-wide text-neon-blue sm:text-2xl">NC Service</h1>
