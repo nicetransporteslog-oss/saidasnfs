@@ -1,14 +1,21 @@
 import { CarFront, HardHat, MapPin, UserRound } from "lucide-react";
 import { formatarPlaca } from "@/lib/viagens";
 
-/** Placa do veículo com ícone, usada em todas as abas. */
+/** Placa do veículo com ícone, usada em todas as abas. O texto se ajusta à largura da placa nos dois tamanhos. */
 export function PlacaVeiculo({ texto, compacta = false, mini = false }: { texto: string; compacta?: boolean; mini?: boolean }) {
+  const placa = formatarPlaca(texto) || "—";
+  const fator = placa.length > 8 ? 0.86 : placa.length > 7 ? 0.93 : 1;
+  const cabecalhoFonte = mini ? `clamp(6px,${(8 * fator).toFixed(1)}cqw,8px)` : compacta ? `clamp(7px,${(9 * fator).toFixed(1)}cqw,9px)` : `clamp(8px,${(10 * fator).toFixed(1)}cqw,10px)`;
+  const numeroFonte = mini ? `clamp(9px,${(16 * fator).toFixed(1)}cqw,12px)` : compacta ? `clamp(11px,${(16 * fator).toFixed(1)}cqw,15px)` : `clamp(13px,${(16 * fator).toFixed(1)}cqw,18px)`;
+  const espacamento = placa.length > 8 ? "0.03em" : placa.length > 7 ? "0.06em" : "0.1em";
   return (
-    <span className="inline-flex items-center gap-1 align-middle">
+    <span className="inline-flex min-w-0 items-center gap-1 align-middle">
       <CarFront className={`shrink-0 opacity-80 ${mini ? "h-3 w-3" : "h-4 w-4"}`} aria-label="Placa do veículo" />
-      <span className={`inline-flex flex-col overflow-hidden rounded-md border-2 border-[#202020] bg-white text-center shadow-sm ${mini ? "min-w-[78px]" : compacta ? "min-w-[96px]" : "min-w-[112px]"}`}>
-        <span className={`flex items-center justify-between bg-primary text-primary-foreground ${mini ? "h-3 px-1 text-[7px] tracking-[0.1em]" : "h-4 px-2 text-[8px] tracking-[0.18em]"}`}><span>FROTA</span><span className={mini ? "text-[6px]" : "text-[7px] tracking-normal"}>🇧🇷</span></span>
-        <span className={`px-1 font-mono font-black leading-tight text-[#111] ${mini ? "text-[11px] tracking-[0.06em]" : compacta ? "px-2 text-sm tracking-[0.12em]" : "px-2 text-base tracking-[0.12em]"}`}>{formatarPlaca(texto)}</span>
+      <span className={`inline-flex flex-col overflow-hidden rounded-md border-2 border-[#202020] bg-white text-center shadow-sm [container-type:inline-size] ${mini ? "min-w-[78px]" : compacta ? "min-w-[96px]" : "min-w-[112px]"}`}>
+        <span className={`flex items-center justify-between bg-primary text-primary-foreground ${mini ? "h-3 px-1" : "h-4 px-2"}`} style={{ fontSize: cabecalhoFonte, letterSpacing: "0.14em" }}>
+          <span>FROTA</span><span className="tracking-normal">🇧🇷</span>
+        </span>
+        <span className="px-1 font-mono font-black leading-tight text-[#111]" style={{ fontSize: numeroFonte, letterSpacing: espacamento, whiteSpace: "nowrap" }}>{placa}</span>
       </span>
     </span>
   );
