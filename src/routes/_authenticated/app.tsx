@@ -655,8 +655,8 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
         </CardContent></Card>
       <Card className="cartao-azul"><CardHeader className="cartao-azul-cabecalho"><CardTitle className="font-display uppercase">Notas e orçamentos <span className="ml-1 text-sm">({adicionadas.length})</span></CardTitle>
         <div className="flex items-center gap-2">
-          <Button className="h-9" variant="ghost" onClick={limparNotaAtual} title="Limpar dados da nota atual"><X className="h-4 w-4" />Limpar dados</Button>
-          <Button className="h-9" variant="outline" onClick={adicionarNota}><Plus className="h-4 w-4" />Adicionar</Button>
+          <Button className="h-9 flex items-center gap-1.5" variant="ghost" onClick={limparNotaAtual} title="Limpar dados da nota atual"><BrushCleaning className="h-4 w-4" />Limpar dados</Button>
+          <Button className="h-9 flex items-center gap-1.5 bg-black text-white font-bold hover:bg-black hover:text-white" variant="outline" onClick={adicionarNota}><Plus className="h-4 w-4" />Adicionar</Button>
         </div>
       </CardHeader>
         <CardContent className="cartao-azul-corpo space-y-4" ref={notasRef}>
