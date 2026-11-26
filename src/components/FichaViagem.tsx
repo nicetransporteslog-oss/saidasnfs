@@ -1,5 +1,6 @@
 import { contaNf, diferencaViagem, kg, kgComSinal, nfsValidas, ordenarNotasPorEntrega, pesoLiquido, pesoViagem, semNumeroNF, type Viagem } from "@/lib/viagens";
 import { Ajudante, LocalEntrega, Motorista, PlacaVeiculo } from "@/components/Identificacao";
+import { ArquivoLink } from "@/components/campos";
 
 const numeroEntrega = (tipo: string) => (tipo.match(/\d+/) ?? [])[0] ?? "—";
 
@@ -24,7 +25,8 @@ export function FichaViagem({ v }: { v: Viagem }) {
     </div>
   );
   const reais = (n: number) => `R$ ${Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  const abastecimento = ([
+  const abastecimentos = (v.abastecimentos ?? []).filter((a) => Number(a.litros) || Number(a.valor) || Number(a.km) || a.local?.trim() || a.formaPagamento?.trim() || a.comprovante?.length);
+  const abastecimento = abastecimentos.length ? [] : ([
     ["Litros", v.litrosCombustivel ? String(v.litrosCombustivel) : ""],
     ["Valor", v.valorAbastecido ? reais(v.valorAbastecido) : ""],
     ["KM", v.kmAbastecido ? String(v.kmAbastecido) : ""],
@@ -80,6 +82,27 @@ export function FichaViagem({ v }: { v: Viagem }) {
       {abastecimento.length > 0 && (
         <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 border-b-2 pb-2 sm:grid-cols-3 lg:grid-cols-5">
           {abastecimento.map(([rotulo, valor]) => <div key={rotulo}>{detalhe(rotulo, valor)}</div>)}
+        </div>
+      )}
+
+      {abastecimentos.length > 0 && (
+        <div className="mt-2 space-y-2 border-b-2 pb-2">
+          {abastecimentos.map((a, i) => (
+            <div key={a.id ?? i} className="rounded border border-primary/30 p-2">
+              <div className="grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-5">
+                {detalhe("Litros", a.litros ? String(a.litros) : "")}
+                {detalhe("Valor", a.valor ? reais(a.valor) : "")}
+                {detalhe("KM", a.km ? String(a.km) : "")}
+                {detalhe("Local", a.local || "")}
+                {detalhe("Pagamento", a.formaPagamento || "")}
+              </div>
+              {!!a.comprovante?.length && (
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {a.comprovante.map((p) => <ArquivoLink key={p} path={p}>Comprovante</ArquivoLink>)}
+                </div>
+              )}
+            </div>
+          ))}
         </div>
       )}
 

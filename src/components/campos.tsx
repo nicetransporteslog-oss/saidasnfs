@@ -204,6 +204,18 @@ export function LocalPicker({ value, opcoes, onChange, aoAdicionar }: { value: s
   );
 }
 
+/** Link para abrir um arquivo enviado (PDF ou foto) em outra aba. */
+export function ArquivoLink({ path, children }: { path: string; children?: ReactNode }) {
+  const [url, setUrl] = useState("");
+  useEffect(() => { supabase.storage.from("cargas").createSignedUrl(path, 120).then(({ data }) => setUrl(data?.signedUrl ?? "")); }, [path]);
+  const nome = path.split("/").pop() ?? path;
+  return (
+    <a href={url || "#"} target="_blank" rel="noreferrer" title={nome} className="inline-flex items-center gap-1 rounded border border-primary/40 bg-primary/10 px-2 py-1 text-[10px] font-black uppercase text-primary">
+      {children ?? "Abrir arquivo"}
+    </a>
+  );
+}
+
 function Miniatura({ path, onRemove }: { path: string; onRemove: () => void }) {
   const [url, setUrl] = useState("");
   useEffect(() => { supabase.storage.from("cargas").createSignedUrl(path, 120).then(({ data }) => setUrl(data?.signedUrl ?? "")); }, [path]);

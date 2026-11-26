@@ -21,7 +21,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CampoData, ListaSuspensa, LocalPicker, Upload } from "@/components/campos";
 import { Ajudante, LocalEntrega, Motorista, PlacaVeiculo } from "@/components/Identificacao";
-import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferencaViagem, kgComSinal, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, abastecimentoAcumulado, pesoProdutoMesVeiculo, pesoProdutoLocal, veiculosMaisViagens, normalizarLista, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, situacoesNota, aplicarSituacoesNota, semNumeroNF, type Listas, type Viagem, type NF } from "@/lib/viagens";
+import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferencaViagem, kgComSinal, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, abastecimentoAcumulado, pesoProdutoMesVeiculo, pesoProdutoLocal, veiculosMaisViagens, normalizarLista, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, situacoesNota, aplicarSituacoesNota, semNumeroNF, type Listas, type Viagem, type NF, type Abastecimento } from "@/lib/viagens";
 
 export const Route = createFileRoute("/_authenticated/app")({
   head: () => ({
@@ -494,13 +494,38 @@ const notaComUltimos = (ultima?: NF): NF => ({ ...nfVazia(), local: ultima?.loca
 /** Só descarta notas realmente vazias: qualquer dado preenchido deve ser salvo. */
 const notaVazia = (n: NF) => !n.nf.trim() && !n.qtde && !n.peso && !n.cliente?.trim() && !n.local?.trim() && !n.faturadaPor?.trim() && !n.obs?.trim() && !n.assinada && !n.conferida && !n.concluida && !n.parcial;
 
+const abastecimentoVazio = (): Abastecimento => ({ id: crypto.randomUUID(), litros: 0, valor: 0, km: 0, local: "", formaPagamento: "", comprovante: [] });
+const abastecimentoPreenchido = (a: Abastecimento) => !!(Number(a.litros) || Number(a.valor) || Number(a.km) || a.local?.trim() || a.formaPagamento?.trim() || a.comprovante?.length);
+/** Converte os campos antigos para a lista e sempre deixa um abastecimento em branco para preencher. */
+const abastecimentosIniciais = (v?: Viagem | null): Abastecimento[] => {
+  const salvos = (v?.abastecimentos ?? []).filter(abastecimentoPreenchido).map((a) => ({ ...a, id: a.id ?? crypto.randomUUID(), comprovante: [...(a.comprovante ?? [])] }));
+  if (salvos.length) return [...salvos, abastecimentoVazio()];
+  const legado: Abastecimento = {
+    id: crypto.randomUUID(), litros: Number(v?.litrosCombustivel) || 0, valor: Number(v?.valorAbastecido) || 0,
+    km: Number(v?.kmAbastecido) || 0, local: v?.localAbastecimento ?? "", formaPagamento: v?.formaPagamento ?? "", comprovante: [],
+  };
+  return abastecimentoPreenchido(legado) ? [legado, abastecimentoVazio()] : [abastecimentoVazio()];
+};
+/** Mantém os campos antigos em sincronia para KPIs, fichas e compartilhamento. */
+const comAbastecimentos = (v: Viagem, itens: Abastecimento[]): Viagem => {
+  const preenchidos = itens.filter(abastecimentoPreenchido);
+  return {
+    ...v, abastecimentos: preenchidos,
+    litrosCombustivel: preenchidos.reduce((s, a) => s + (Number(a.litros) || 0), 0),
+    valorAbastecido: preenchidos.reduce((s, a) => s + (Number(a.valor) || 0), 0),
+    kmAbastecido: preenchidos.reduce((s, a) => s + (Number(a.km) || 0), 0),
+    localAbastecimento: preenchidos.map((a) => a.local).filter(Boolean).join(" / "),
+    formaPagamento: preenchidos.map((a) => a.formaPagamento).filter(Boolean).join(" / "),
+  };
+};
+
 function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasComCadastro }: { onSave: (v: Viagem) => Promise<void>; listas: Listas; inicial: Viagem | null; onCancel: () => void; onAdicionarLista: (chave: keyof Listas, valor: string) => void; diasComCadastro: string[] }) {
   const hoje = new Date().toISOString().slice(0, 10);
-  const vazio = (ultima?: NF): Omit<Viagem, "id"> => ({ data: hoje, produto: "PERFIL", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagemLonga: false, nfs: [notaComUltimos(ultima)], fotosCarga: [], romaneio: [], cte: [], mdfE: [], litrosCombustivel: 0, valorAbastecido: 0, kmAbastecido: 0, localAbastecimento: "", formaPagamento: "", pesoEstabelecido: 0, qtdeEstabelecida: 0 });
+  const vazio = (ultima?: NF): Omit<Viagem, "id"> => ({ data: hoje, produto: "PERFIL", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagemLonga: false, nfs: [notaComUltimos(ultima)], fotosCarga: [], romaneio: [], cte: [], mdfE: [], litrosCombustivel: 0, valorAbastecido: 0, kmAbastecido: 0, localAbastecimento: "", formaPagamento: "", pesoEstabelecido: 0, qtdeEstabelecida: 0, abastecimentos: [abastecimentoVazio()] });
   const [f, setF] = useState<Omit<Viagem, "id">>(() => {
     const ultimaInicial = inicial?.nfs[inicial.nfs.length - 1];
     return inicial
-      ? { ...inicial, nfs: [...inicial.nfs.map((n) => ({ ...n, id: n.id ?? crypto.randomUUID() })), notaComUltimos(ultimaInicial)] }
+      ? { ...inicial, nfs: [...inicial.nfs.map((n) => ({ ...n, id: n.id ?? crypto.randomUUID() })), notaComUltimos(ultimaInicial)], abastecimentos: abastecimentosIniciais(inicial) }
       : vazio(ultimaInicial);
   });
   const [salvando, setSalvando] = useState(false);
@@ -529,6 +554,29 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
     });
     toast.success("Dados da nota limpos");
   };
+  /** Abastecimento segue o mesmo modelo das notas: itens adicionados + um item em preenchimento. */
+  const abastFormRef = useRef<HTMLDivElement>(null);
+  const indiceAbast = (f.abastecimentos?.length ?? 1) - 1;
+  const abastAtual = f.abastecimentos?.[indiceAbast] ?? abastecimentoVazio();
+  const abastAdicionados = (f.abastecimentos ?? []).slice(0, indiceAbast);
+  const setAbast = (i: number, patch: Partial<Abastecimento>) => setF((p) => {
+    const lista = p.abastecimentos?.length ? p.abastecimentos : [abastecimentoVazio()];
+    return { ...p, abastecimentos: lista.map((a, j) => (j === i ? { ...a, ...patch } : a)) };
+  });
+  const adicionarAbastecimento = () => {
+    setF((p) => ({ ...p, abastecimentos: [...(p.abastecimentos?.length ? p.abastecimentos : [abastecimentoVazio()]), abastecimentoVazio()] }));
+    toast.success("Abastecimento adicionado com sucesso");
+    requestAnimationFrame(() => abastFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
+  const limparAbastecimentoAtual = () => {
+    setF((p) => {
+      const lista = p.abastecimentos?.length ? p.abastecimentos : [abastecimentoVazio()];
+      const i = lista.length - 1;
+      return { ...p, abastecimentos: lista.map((a, j) => (j === i ? abastecimentoVazio() : a)) };
+    });
+    toast.success("Dados do abastecimento limpos");
+  };
+  const removerAbastecimento = (i: number) => setF((p) => ({ ...p, abastecimentos: (p.abastecimentos ?? []).filter((_, j) => j !== i) }));
   const peso = f.nfs.filter(contaNf).reduce((s, n) => s + (Number(n.peso) || 0), 0);
   const qtdTotal = f.nfs.filter(contaNf).reduce((s, n) => s + (Number(n.qtde) || 0), 0);
   const pesoEst = Number(f.pesoEstabelecido) || 0;
@@ -550,11 +598,11 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
       />
     </div>
   );
-  /** Dropdown alimentado por uma lista cadastrada na aba Listas. */
-  const suspensaLista = (label: string, chave: keyof Listas, valor: string, aoMudar: (v: string) => void) => (
+  /** Dropdown das listas mestres usado dentro de cada abastecimento. */
+  const suspensaAbast = (label: string, chave: "abastecimento" | "formaPagamento", i: number, valor: string) => (
     <div className="space-y-1"><Label>{label}</Label>
       <ListaSuspensa
-        ariaLabel={label} valor={valor} opcoes={listas[chave]} aoMudar={aoMudar}
+        ariaLabel={label} valor={valor} opcoes={listas[chave]} aoMudar={(v) => setAbast(i, chave === "abastecimento" ? { local: v } : { formaPagamento: v.toUpperCase() })}
         placeholder={listas[chave].length ? `Selecione ${label.toLowerCase()}` : "Adicione na aba Listas"}
         rotuloBusca={`Pesquisar ${label.toLowerCase()}...`} permitirNovo rotuloNovo={`Novo ${label.toLowerCase()}`}
         mensagemSucesso="Adicionado com sucesso" aoAdicionar={adicionarNaLista(chave)}
@@ -564,7 +612,10 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
   const salvarForm = async () => {
     if (!f.data || !f.veiculo) { toast.error("Informe data e veículo"); return; }
     setSalvando(true);
-    try { await onSave({ ...f, id: inicial?.id ?? crypto.randomUUID(), nfs: f.nfs.filter((n) => !notaVazia(n)) }); }
+    try {
+      const v: Viagem = { ...f, id: inicial?.id ?? crypto.randomUUID(), nfs: f.nfs.filter((n) => !notaVazia(n)) };
+      await onSave(comAbastecimentos(v, f.abastecimentos ?? []));
+    }
     catch { /* Preserve form so the user can retry. */ }
     finally { setSalvando(false); }
   };
@@ -620,6 +671,22 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
       <div className="col-span-1 space-y-1 sm:col-span-3 lg:col-span-6">
         <Label htmlFor={`nf-obs-${i}`}>Observação</Label>
         <Textarea id={`nf-obs-${i}`} rows={2} placeholder="Observação desta nota..." value={n.obs ?? ""} onChange={(e) => setNf(i, "obs", e.target.value.toLocaleUpperCase("pt-BR"))} />
+      </div>
+    </div>
+  );
+  /** Formulário de abastecimento reaproveitado para o item atual e os já adicionados. */
+  const renderAbastecimento = (a: Abastecimento, i: number, atual = false) => (
+    <div key={a.id ?? i} className="grid grid-cols-1 items-end gap-3 rounded-lg border-2 bg-card p-3 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
+      <div className="space-y-1"><Label>Litros de combustível abastecidos</Label><Input type="number" inputMode="decimal" value={a.litros || ""} onChange={(e) => setAbast(i, { litros: Number(e.target.value) })} placeholder="0" /></div>
+      <div className="space-y-1"><Label>Valor abastecido (R$)</Label><Input type="number" inputMode="decimal" value={a.valor || ""} onChange={(e) => setAbast(i, { valor: Number(e.target.value) })} placeholder="0,00" /></div>
+      <div className="space-y-1"><Label>KM abastecido</Label><Input type="number" inputMode="decimal" value={a.km || ""} onChange={(e) => setAbast(i, { km: Number(e.target.value) })} placeholder="0" /></div>
+      {suspensaAbast("Local de abastecimento", "abastecimento", i, a.local ?? "")}
+      {suspensaAbast("Forma de pagamento", "formaPagamento", i, a.formaPagamento ?? "")}
+      <div className="col-span-1 sm:col-span-2 lg:col-span-5"><Upload label="Comprovante (PDF ou foto)" value={a.comprovante ?? []} onChange={(v) => setAbast(i, { comprovante: v })} /></div>
+      <div className="col-span-1 flex min-h-10 items-center sm:col-span-2 lg:col-span-5">
+        {atual
+          ? <span className="text-xs font-semibold text-muted-foreground">Preencha e clique em Adicionar</span>
+          : <Button size="icon" variant="outline" className="h-10 w-10 shrink-0" title="Remover abastecimento" aria-label={`Remover abastecimento ${i + 1}`} onClick={() => removerAbastecimento(i)}><Trash2 className="h-4 w-4" /></Button>}
       </div>
     </div>
   );
@@ -706,14 +773,22 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
             </div>
           </div>
 
-          <div className="space-y-2 border-t-2 border-primary/30 pt-3">
-            <h3 className="font-display text-sm font-black uppercase text-primary">Abastecimento</h3>
-            <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <div className="space-y-1"><Label>Litros de combustível abastecidos</Label><Input type="number" inputMode="decimal" value={f.litrosCombustivel || ""} onChange={(e) => set("litrosCombustivel", Number(e.target.value))} placeholder="0" /></div>
-              <div className="space-y-1"><Label>Valor abastecido (R$)</Label><Input type="number" inputMode="decimal" value={f.valorAbastecido || ""} onChange={(e) => set("valorAbastecido", Number(e.target.value))} placeholder="0,00" /></div>
-              <div className="space-y-1"><Label>KM abastecido</Label><Input type="number" inputMode="decimal" value={f.kmAbastecido || ""} onChange={(e) => set("kmAbastecido", Number(e.target.value))} placeholder="0" /></div>
-              {suspensaLista("Local de abastecimento", "abastecimento", f.localAbastecimento ?? "", (v) => set("localAbastecimento", v))}
-              {suspensaLista("Forma de pagamento", "formaPagamento", f.formaPagamento ?? "", (v) => set("formaPagamento", v))}
+          <div className="space-y-3 border-t-2 border-primary/30 pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-display text-sm font-black uppercase text-primary">Abastecimento <span className="ml-1">({abastAdicionados.length})</span></h3>
+              <div className="flex items-center gap-2">
+                <Button className="h-9 flex items-center gap-1.5" variant="ghost" onClick={limparAbastecimentoAtual} title="Limpar dados do abastecimento atual"><BrushCleaning className="h-4 w-4" />Limpar dados</Button>
+                <Button className="h-9 flex items-center gap-1.5 bg-black text-white font-bold hover:bg-black hover:text-white" variant="outline" onClick={adicionarAbastecimento}><Plus className="h-4 w-4" />Adicionar</Button>
+              </div>
+            </div>
+            <div ref={abastFormRef} className="space-y-2 rounded-lg border-2 border-primary/50 bg-card/40 p-3">
+              <p className="text-xs font-black uppercase tracking-wide text-primary">A ser adicionado</p>
+              {renderAbastecimento(abastAtual, indiceAbast, true)}
+            </div>
+            <div className="space-y-2">
+              <p className="text-xs font-black uppercase tracking-wide">Adicionados ({abastAdicionados.length})</p>
+              {abastAdicionados.length === 0 && <p className="py-3 text-center text-xs text-muted-foreground">Nenhum abastecimento adicionado ainda.</p>}
+              {abastAdicionados.map((a, i) => renderAbastecimento(a, i))}
             </div>
           </div>
         </CardContent>

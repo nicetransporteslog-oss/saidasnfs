@@ -7,6 +7,8 @@ export { formatarPlaca, placaCanonica } from "./placas";
 export type TipoDocumento = "NOTA" | "ORÇAMENTO";
 export type NF = { id?: string; nf: string; qtde: number; peso: number; cliente: string; local: string; tipo: string; conferida: boolean; assinada?: string; concluida?: boolean; parcial?: boolean; situacoes?: string[]; tipoDocumento?: TipoDocumento; faturadaPor?: string; obs?: string };
 export type ComentarioViagem = { id: string; texto: string; criadoEm: string };
+/** Abastecimento da viagem — mantido em lista para permitir mais de um registro. */
+export type Abastecimento = { id?: string; litros: number; valor: number; km: number; local: string; formaPagamento: string; comprovante?: string[] };
 /** Linha da programação de entregas (modelo da imagem de referência). */
 export type ProgramacaoLinha = {
   id: string; data: string; veiculo: string; motorista: string; ajudante: string;
@@ -16,7 +18,7 @@ export type Viagem = {
   id: string; data: string; produto: string; veiculo: string; motorista: string; ajudante: string;
   paletes: number; perfil: string; entrada: number; saida: number;
   celular: boolean; cartao: boolean; rastreado: boolean; viagemLonga?: boolean; viagem?: boolean; nfAcompanhar?: string; nfs: NF[]; obs?: string; faturadaPor?: string; comentarios?: ComentarioViagem[]; fotosCarga?: string[]; romaneio?: string[]; cte?: string[]; mdfE?: string[];
-  litrosCombustivel?: number; valorAbastecido?: number; kmAbastecido?: number; localAbastecimento?: string; formaPagamento?: string; pesoEstabelecido?: number; qtdeEstabelecida?: number;
+  litrosCombustivel?: number; valorAbastecido?: number; kmAbastecido?: number; localAbastecimento?: string; formaPagamento?: string; pesoEstabelecido?: number; qtdeEstabelecida?: number; abastecimentos?: Abastecimento[];
   /** Registro exclusivo da programação de entregas — não aparece no Painel nem em Registros. */
   ehProgramacao?: boolean; programacao?: ProgramacaoLinha[];
 };
