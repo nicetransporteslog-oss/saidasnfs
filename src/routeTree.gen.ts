@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedEquipeRouteImport } from './routes/_authenticated/equipe'
+import { Route as ApiPublicBackupGoogleSheetsRouteImport } from './routes/api/public/backup-google-sheets'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -39,18 +40,26 @@ const AuthenticatedEquipeRoute = AuthenticatedEquipeRouteImport.update({
   path: '/equipe',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicBackupGoogleSheetsRoute =
+  ApiPublicBackupGoogleSheetsRouteImport.update({
+    id: '/api/public/backup-google-sheets',
+    path: '/api/public/backup-google-sheets',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/app': typeof AuthenticatedAppRoute
   '/equipe': typeof AuthenticatedEquipeRoute
+  '/api/public/backup-google-sheets': typeof ApiPublicBackupGoogleSheetsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/app': typeof AuthenticatedAppRoute
   '/equipe': typeof AuthenticatedEquipeRoute
+  '/api/public/backup-google-sheets': typeof ApiPublicBackupGoogleSheetsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -59,12 +68,14 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/_authenticated/app': typeof AuthenticatedAppRoute
   '/_authenticated/equipe': typeof AuthenticatedEquipeRoute
+  '/api/public/backup-google-sheets': typeof ApiPublicBackupGoogleSheetsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/app' | '/equipe'
+  fullPaths:
+    '/' | '/auth' | '/app' | '/equipe' | '/api/public/backup-google-sheets'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/app' | '/equipe'
+  to: '/' | '/auth' | '/app' | '/equipe' | '/api/public/backup-google-sheets'
   id:
     | '__root__'
     | '/'
@@ -72,12 +83,14 @@ export interface FileRouteTypes {
     | '/auth'
     | '/_authenticated/app'
     | '/_authenticated/equipe'
+    | '/api/public/backup-google-sheets'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ApiPublicBackupGoogleSheetsRoute: typeof ApiPublicBackupGoogleSheetsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -117,6 +130,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEquipeRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/backup-google-sheets': {
+      id: '/api/public/backup-google-sheets'
+      path: '/api/public/backup-google-sheets'
+      fullPath: '/api/public/backup-google-sheets'
+      preLoaderRoute: typeof ApiPublicBackupGoogleSheetsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -137,6 +157,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  ApiPublicBackupGoogleSheetsRoute: ApiPublicBackupGoogleSheetsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

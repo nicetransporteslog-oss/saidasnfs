@@ -1,9 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel, unificarNomesNuvem } from "@/lib/viagens-db";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Route as RouteIcon, Scale, Printer, Download, Sun, Moon, ListChecks, ScrollText, Search } from "lucide-react";
+import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Route as RouteIcon, Scale, Printer, Download, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { registrarLog } from "@/lib/logs";
+import { backupGoogleSheets } from "@/lib/backup.functions";
 import { fmtMes, mesDeRotulo } from "@/lib/datas";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -255,6 +257,8 @@ function App() {
   const [modoClaro, setModoClaro] = useState(() => localStorage.getItem("nc-tema") === "claro");
   const [abastecimentosLimpos, setAbastecimentosLimpos] = useState<string[]>(carregarAbastecimentosLimpos);
   const [ultimoCadastroId, setUltimoCadastroId] = useState<string>(carregarUltimoCadastro);
+  const [backupEmAndamento, setBackupEmAndamento] = useState(false);
+  const chamarBackupGoogle = useServerFn(backupGoogleSheets);
   const nav = useNavigate(); const qc = useQueryClient();
   const erro = (e: unknown) => toast.error("Não foi possível salvar: " + (e instanceof Error ? e.message : "erro"));
   /** Recarrega registros e listas ao trocar de aba ou ao voltar para a janela. */
@@ -351,6 +355,19 @@ function App() {
     catch (e) { erro(e); }
   };
   const sair = async () => { await registrarLog("Saiu do sistema", "", "ACESSO"); await qc.cancelQueries(); qc.clear(); await supabase.auth.signOut(); nav({ to: "/auth", replace: true }); };
+  const enviarBackup = async () => {
+    setBackupEmAndamento(true);
+    try {
+      const resultado = await chamarBackupGoogle();
+      toast.success(resultado.enviados
+        ? `Backup concluído: ${resultado.enviados} viagem(ns) nova(s) enviada(s).`
+        : "Backup em dia: nenhuma viagem nova para enviar.");
+    } catch (e) {
+      toast.error("Não foi possível enviar o backup: " + (e instanceof Error ? e.message : "erro desconhecido"));
+    } finally {
+      setBackupEmAndamento(false);
+    }
+  };
   if (semAcesso) return <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-4 text-center"><p>Seu acesso ao app foi desativado. Fale com o administrador.</p><Button onClick={sair}>Sair</Button></div>;
 
   return (
@@ -391,7 +408,7 @@ function App() {
           <TabsTrigger value="listas" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Users className="h-4 w-4" />Listas</TabsTrigger>
           <TabsTrigger value="logs" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ScrollText className="h-4 w-4" />Logs</TabsTrigger>
         </TabsList>
-        <TabsContent value="dash"><Suspense fallback={<Carregando />}><Dashboard vs={viagens} listas={listas} motoristas={listas.motorista} locaisViagem={listas.localViagem} abastecimentosLimpos={abastecimentosLimpos} /></Suspense></TabsContent>
+        <TabsContent value="dash"><Suspense fallback={<Carregando />}><Dashboard vs={viagens} listas={listas} motoristas={listas.motorista} locaisViagem={listas.localViagem} abastecimentosLimpos={abastecimentosLimpos} admin={admin} backupEmAndamento={backupEmAndamento} onBackup={enviarBackup} /></Suspense></TabsContent>
         <TabsContent value="notas"><Notas vs={viagens} listas={listas} onAlterarSituacao={alterarSituacao} onAdicionarSituacao={adicionarSituacao} onAdicionarLista={adicionarNaLista} diasComCadastro={viagens.map((v) => v.data)} /></TabsContent>
         <TabsContent value="novo"><Cadastro key={editando?.id ?? "nova"} listas={listas} inicial={editando} diasComCadastro={viagens.map((v) => v.data)} onCancel={() => { setEditando(null); setTab("lista"); }}
           onAdicionarLista={adicionarNaLista}
@@ -421,7 +438,7 @@ function App() {
   );
 }
 
-function Dashboard({ vs, listas, motoristas, locaisViagem, abastecimentosLimpos }: { vs: Viagem[]; listas: Listas; motoristas: string[]; locaisViagem: string[]; abastecimentosLimpos: string[] }) {
+function Dashboard({ vs, listas, motoristas, locaisViagem, abastecimentosLimpos, admin, backupEmAndamento, onBackup }: { vs: Viagem[]; listas: Listas; motoristas: string[]; locaisViagem: string[]; abastecimentosLimpos: string[]; admin: boolean; backupEmAndamento: boolean; onBackup: () => void }) {
   const processados = useMemo(() => new Set(abastecimentosLimpos), [abastecimentosLimpos]);
   const meses = useMemo(() => [...new Set(vs.map((v) => v.data.slice(0, 7)))].sort(), [vs]);
   const [mes, setMes] = useState("todos");
@@ -514,6 +531,18 @@ function Dashboard({ vs, listas, motoristas, locaisViagem, abastecimentosLimpos 
         >
           <BrushCleaning style={{ width: "clamp(12px,calc(0.6vw+8px),16px)", height: "clamp(12px,calc(0.6vw+8px),16px)" }} />Limpar pesquisa
         </button>
+        {admin && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onBackup}
+            disabled={backupEmAndamento}
+            className="col-span-2 h-10 w-full gap-2 px-3 text-xs font-black uppercase sm:col-span-1 sm:w-64"
+          >
+            {backupEmAndamento ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <CloudUpload className="h-4 w-4" />}
+            {backupEmAndamento ? "Enviando backup..." : "Backup para Google Sheets"}
+          </Button>
+        )}
         <p className="col-span-2 w-full text-xs text-muted-foreground sm:order-last">Todas as viagens. NFs reagendadas, canceladas e devolução não entram.</p>
       </div>
 

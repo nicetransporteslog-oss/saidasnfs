@@ -4,8 +4,8 @@
 - [x] Editar viagens na aba Por viagem e salvar sem duplicar.
 - [x] Filtrar e somar viagens por produto no Painel.
 - [x] Conferir testes e telas com dados salvos.
-- [ ] Vincular o Google Sheets e criar a planilha "Backup Saidasnfs" com a aba "Registros".
-- [ ] Criar o backup incremental de viagens, com logs e acesso restrito no servidor.
-- [ ] Adicionar o botão de backup para administradores no Painel Principal.
-- [ ] Agendar o backup diário às 07:00 de Brasília.
-- [ ] Testar o envio sem duplicações e conferir a tela e o job.
+- [x] Vincular o Google Sheets e criar a planilha "Backup Saidasnfs" com a aba "Registros".
+- [x] Criar o backup incremental de viagens, com logs e acesso restrito no servidor.
+- [x] Adicionar o botão de backup para administradores no Painel Principal.
+- [x] Agendar o backup diário às 07:00 de Brasília.
+- [x] Testar o envio sem duplicações e conferir a tela e o job.
