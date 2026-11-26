@@ -28,9 +28,9 @@ export function Ajudante({ nome }: { nome: string }) {
 export function LocalEntrega({ local, className = "" }: { local?: string; className?: string }) {
   if (!local) return <span className={`text-xs text-muted-foreground ${className}`}>&mdash;</span>;
   return (
-    <span className={`inline-flex items-center gap-1 rounded border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs font-bold ${className}`} title={local}>
+    <span className={`inline-flex items-center gap-1 min-w-0 max-w-full overflow-hidden rounded border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs font-bold ${className}`} title={local}>
       <MapPin className="h-3 w-3 shrink-0 opacity-90" aria-label="Local de entrega" />
-      {local}
+      <span className="truncate">{local}</span>
     </span>
   );
 }
