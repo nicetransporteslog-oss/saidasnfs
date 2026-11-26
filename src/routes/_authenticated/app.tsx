@@ -865,7 +865,12 @@ function SeletorLocaisViagem({ opcoes, selecionados, onAdicionar }: { opcoes: st
         <Button type="button" variant="outline" className="w-full justify-start font-normal"><Search className="mr-2 h-4 w-4 shrink-0" /> Selecionar de Locais de entrega</Button>
       </PopoverTrigger>
       <PopoverContent className="w-[min(24rem,calc(100vw-2rem))] space-y-2">
-        <Input className="uppercase" placeholder="Pesquisar local de entrega..." value={busca} onChange={(e) => setBusca(e.target.value.toUpperCase())} />
+        <div className="relative">
+          <Input className="uppercase pr-9" placeholder="Pesquisar local de entrega..." value={busca} onChange={(e) => setBusca(e.target.value.toUpperCase())} />
+          {busca && (
+            <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" onClick={() => setBusca("")} title="Limpar pesquisa" aria-label="Limpar pesquisa"><BrushCleaning className="h-4 w-4" /></button>
+          )}
+        </div>
         <div className="max-h-64 space-y-1 overflow-y-auto">
           {filtradas.length === 0 && <p className="text-sm text-muted-foreground">Nenhum local encontrado.</p>}
           {filtradas.map((o) => {

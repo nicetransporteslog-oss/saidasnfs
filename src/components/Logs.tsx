@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { RefreshCw, Search, ScrollText } from "lucide-react";
+import { RefreshCw, Search, ScrollText, BrushCleaning } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -73,12 +73,15 @@ export function Logs({ ativo }: { ativo?: boolean }) {
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-label="Pesquisar logs" />
             <Input
-              className="h-11 pl-9"
+              className="h-11 pl-9 pr-9"
               placeholder="Pesquisar por usuário, ação ou detalhe..."
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
               aria-label="Pesquisar logs do sistema"
             />
+            {busca && (
+              <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" onClick={() => setBusca("")} title="Limpar pesquisa" aria-label="Limpar pesquisa"><BrushCleaning className="h-4 w-4" /></button>
+            )}
           </div>
           <ListaSuspensa
             valor={usuario}
