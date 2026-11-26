@@ -81,7 +81,7 @@ export function ListaSuspensa({
             : sel.map((o) => <span key={o} className={`rounded bg-primary font-bold text-primary-foreground ${compacto ? "px-1 py-0 text-[10px]" : "px-2 py-1"}`}>{renderizar ? renderizar(o) : o}</span>)}
         </button>
       </PopoverTrigger>
-      <PopoverContent className="w-80 space-y-2">
+      <PopoverContent className="w-[min(20rem,calc(100vw-2rem))] space-y-2">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-label={rotuloBusca} />
           <Input className="h-10 pl-9" placeholder={rotuloBusca} value={busca} onChange={(e) => setBusca(e.target.value)} />
@@ -177,7 +177,7 @@ export function CampoData({ value, onChange, placeholder = "dd/mm/aaaa", onBlur,
           <Button type="button" variant="ghost" size="icon" className="absolute right-0 top-0 h-10 w-9 text-muted-foreground" aria-label="Abrir calendário" title="Abrir calendário"><CalendarDays className="h-4 w-4" /></Button>
         </PopoverTrigger>
       </div>
-      <PopoverContent className="w-auto p-0" align="start">
+      <PopoverContent className="w-[min(22rem,calc(100vw-2rem))] p-0" align="start">
         <Calendar
           mode="single"
           locale={ptBR}

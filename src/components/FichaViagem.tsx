@@ -13,7 +13,7 @@ export function FichaViagem({ v }: { v: Viagem }) {
   const campo = (rotulo: string, valor: string, destaque = false, classeValor = "") => (
     <div className="min-w-0">
       <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{rotulo}</p>
-      <p className={`truncate text-base ${classeValor || (destaque ? "font-display text-lg font-black text-primary" : "font-bold text-foreground")}`}>{valor || "—"}</p>
+      <p className={`break-words text-base ${classeValor || (destaque ? "font-display text-lg font-black text-primary" : "font-bold text-foreground")}`}>{valor || "—"}</p>
     </div>
   );
   const simNao = (valor: boolean) => (valor ? "SIM" : "NÃO");
@@ -85,7 +85,7 @@ export function FichaViagem({ v }: { v: Viagem }) {
 
       {v.obs && <p className="mt-2 break-words border-b-2 pb-2 text-xs"><strong className="uppercase">Obs.:</strong> {v.obs}</p>}
 
-      <div className="overflow-x-auto">
+      <div className="lista-cartoes overflow-x-auto">
         <table className="w-full min-w-[600px] text-left text-sm">
           <thead className="bg-muted/60 text-xs font-black uppercase tracking-wide text-foreground">
             <tr>
@@ -101,13 +101,13 @@ export function FichaViagem({ v }: { v: Viagem }) {
           <tbody className="divide-y">
             {nfsOrdenadas.map((n, i) => (
               <tr key={i} className={[contaNf(n) ? "" : "text-muted-foreground line-through", semNumeroNF(n) ? "nf-sem-numero" : ""].filter(Boolean).join(" ")}>
-                <td className="px-2 py-1.5 font-bold">{n.tipoDocumento === "ORÇAMENTO" && <span className="mr-1 rounded bg-primary/20 px-1 text-[9px] font-black uppercase">Orç</span>}{n.nf || "—"}</td>
-                <td className="px-2 py-1.5 font-bold">{Number(n.qtde) || 0}</td>
-                <td className="px-2 py-1.5">{n.faturadaPor || "—"}</td>
-                <td className="px-2 py-1.5"><span>{n.local || "—"}</span>{n.obs && <span className="mt-0.5 block text-xs italic text-muted-foreground" title={n.obs}>Obs.: {n.obs}</span>}</td>
-                <td className="px-2 py-1.5 text-right font-bold">{kg(Number(n.peso) || 0)}</td>
-                <td className="px-2 py-1.5 font-semibold">{numeroEntrega(n.tipo) !== "—" ? `Entrega ${numeroEntrega(n.tipo)}` : n.tipo || "—"}{n.parcial && <span className="ml-1 text-[10px] font-black uppercase">Parcial</span>}{n.concluida && <span className="ml-1">✓</span>}</td>
-                <td className="px-2 py-1.5 text-center"><span className="inline-flex h-4 w-4 items-center justify-center rounded-sm border-2 border-current text-[10px] font-black leading-none">{n.conferida ? "✓" : ""}</span></td>
+                <td className="px-2 py-1.5 font-bold" data-label="NF">{n.tipoDocumento === "ORÇAMENTO" && <span className="mr-1 rounded bg-primary/20 px-1 text-[9px] font-black uppercase">Orç</span>}{n.nf || "—"}</td>
+                <td className="px-2 py-1.5 font-bold" data-label="Qtd">{Number(n.qtde) || 0}</td>
+                <td className="px-2 py-1.5" data-label="Faturada por">{n.faturadaPor || "—"}</td>
+                <td className="px-2 py-1.5" data-label="Local"><span>{n.local || "—"}</span>{n.obs && <span className="mt-0.5 block text-xs italic text-muted-foreground" title={n.obs}>Obs.: {n.obs}</span>}</td>
+                <td className="px-2 py-1.5 text-right font-bold" data-label="Peso">{kg(Number(n.peso) || 0)}</td>
+                <td className="px-2 py-1.5 font-semibold" data-label="Entrega">{numeroEntrega(n.tipo) !== "—" ? `Entrega ${numeroEntrega(n.tipo)}` : n.tipo || "—"}{n.parcial && <span className="ml-1 text-[10px] font-black uppercase">Parcial</span>}{n.concluida && <span className="ml-1">✓</span>}</td>
+                <td className="px-2 py-1.5 text-center" data-label="OK"><span className="inline-flex h-4 w-4 items-center justify-center rounded-sm border-2 border-current text-[10px] font-black leading-none">{n.conferida ? "✓" : ""}</span></td>
               </tr>
             ))}
             {v.nfs.length === 0 && <tr><td colSpan={7} className="px-2 py-2 text-muted-foreground">Sem notas fiscais.</td></tr>}

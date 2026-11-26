@@ -322,13 +322,13 @@ function App() {
   if (semAcesso) return <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-4 text-center"><p>Seu acesso ao app foi desativado. Fale com o administrador.</p><Button onClick={sair}>Sair</Button></div>;
 
   return (
-    <div className="min-h-screen bg-background pb-36 md:pb-8">
+    <div className="app-casca min-h-screen bg-background pb-36 md:pb-8">
       <header className="sticky top-0 z-30 bg-secondary text-secondary-foreground shadow-md">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-3 py-2.5 sm:px-4 sm:py-3">
           <div className="rounded-lg bg-accent p-2 text-accent-foreground"><Truck className="h-6 w-6" /></div>
           <div className="min-w-0">
-            <h1 className="font-display text-2xl font-bold uppercase leading-none tracking-wide text-neon-blue">NC Service</h1>
-            <p className="truncate text-xs opacity-70">Transportes · Controle de cargas</p>
+            <h1 className="font-display text-xl font-bold uppercase leading-none tracking-wide text-neon-blue sm:text-2xl">NC Service</h1>
+            <p className="text-[11px] leading-tight opacity-70 sm:text-xs">Transportes · Controle de cargas</p>
           </div>
           <div className="ml-auto flex items-center gap-1">
             <Button size="sm" variant="ghost" onClick={() => setModoClaro((v) => !v)} aria-label={modoClaro ? "Ativar modo escuro" : "Ativar modo claro"} title={modoClaro ? "Modo escuro" : "Modo claro"} className="hover:bg-sidebar-accent hover:text-secondary-foreground">
@@ -342,13 +342,13 @@ function App() {
         <div className="hazard" />
       </header>
       <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); recarregarDados(); }} className="mx-auto max-w-6xl px-4 pt-4">
-        <TabsList className="fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-3 rounded-none border-t-2 border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:grid-cols-6 md:rounded-xl md:border-2 md:p-1.5 md:shadow-sm">
-          <TabsTrigger value="dash" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><LayoutDashboard className="h-4 w-4" />Painel</TabsTrigger>
-          <TabsTrigger value="notas" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ListChecks className="h-4 w-4" />Notas</TabsTrigger>
-          <TabsTrigger value="novo" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Plus className="h-4 w-4" />Cadastro</TabsTrigger>
-          <TabsTrigger value="lista" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ClipboardList className="h-4 w-4" />Registros</TabsTrigger>
-          <TabsTrigger value="listas" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Users className="h-4 w-4" />Listas</TabsTrigger>
-          <TabsTrigger value="logs" className="h-full flex-col gap-0.5 text-[11px] border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ScrollText className="h-4 w-4" />Logs</TabsTrigger>
+        <TabsList className="app-nav fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-3 rounded-none border-t-2 border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:grid-cols-6 md:rounded-xl md:border-2 md:p-1.5 md:shadow-sm">
+          <TabsTrigger value="dash" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><LayoutDashboard className="h-4 w-4" />Painel</TabsTrigger>
+          <TabsTrigger value="notas" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ListChecks className="h-4 w-4" />Notas</TabsTrigger>
+          <TabsTrigger value="novo" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Plus className="h-4 w-4" />Cadastro</TabsTrigger>
+          <TabsTrigger value="lista" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ClipboardList className="h-4 w-4" />Registros</TabsTrigger>
+          <TabsTrigger value="listas" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Users className="h-4 w-4" />Listas</TabsTrigger>
+          <TabsTrigger value="logs" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ScrollText className="h-4 w-4" />Logs</TabsTrigger>
         </TabsList>
         <TabsContent value="dash"><Dashboard vs={viagens} listas={listas} motoristas={listas.motorista} locaisViagem={listas.localViagem} /></TabsContent>
         <TabsContent value="notas"><Notas vs={viagens} listas={listas} onAlterarSituacao={alterarSituacao} onAdicionarSituacao={adicionarSituacao} onAdicionarLista={adicionarNaLista} diasComCadastro={viagens.map((v) => v.data)} /></TabsContent>
@@ -550,8 +550,8 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
   const notaAtual = f.nfs[indiceAtual] ?? nfVazia();
   const adicionadas = f.nfs.slice(0, indiceAtual);
   const renderNota = (n: NF, i: number, atual = false) => (
-    <div key={n.id ?? i} className="grid grid-cols-2 items-end gap-3 rounded-lg border-2 bg-card p-3 shadow-sm sm:grid-cols-3 lg:grid-cols-6">
-      <div className="col-span-2 flex h-10 flex-wrap items-center gap-2 sm:col-span-3 lg:col-span-6">
+    <div key={n.id ?? i} className="grid grid-cols-1 items-end gap-3 rounded-lg border-2 bg-card p-3 shadow-sm sm:grid-cols-3 lg:grid-cols-6">
+      <div className="col-span-1 flex h-10 flex-wrap items-center gap-2 sm:col-span-3 lg:col-span-6">
         <span className="text-xs font-black uppercase">Documento</span>
         <div className="inline-flex overflow-hidden rounded-md border-2">
           {(["NOTA", "ORÇAMENTO"] as const).map((d) => (
@@ -565,7 +565,7 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
       <div className="space-y-1"><Label htmlFor={`nf-${i}`}>{n.tipoDocumento === "ORÇAMENTO" ? "Orçamento" : "Nota fiscal"}</Label><Input id={`nf-${i}`} value={n.nf} onChange={(e) => setNf(i, "nf", e.target.value)} /></div>
       <div className="space-y-1"><Label htmlFor={`qtde-${i}`}>Quantidade</Label><Input id={`qtde-${i}`} type="number" inputMode="decimal" value={n.qtde || ""} onChange={(e) => setNf(i, "qtde", Number(e.target.value))} /></div>
       <div className="space-y-1"><Label htmlFor={`peso-${i}`}>Peso (kg)</Label><Input id={`peso-${i}`} type="number" inputMode="decimal" value={n.peso || ""} onChange={(e) => setNf(i, "peso", Number(e.target.value))} /></div>
-      <div className="col-span-2 min-w-0 space-y-1 lg:col-span-3">
+      <div className="col-span-1 min-w-0 space-y-1 sm:col-span-2 lg:col-span-3">
         <Label>Local de entrega</Label>
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1"><LocalPicker value={n.local} opcoes={listas.local} onChange={(v) => setNf(i, "local", v)} aoAdicionar={adicionarNaLista("local")} /></div>
@@ -583,18 +583,18 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
           permitirNovo rotuloNovo="Novo nome" mensagemSucesso="Adicionado com sucesso" aoAdicionar={adicionarNaLista("faturadaPor")}
         />
       </div>
-      <div className="col-span-2 flex h-10 flex-wrap items-center justify-between gap-2 sm:col-span-3 lg:col-span-4">
+      <div className="col-span-1 flex min-h-10 flex-wrap items-center justify-between gap-2 sm:col-span-3 lg:col-span-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <label className="flex h-10 items-center gap-2 whitespace-nowrap text-xs font-semibold">Conferida<Switch checked={n.conferida} onCheckedChange={(c) => setNf(i, "conferida", c)} /></label>
-          <label className="flex h-10 items-center gap-2 whitespace-nowrap text-xs font-semibold">Concluída<Switch checked={!!n.concluida} onCheckedChange={(c) => setNf(i, "concluida", c)} /></label>
-          <label className="flex h-10 items-center gap-2 whitespace-nowrap text-xs font-semibold">Parcial<Switch checked={!!n.parcial} onCheckedChange={(c) => setNf(i, "parcial", c)} /></label>
+          <label className="flex min-h-10 items-center gap-2 text-xs font-semibold">Conferida<Switch checked={n.conferida} onCheckedChange={(c) => setNf(i, "conferida", c)} /></label>
+          <label className="flex min-h-10 items-center gap-2 text-xs font-semibold">Concluída<Switch checked={!!n.concluida} onCheckedChange={(c) => setNf(i, "concluida", c)} /></label>
+          <label className="flex min-h-10 items-center gap-2 text-xs font-semibold">Parcial<Switch checked={!!n.parcial} onCheckedChange={(c) => setNf(i, "parcial", c)} /></label>
         </div>
         {atual
-          ? <span className="text-[11px] font-semibold text-muted-foreground">Preencha e clique em Adicionar</span>
+          ? <span className="text-xs font-semibold text-muted-foreground">Preencha e clique em Adicionar</span>
           : <Button size="icon" variant="outline" className="h-10 w-10 shrink-0" title="Remover nota" aria-label={`Remover nota ${i + 1}`} onClick={() => set("nfs", f.nfs.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>}
       </div>
-      <div className="col-span-2 sm:col-span-3 lg:col-span-6"><Upload label="NF assinada" multiplo={false} value={n.assinada ? [n.assinada] : []} onChange={(a) => setNf(i, "assinada", a[0] ?? "")} /></div>
-      <div className="col-span-2 space-y-1 sm:col-span-3 lg:col-span-6">
+      <div className="col-span-1 sm:col-span-3 lg:col-span-6"><Upload label="NF assinada" multiplo={false} value={n.assinada ? [n.assinada] : []} onChange={(a) => setNf(i, "assinada", a[0] ?? "")} /></div>
+      <div className="col-span-1 space-y-1 sm:col-span-3 lg:col-span-6">
         <Label htmlFor={`nf-obs-${i}`}>Observação</Label>
         <Textarea id={`nf-obs-${i}`} rows={2} placeholder="Observação desta nota..." value={n.obs ?? ""} onChange={(e) => setNf(i, "obs", e.target.value.toLocaleUpperCase("pt-BR"))} />
       </div>
@@ -756,13 +756,13 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao, onAdicionar
     .sort((a, b) => b.v.data.localeCompare(a.v.data)), [vs, nota, veic, mes, data]);
   const pesoTotal = linhas.filter(({ n }) => contaNf(n)).reduce((s, { n }) => s + (Number(n.peso) || 0), 0);
   const qtdTotal = linhas.filter(({ n }) => contaNf(n)).reduce((s, { n }) => s + (Number(n.qtde) || 0), 0);
-  const cab = "px-1.5 py-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground";
-  const cel = "px-1.5 py-1 align-middle";
+  const cab = "px-1.5 py-1 text-xs font-bold uppercase tracking-wide text-muted-foreground";
+  const cel = "px-1.5 py-1 align-middle text-xs";
   return (
     <div className="space-y-3">
       <Card className="cartao-azul">
         <div className="cartao-azul-cabecalho"><p className="font-display text-sm font-black uppercase tracking-wide">Pesquisa de notas</p><span className="text-xs opacity-80">Número da nota · Veículo · Mês · Data</span></div>
-        <CardContent className="cartao-azul-corpo grid grid-cols-1 gap-3 md:grid-cols-5">
+        <CardContent className="cartao-azul-corpo grid grid-cols-2 gap-3 md:grid-cols-5">
           <div className="space-y-1"><Label>Número da nota</Label>
             <ListaSuspensa ariaLabel="Número da nota" valor={nota} opcoes={sugestoesNotas} aoMudar={setNota}
               placeholder="Pesquisar nota..." rotuloBusca="Pesquisar nota..." permitirNovo rotuloNovo="Número da nota" mensagemSucesso="Pesquisa aplicada" />
@@ -788,8 +788,8 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao, onAdicionar
             <span className="text-sm font-black">{kg(pesoTotal)}</span>
           </div>
         </CardHeader>
-        <CardContent className="cartao-azul-corpo overflow-x-auto">
-          <table className="w-full min-w-[700px] table-fixed text-[11px] leading-tight">
+        <CardContent className="cartao-azul-corpo lista-cartoes overflow-x-auto">
+          <table className="tabela-notas w-full min-w-[700px] table-fixed text-[11px] leading-tight">
             <colgroup>
               <col style={{ width: 78 }} />
               <col style={{ width: 104 }} />
@@ -817,18 +817,18 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao, onAdicionar
             <tbody>
               {linhas.map(({ v, n }) => (
                 <tr key={`${v.id}-${n.id}`} className={`border-t ${semNumeroNF(n) ? "nf-sem-numero" : ""}`}>
-                  <td className={cel}>{fmtDataCheio(v.data)}</td>
-                  <td className={cel}><PlacaVeiculo texto={v.veiculo} mini /></td>
-                  <td className={cel}><span className="block truncate" title={v.motorista}>{v.motorista || "—"}</span></td>
-                  <td className={`${cel} font-bold`}>{n.nf || "—"}</td>
-                  <td className={cel}>
+                  <td className={cel} data-label="Data">{fmtDataCheio(v.data)}</td>
+                  <td className={cel} data-label="Veículo"><PlacaVeiculo texto={v.veiculo} mini /></td>
+                  <td className={cel} data-label="Motorista"><span className="block truncate" title={v.motorista}>{v.motorista || "—"}</span></td>
+                  <td className={`${cel} font-bold`} data-label="Nota">{n.nf || "—"}</td>
+                  <td className={cel} data-label="Cliente / Local">
                     <span className="line-clamp-2 break-words font-semibold" title={n.cliente}>{n.cliente || "—"}</span>
-                    <span className="block truncate text-[10px] text-muted-foreground" title={n.local || n.tipo}>{n.local || n.tipo}</span>
+                    <span className="block truncate text-xs text-muted-foreground" title={n.local || n.tipo}>{n.local || n.tipo}</span>
                   </td>
-                  <td className={`${cel} text-right`}>{n.qtde || 0}</td>
-                  <td className={`${cel} text-right font-bold`}>{kg(Number(n.peso) || 0)}</td>
-                  <td className={cel}>{n.tipoDocumento === "ORÇAMENTO" ? "ORÇ." : "NF"}</td>
-                  <td className={cel}>
+                  <td className={`${cel} text-right`} data-label="Qtde">{n.qtde || 0}</td>
+                  <td className={`${cel} text-right font-bold`} data-label="Peso">{kg(Number(n.peso) || 0)}</td>
+                  <td className={cel} data-label="Tipo">{n.tipoDocumento === "ORÇAMENTO" ? "ORÇ." : "NF"}</td>
+                  <td className={cel} data-label="Situação">
                     <ListaSuspensa compacto ariaLabel={`Situação da nota ${n.nf}`}
                       valor={situacoesNota(n).join(" / ")} opcoes={listas.situacao}
                       aoMudar={(sel) => onAlterarSituacao(v, n, sel.split(" / ").filter(Boolean))}
@@ -842,8 +842,8 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao, onAdicionar
             <tfoot className="border-t-2 font-black">
               <tr>
                 <td colSpan={5} className="py-2 text-right">Total</td>
-                <td className="text-right">{qtdTotal}</td>
-                <td className="text-right">{kg(pesoTotal)}</td>
+                <td className="text-right" data-label="Qtde total">{qtdTotal}</td>
+                <td className="text-right" data-label="Peso total">{kg(pesoTotal)}</td>
                 <td colSpan={2} />
               </tr>
             </tfoot>
@@ -864,7 +864,7 @@ function SeletorLocaisViagem({ opcoes, selecionados, onAdicionar }: { opcoes: st
       <PopoverTrigger asChild>
         <Button type="button" variant="outline" className="w-full justify-start font-normal"><Search className="mr-2 h-4 w-4 shrink-0" /> Selecionar de Locais de entrega</Button>
       </PopoverTrigger>
-      <PopoverContent className="w-96 space-y-2">
+      <PopoverContent className="w-[min(24rem,calc(100vw-2rem))] space-y-2">
         <Input className="uppercase" placeholder="Pesquisar local de entrega..." value={busca} onChange={(e) => setBusca(e.target.value.toUpperCase())} />
         <div className="max-h-64 space-y-1 overflow-y-auto">
           {filtradas.length === 0 && <p className="text-sm text-muted-foreground">Nenhum local encontrado.</p>}
@@ -923,7 +923,7 @@ function GerenciarListas({ listas, onChange }: { listas: Listas; onChange: (l: L
             <div className="flex gap-2"><Input value={txt[k] || ""} placeholder="Novo nome" className="uppercase" onChange={(e) => setTxt({ ...txt, [k]: e.target.value.toLocaleUpperCase("pt-BR") })} onKeyDown={(e) => e.key === "Enter" && add(k)} />
               <Button size="icon" className="h-10 w-10 shrink-0" onClick={() => add(k)} aria-label={`Adicionar ${t}`}><Plus className="h-4 w-4" /></Button></div>
             {listas[k].length === 0 && <p className="text-sm text-muted-foreground">Nenhum item ainda.</p>}
-            <ul className="space-y-1">{ordenarAlfabetico(listas[k]).map((o) => (
+            <ul className="lista-itens space-y-1">{ordenarAlfabetico(listas[k]).map((o) => (
               <li key={o} className="flex items-center justify-between gap-2 rounded border px-3 py-1.5 text-sm">
                 {editando?.chave === k && editando.original === o ? (
                   <>

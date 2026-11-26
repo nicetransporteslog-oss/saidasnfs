@@ -16,10 +16,10 @@ export function PlacaVeiculo({ texto, compacta = false, mini = false }: { texto:
 
 /** Nome do motorista com ícone próprio. */
 export function Motorista({ nome }: { nome: string }) {
-  return <span className="inline-flex min-w-0 items-center gap-1.5"><UserRound className="h-4 w-4 shrink-0 opacity-80" aria-label="Motorista" /><span className="truncate">{nome || "—"}</span></span>;
+  return <span className="inline-flex min-w-0 items-center gap-1.5"><UserRound className="h-4 w-4 shrink-0 opacity-80" aria-label="Motorista" /><span className="break-words">{nome || "—"}</span></span>;
 }
 
 /** Nome do ajudante com ícone de trabalhador. */
 export function Ajudante({ nome }: { nome: string }) {
-  return <span className="inline-flex min-w-0 items-center gap-1.5"><HardHat className="h-4 w-4 shrink-0 opacity-80" aria-label="Ajudante" /><span className="truncate">{nome || "—"}</span></span>;
+  return <span className="inline-flex min-w-0 items-center gap-1.5"><HardHat className="h-4 w-4 shrink-0 opacity-80" aria-label="Ajudante" /><span className="break-words">{nome || "—"}</span></span>;
 }

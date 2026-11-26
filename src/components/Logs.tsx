@@ -123,7 +123,7 @@ export function Logs({ ativo }: { ativo?: boolean }) {
                       {l.usuario}
                     </p>
                   </div>
-                  <span className="whitespace-nowrap text-[11px] text-muted-foreground">{quando(l.criado_em)}</span>
+                  <span className="text-xs text-muted-foreground sm:whitespace-nowrap">{quando(l.criado_em)}</span>
                 </div>
                 {l.detalhes && (
                   <p className={`mt-2 break-words text-xs ${exclusao ? "font-semibold text-red-300" : "text-muted-foreground"}`}>

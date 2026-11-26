@@ -7,6 +7,7 @@ import { formatarPlaca, nfsValidas, pesoPorCaminhao, pesoPorDia, pesoPorProduto,
 import { BrushCleaning, ExternalLink, FileText, MapPin, Route, Scale, Share2, Truck, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { imagemPesoPorDia, type ResumoPesoDia } from "@/lib/compartilhar-dashboard";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 /** Dashboard escuro no formato do arquivo dashboard_saidas_junho2026.html. */
 const COR = {
@@ -70,6 +71,7 @@ function CampoPesquisa({ valor, aoMudar, placeholder, ariaLabel }: { valor: stri
 }
 
 export default function DashboardExpedicao({ viagens, motoristasCadastrados, locaisViagem }: { viagens: Viagem[]; motoristasCadastrados: string[]; locaisViagem: string[] }) {
+  const mobile = useIsMobile();
   const [busca, setBusca] = useState("");
   const [buscaLonga, setBuscaLonga] = useState("");
   const [ordem, setOrdem] = useState<{ chave: ChaveOrdem; dir: 1 | -1 }>({ chave: "peso", dir: -1 });
@@ -264,11 +266,11 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={dados.porDia} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={COR.grid} vertical={false} />
-                  <XAxis dataKey="data" tickFormatter={diaCurto} tick={{ fill: "#ffffff", fontSize: 10 }} axisLine={false} tickLine={false} />
-                  <YAxis yAxisId="peso" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#ffffff", fontSize: 10 }} axisLine={false} tickLine={false} width={42} />
-                  <YAxis yAxisId="viagens" orientation="right" allowDecimals={false} tick={{ fill: "#ffffff", fontSize: 10 }} axisLine={false} tickLine={false} width={28} />
+                  <XAxis dataKey="data" tickFormatter={diaCurto} tick={{ fill: "#ffffff", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} />
+                  <YAxis yAxisId="peso" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#ffffff", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} width={mobile ? 34 : 42} />
+                  <YAxis yAxisId="viagens" orientation="right" allowDecimals={false} tick={{ fill: "#ffffff", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} width={mobile ? 24 : 28} />
                   <Tooltip {...dica} formatter={(valor: number, nome: string) => [nome === "Viagens" ? fmt(valor) : fmt(valor, 2), nome]} />
-                  <Legend wrapperStyle={{ color: "#ffffff", fontSize: 11 }} />
+                  <Legend wrapperStyle={{ color: "#ffffff", fontSize: mobile ? 10 : 11 }} />
                   <Bar yAxisId="peso" dataKey="peso" name="Peso (kg)" fill={COR.laranja} fillOpacity={0.8} radius={[4, 4, 0, 0]} />
                   <Line yAxisId="viagens" type="monotone" dataKey="viagens" name="Viagens" stroke={COR.aco} strokeWidth={2} dot={{ r: 2.5 }} />
                 </ComposedChart>
@@ -296,8 +298,8 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={dados.porCliente.slice(0, 15)} layout="vertical" margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={COR.grid} horizontal={false} />
-                  <XAxis type="number" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#ffffff", fontSize: 10 }} axisLine={false} tickLine={false} />
-                  <YAxis type="category" dataKey="empresa" width={112} tick={{ fill: "#ffffff", fontSize: 9.5 }} axisLine={false} tickLine={false} />
+                  <XAxis type="number" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#ffffff", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} />
+                  <YAxis type="category" dataKey="empresa" width={mobile ? 78 : 112} tick={{ fill: "#ffffff", fontSize: mobile ? 9 : 9.5 }} axisLine={false} tickLine={false} />
                   <Tooltip {...dica} formatter={(valor: number) => [fmt(valor, 2), "Peso (kg)"]} />
                   <Bar dataKey="peso" fill={COR.laranja} radius={[0, 4, 4, 0]} barSize={13} />
                 </BarChart>
@@ -310,8 +312,8 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={dados.porMotorista.slice(0, 15)} layout="vertical" margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={COR.grid} horizontal={false} />
-                  <XAxis type="number" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#ffffff", fontSize: 10 }} axisLine={false} tickLine={false} />
-                  <YAxis type="category" dataKey="motorista" width={92} tick={{ fill: "#ffffff", fontSize: 10 }} axisLine={false} tickLine={false} />
+                  <XAxis type="number" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#ffffff", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} />
+                  <YAxis type="category" dataKey="motorista" width={mobile ? 70 : 92} tick={{ fill: "#ffffff", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} />
                   <Tooltip {...dica} formatter={(valor: number, _nome: string, props: { payload?: { viagens?: number } }) => [fmt(valor, 2), `Peso (kg) · ${props.payload?.viagens ?? 0} viagem(ns)`]} />
                   <Bar dataKey="peso" fill={COR.aco} radius={[0, 4, 4, 0]} barSize={13} />
                 </BarChart>
@@ -327,7 +329,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
                     {dados.porProduto.map((p, i) => <Cell key={p.produto} fill={[COR.laranja, COR.aco, COR.warn, COR.ok][i % 4]} />)}
                   </Pie>
                   <Tooltip {...dica} formatter={(valor: number) => fmtKg(valor)} />
-                  <Legend wrapperStyle={{ color: "#ffffff", fontSize: 10 }} />
+                  <Legend wrapperStyle={{ color: "#ffffff", fontSize: mobile ? 9 : 10 }} />
                 </PieChart>
               </ResponsiveContainer>
             </div>
@@ -337,13 +339,13 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
         <Painel titulo={`Caminhões com mais viagens — ${PLACAS_FROTA.length} placas monitoradas`} hint="viagens no topo · peso em kg na barra">
           <div className="dash-grafico altura-280">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={dados.porVeiculo} margin={{ top: 24, right: 8, left: 0, bottom: 0 }}>
+              <BarChart data={dados.porVeiculo} margin={{ top: mobile ? 18 : 24, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke={COR.grid} vertical={false} />
-                <XAxis dataKey="veiculo" tick={{ fill: "#ffffff", fontSize: 9.5, textAnchor: "end" }} interval={0} height={52} axisLine={false} tickLine={false} />
-                <YAxis tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#ffffff", fontSize: 10 }} axisLine={false} tickLine={false} width={42} />
+                <XAxis dataKey="veiculo" tick={{ fill: "#ffffff", fontSize: mobile ? 8 : 9.5, textAnchor: "end" }} angle={mobile ? -50 : 0} textAnchor="end" interval={0} height={mobile ? 88 : 52} axisLine={false} tickLine={false} />
+                <YAxis tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#ffffff", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} width={mobile ? 34 : 42} />
                 <Tooltip {...dica} formatter={(valor: number, _nome: string, props: { payload?: { viagens?: number; nfs?: number } }) => [fmt(valor, 2), `Peso (kg) · ${props.payload?.viagens ?? 0} viagem(ns) · ${props.payload?.nfs ?? 0} NFs`]} />
                 <Bar dataKey="peso" fill={COR.laranja} fillOpacity={0.85} radius={[5, 5, 0, 0]} maxBarSize={34}>
-                  <LabelList dataKey="viagens" position="top" fill="#ffffff" fontSize={11} fontWeight={700} />
+                  <LabelList dataKey="viagens" position="top" fill="#ffffff" fontSize={mobile ? 9 : 11} fontWeight={700} />
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
@@ -354,7 +356,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
           <div className="dash-tabela-controles">
             <CampoPesquisa valor={buscaLonga} aoMudar={setBuscaLonga} placeholder="Buscar motorista, placa, local ou ajudante..." ariaLabel="Buscar viagem longa por motorista" />
           </div>
-          <div className="dash-tabela-rolagem">
+          <div className="dash-tabela-rolagem lista-cartoes">
             <table className="dash-tabela">
               <thead>
                 <tr>
@@ -370,13 +372,13 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
               <tbody>
                 {linhasLongas.map(({ v, local }) => (
                   <tr key={v.id}>
-                    <td>{v.data.split("-").reverse().join("/")}</td>
-                    <td>{formatarPlaca(v.veiculo)}</td>
-                    <td>{texto(v.motorista)}</td>
-                    <td>{v.ajudante || "—"}</td>
-                    <td>{local}</td>
-                    <td className="num">{fmt(nfsValidas(v).length)}</td>
-                    <td className="num">{fmt(pesoViagem(v), 2)}</td>
+                    <td data-label="Data">{v.data.split("-").reverse().join("/")}</td>
+                    <td data-label="Veículo">{formatarPlaca(v.veiculo)}</td>
+                    <td data-label="Motorista">{texto(v.motorista)}</td>
+                    <td data-label="Ajudante">{v.ajudante || "—"}</td>
+                    <td data-label="Local">{local}</td>
+                    <td className="num" data-label="NFs">{fmt(nfsValidas(v).length)}</td>
+                    <td className="num" data-label="Peso (kg)">{fmt(pesoViagem(v), 2)}</td>
                   </tr>
                 ))}
                 {linhasLongas.length === 0 && <tr><td colSpan={7} className="dash-vazio">Nenhuma viagem longa encontrada.</td></tr>}
@@ -389,7 +391,16 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
           <div className="dash-tabela-controles">
             <CampoPesquisa valor={busca} aoMudar={setBusca} placeholder="Buscar cliente ou local..." ariaLabel="Buscar cliente ou local" />
           </div>
-          <div className="dash-tabela-rolagem">
+          <div className="dash-ordenacao-mobile" aria-label="Ordenar ranking">
+            {([
+              ["empresa", "Cliente / Local"], ["peso", "Peso"], ["nfs", "NFs"], ["qtde", "Qtde. Volumes"],
+            ] as const).map(([chave, rotulo]) => (
+              <button key={chave} type="button" onClick={() => alternarOrdem(chave)}>
+                {rotulo}{ordem.chave === chave ? (ordem.dir === -1 ? " ↓" : " ↑") : ""}
+              </button>
+            ))}
+          </div>
+          <div className="dash-tabela-rolagem lista-cartoes">
             <table className="dash-tabela">
               <thead>
                 <tr>
@@ -403,11 +414,11 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
               <tbody>
                 {linhas.map((c) => (
                   <tr key={c.empresa}>
-                    <td>{c.empresa}</td>
-                    <td className="num">{fmt(c.peso, 2)}</td>
-                    <td className="num">{fmt(c.nfs)}</td>
-                    <td className="num">{fmt(c.qtde)}</td>
-                    <td>
+                    <td data-label="Cliente / Local">{c.empresa}</td>
+                    <td className="num" data-label="Peso (kg)">{fmt(c.peso, 2)}</td>
+                    <td className="num" data-label="NFs">{fmt(c.nfs)}</td>
+                    <td className="num" data-label="Qtde. Volumes">{fmt(c.qtde)}</td>
+                    <td data-label="Participação">
                       <div className="dash-barra-linha">
                         <span className="dash-barra"><i style={{ width: `${(c.peso / maxCliente) * 100}%` }} /></span>
                         <span className="dash-barra-pct">{dados.totalPeso ? fmt((c.peso / dados.totalPeso) * 100, 1) : "0,0"}%</span>
