@@ -494,7 +494,7 @@ const notaVazia = (n: NF) => !n.nf.trim() && !n.qtde && !n.peso && !n.cliente?.t
 
 function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasComCadastro }: { onSave: (v: Viagem) => Promise<void>; listas: Listas; inicial: Viagem | null; onCancel: () => void; onAdicionarLista: (chave: keyof Listas, valor: string) => void; diasComCadastro: string[] }) {
   const hoje = new Date().toISOString().slice(0, 10);
-  const vazio = (): Omit<Viagem, "id"> => ({ data: hoje, produto: "PERFIL", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagemLonga: false, nfs: [nfVazia()], fotosCarga: [], romaneio: [], cte: [], mdfE: [], litrosCombustivel: 0, valorAbastecido: 0, kmAbastecido: 0, localAbastecimento: "", formaPagamento: "" });
+  const vazio = (): Omit<Viagem, "id"> => ({ data: hoje, produto: "PERFIL", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagemLonga: false, nfs: [nfVazia()], fotosCarga: [], romaneio: [], cte: [], mdfE: [], litrosCombustivel: 0, valorAbastecido: 0, kmAbastecido: 0, localAbastecimento: "", formaPagamento: "", pesoEstabelecido: 0, qtdeEstabelecida: 0 });
   const [f, setF] = useState<Omit<Viagem, "id">>(() => inicial
     ? { ...inicial, nfs: [...inicial.nfs.map((n) => ({ ...n, id: n.id ?? crypto.randomUUID() })), nfVazia()] }
     : vazio());
@@ -525,6 +525,11 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
     toast.success("Dados da nota limpos");
   };
   const peso = f.nfs.filter(contaNf).reduce((s, n) => s + (Number(n.peso) || 0), 0);
+  const qtdTotal = f.nfs.filter(contaNf).reduce((s, n) => s + (Number(n.qtde) || 0), 0);
+  const pesoEst = Number(f.pesoEstabelecido) || 0;
+  const qtdeEst = Number(f.qtdeEstabelecida) || 0;
+  const fmt = (n: number) => Number(n).toLocaleString("pt-BR");
+  const fmtComSinal = (n: number) => (n > 0 ? "+" + fmt(n) : fmt(0));
   const suspensa = (label: string, k: "veiculo" | "motorista" | "ajudante" | "produto") => (
     <div className="space-y-1"><Label>{label}</Label>
       <ListaSuspensa
@@ -638,21 +643,24 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
             <label key={k} className={`flex min-h-11 items-center justify-between gap-2 rounded-md border-2 px-3 text-sm font-semibold ${f[k] ? "border-primary bg-primary/5 text-primary" : "border-primary/35 bg-card"}`}>{({ celular: "Celular", cartao: "Cartão", rastreado: "Rastreado", viagemLonga: "Viagem longa" })[k]}<Switch checked={!!f[k]} onCheckedChange={(c) => set(k, c)} /></label>
           ))}
         </CardContent></Card>
-      <Card className="cartao-azul"><CardHeader className="cartao-azul-cabecalho"><CardTitle className="font-display uppercase">Fotos e documentos</CardTitle></CardHeader>
-        <CardContent className="cartao-azul-corpo grid gap-3 md:grid-cols-4">
-          <Upload label="Fotos da carga" value={f.fotosCarga ?? []} onChange={(a) => set("fotosCarga", a)} />
-          <Upload label="Romaneio de embarque" value={f.romaneio ?? []} onChange={(a) => set("romaneio", a)} />
-          <Upload label="CT-e" value={f.cte ?? []} onChange={(a) => set("cte", a)} />
-          <Upload label="MDF-e" value={f.mdfE ?? []} onChange={(a) => set("mdfE", a)} />
-        </CardContent></Card>
-      <Card className="cartao-azul"><CardHeader className="cartao-azul-cabecalho"><CardTitle className="font-display uppercase">Abastecimento</CardTitle></CardHeader>
-        <CardContent className="cartao-azul-corpo grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <div className="space-y-1"><Label>Litros de combustível abastecidos</Label><Input type="number" inputMode="decimal" value={f.litrosCombustivel || ""} onChange={(e) => set("litrosCombustivel", Number(e.target.value))} placeholder="0" /></div>
-          <div className="space-y-1"><Label>Valor abastecido (R$)</Label><Input type="number" inputMode="decimal" value={f.valorAbastecido || ""} onChange={(e) => set("valorAbastecido", Number(e.target.value))} placeholder="0,00" /></div>
-          <div className="space-y-1"><Label>KM abastecido</Label><Input type="number" inputMode="decimal" value={f.kmAbastecido || ""} onChange={(e) => set("kmAbastecido", Number(e.target.value))} placeholder="0" /></div>
-          {suspensaLista("Local de abastecimento", "abastecimento", f.localAbastecimento ?? "", (v) => set("localAbastecimento", v))}
-          {suspensaLista("Forma de pagamento", "formaPagamento", f.formaPagamento ?? "", (v) => set("formaPagamento", v))}
-        </CardContent></Card>
+
+      <Card className="cartao-azul">
+        <CardHeader className="cartao-azul-cabecalho"><CardTitle className="font-display uppercase">Controle de Carga</CardTitle></CardHeader>
+        <CardContent className="cartao-azul-corpo space-y-3">
+          <div className="grid gap-2 sm:grid-cols-2">
+            <div className="space-y-1"><Label>Peso total estabelecido (kg)</Label><Input type="number" inputMode="decimal" value={f.pesoEstabelecido || ""} onChange={(e) => set("pesoEstabelecido", Number(e.target.value))} placeholder="0" /></div>
+            <div className="space-y-1"><Label>Quantidade total estabelecida (volumes)</Label><Input type="number" inputMode="numeric" value={f.qtdeEstabelecida || ""} onChange={(e) => set("qtdeEstabelecida", Number(e.target.value))} placeholder="0" /></div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-4">
+            <div className="space-y-1"><span className="text-xs font-black uppercase tracking-wide text-muted-foreground">Peso computado</span><p className="font-display text-xl font-bold text-foreground">{kg(peso)}</p></div>
+            <div className="space-y-1"><span className="text-xs font-black uppercase tracking-wide text-muted-foreground">Qtde. computada</span><p className="font-display text-xl font-bold text-foreground">{fmt(qtdTotal)}</p></div>
+            <div className="space-y-1"><span className="text-xs font-black uppercase tracking-wide text-muted-foreground">Diferença peso</span><p className={`font-display text-xl font-bold ${pesoEst - peso > 0 ? "text-blue-600" : pesoEst - peso < 0 ? "text-red-600" : "text-foreground"}`}>{kgComSinal(pesoEst - peso)}</p></div>
+            <div className="space-y-1"><span className="text-xs font-black uppercase tracking-wide text-muted-foreground">Diferença qtde</span><p className={`font-display text-xl font-bold ${qtdeEst - qtdTotal > 0 ? "text-blue-600" : qtdeEst - qtdTotal < 0 ? "text-red-600" : "text-foreground"}`}>{fmtComSinal(qtdeEst - qtdTotal)}</p></div>
+          </div>
+          <p className="text-xs text-muted-foreground">Azul = saldo positivo · vermelho = abaixo do estabelecido · cor padrão = zerado</p>
+        </CardContent>
+      </Card>
+
       <Card className="cartao-azul"><CardHeader className="cartao-azul-cabecalho"><CardTitle className="font-display uppercase">Notas e orçamentos <span className="ml-1 text-sm">({adicionadas.length})</span></CardTitle>
         <div className="flex items-center gap-2">
           <Button className="h-9 flex items-center gap-1.5" variant="ghost" onClick={limparNotaAtual} title="Limpar dados da nota atual"><BrushCleaning className="h-4 w-4" />Limpar dados</Button>
@@ -670,9 +678,29 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
             {adicionadas.map((n, i) => renderNota(n, i))}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-secondary p-4 text-secondary-foreground">
-            <span className="flex items-center gap-2"><Scale className="h-5 w-5" />Peso total das NFs</span>
-            <span className="font-display text-2xl font-bold">{kg(peso)}</span>
+            <span className="flex items-center gap-2"><Scale className="h-5 w-5" />Soma das NFs</span>
+            <span className="flex flex-wrap items-center gap-x-6 gap-y-1 font-display text-xl font-bold sm:text-2xl">
+              <span>Peso: {kg(peso)}</span>
+              <span>Qtde: {fmt(qtdTotal)} volumes</span>
+            </span>
           </div>
+        </CardContent></Card>
+
+      <Card className="cartao-azul"><CardHeader className="cartao-azul-cabecalho"><CardTitle className="font-display uppercase">Fotos e documentos</CardTitle></CardHeader>
+        <CardContent className="cartao-azul-corpo grid gap-3 md:grid-cols-4">
+          <Upload label="Fotos da carga" value={f.fotosCarga ?? []} onChange={(a) => set("fotosCarga", a)} />
+          <Upload label="Romaneio de embarque" value={f.romaneio ?? []} onChange={(a) => set("romaneio", a)} />
+          <Upload label="CT-e" value={f.cte ?? []} onChange={(a) => set("cte", a)} />
+          <Upload label="MDF-e" value={f.mdfE ?? []} onChange={(a) => set("mdfE", a)} />
+        </CardContent></Card>
+
+      <Card className="cartao-azul"><CardHeader className="cartao-azul-cabecalho"><CardTitle className="font-display uppercase">Abastecimento</CardTitle></CardHeader>
+        <CardContent className="cartao-azul-corpo grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="space-y-1"><Label>Litros de combustível abastecidos</Label><Input type="number" inputMode="decimal" value={f.litrosCombustivel || ""} onChange={(e) => set("litrosCombustivel", Number(e.target.value))} placeholder="0" /></div>
+          <div className="space-y-1"><Label>Valor abastecido (R$)</Label><Input type="number" inputMode="decimal" value={f.valorAbastecido || ""} onChange={(e) => set("valorAbastecido", Number(e.target.value))} placeholder="0,00" /></div>
+          <div className="space-y-1"><Label>KM abastecido</Label><Input type="number" inputMode="decimal" value={f.kmAbastecido || ""} onChange={(e) => set("kmAbastecido", Number(e.target.value))} placeholder="0" /></div>
+          {suspensaLista("Local de abastecimento", "abastecimento", f.localAbastecimento ?? "", (v) => set("localAbastecimento", v))}
+          {suspensaLista("Forma de pagamento", "formaPagamento", f.formaPagamento ?? "", (v) => set("formaPagamento", v))}
         </CardContent></Card>
     </div>
   );

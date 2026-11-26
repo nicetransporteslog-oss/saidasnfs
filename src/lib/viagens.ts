@@ -16,7 +16,7 @@ export type Viagem = {
   id: string; data: string; produto: string; veiculo: string; motorista: string; ajudante: string;
   paletes: number; perfil: string; entrada: number; saida: number;
   celular: boolean; cartao: boolean; rastreado: boolean; viagemLonga?: boolean; viagem?: boolean; nfAcompanhar?: string; nfs: NF[]; obs?: string; faturadaPor?: string; comentarios?: ComentarioViagem[]; fotosCarga?: string[]; romaneio?: string[]; cte?: string[]; mdfE?: string[];
-  litrosCombustivel?: number; valorAbastecido?: number; kmAbastecido?: number; localAbastecimento?: string; formaPagamento?: string;
+  litrosCombustivel?: number; valorAbastecido?: number; kmAbastecido?: number; localAbastecimento?: string; formaPagamento?: string; pesoEstabelecido?: number; qtdeEstabelecida?: number;
   /** Registro exclusivo da programação de entregas — não aparece no Painel nem em Registros. */
   ehProgramacao?: boolean; programacao?: ProgramacaoLinha[];
 };
