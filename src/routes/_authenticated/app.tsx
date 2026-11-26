@@ -787,7 +787,7 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao, onAdicionar
               aoMudar={(v) => setMes(v ? mesDeRotulo(v) : "todos")} placeholder="Todos os meses" rotuloBusca="Pesquisar mês..." />
           </div>
           <div className="space-y-1"><Label>Data</Label><CampoData value={data} onChange={setData} diasComCadastro={diasComCadastro} /></div>
-          <Button variant="outline" className="h-10 self-end" onClick={() => { setNota(""); setVeic(""); setMes("todos"); setData(""); }}>Limpar pesquisa</Button>
+          <Button variant="outline" className="h-10 self-end flex items-center gap-1.5" onClick={() => { setNota(""); setVeic(""); setMes("todos"); setData(""); }}><BrushCleaning className="h-4 w-4" />Limpar pesquisa</Button>
         </CardContent>
       </Card>
       <Card className="cartao-azul">
