@@ -678,7 +678,10 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
     if (!f.data || !f.veiculo) { toast.error("Informe data e veículo"); return; }
     setSalvando(true);
     try {
-      const v: Viagem = { ...f, id: inicial?.id ?? crypto.randomUUID(), nfs: f.nfs.filter((n) => !notaVazia(n)) };
+      /** O formulário "A ser adicionada" é só rascunho: só vira nota depois do botão Adicionar. */
+      const atual = f.nfs[f.nfs.length - 1];
+      if (atual && !notaVazia(atual)) toast.info("Nota em preenchimento não foi salva. Clique em Adicionar para incluí-la.");
+      const v: Viagem = { ...f, id: inicial?.id ?? crypto.randomUUID(), nfs: f.nfs.slice(0, -1).filter((n) => !notaVazia(n)) };
       await onSave(comAbastecimentos(v, f.abastecimentos ?? []));
     }
     catch { /* Preserve form so the user can retry. */ }
