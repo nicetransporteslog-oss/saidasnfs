@@ -3,8 +3,8 @@ import {
   Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, Line, ComposedChart,
   Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
-import { abastecimentoPorVeiculo, formatarPlaca, nfsValidas, pesoPorCaminhao, pesoPorDia, pesoPorProduto, pesoViagem, type Viagem } from "@/lib/viagens";
-import { BrushCleaning, ExternalLink, FileText, MapPin, Route, Scale, Share2, Truck, UserRound } from "lucide-react";
+import { abastecimentoPorVeiculo, formatarPlaca, nfsValidas, pesoPorCaminhao, pesoPorDia, pesoPorProduto, pesoViagem, resumoCombustivel, type Viagem } from "@/lib/viagens";
+import { BrushCleaning, ExternalLink, FileText, Fuel, MapPin, Route, Scale, Share2, Truck, UserRound } from "lucide-react";
 import { LocalEntrega, PlacaVeiculo } from "@/components/Identificacao";
 import { toast } from "sonner";
 import type { ResumoPesoDia } from "@/lib/compartilhar-dashboard";
@@ -144,10 +144,11 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
     const totalLitros = abastecimentoVeiculos.reduce((s, a) => s + a.litros, 0);
     const totalValor = abastecimentoVeiculos.reduce((s, a) => s + a.valor, 0);
     const totalAbastecimentos = abastecimentoVeiculos.reduce((s, a) => s + a.abastecimentos, 0);
+    const combustivel = resumoCombustivel(viagens, abastecimentosProcessados);
 
     return { notas, totalPeso, totalQtde, totalNfs, motoristas, motoristasComoAjudante: motoristasComoAjudante.size, veiculos, viagensLongas,
       porCliente, clientesAtendidos, porMotorista, motoristaTop, porDia, porProduto, porVeiculo, veiculoTop,
-      abastecimentoVeiculos, totalLitros, totalValor, totalAbastecimentos };
+      abastecimentoVeiculos, totalLitros, totalValor, totalAbastecimentos, combustivel };
   }, [viagens, motoristasCadastrados, locaisViagem, abastecimentosProcessados]);
 
   const linhas = useMemo(() => {
@@ -233,6 +234,13 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
     }
   };
 
+  const combustivel = dados.combustivel;
+  const precoMedio = combustivel.litros ? combustivel.valor / combustivel.litros : 0;
+  const consumoMedio = combustivel.litros ? combustivel.km / combustivel.litros : 0;
+  const custoPorKm = combustivel.km ? combustivel.valor / combustivel.km : 0;
+  const veiculoCombustivelTop = dados.abastecimentoVeiculos[0];
+  const motoristaCombustivelTop = combustivel.motoristaTop;
+
   return (
     <div className="dash-exp">
       <header className="dash-exp-topbar">
@@ -265,6 +273,22 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
               </div>
             );
           })}
+        </div>
+
+        <div className="dash-kpi dash-kpi-combustivel" style={{ background: "linear-gradient(110deg, #ff7b00, #ffb703)", color: "#160a00" }}>
+          <div className="dash-combustivel-destaque">
+            <p className="dash-kpi-rotulo"><Fuel size={14} aria-hidden="true" /> Combustível — todas as informações</p>
+            <p className="dash-kpi-valor">{fmt(combustivel.litros, 2)}<span>L</span></p>
+            <p className="dash-kpi-rodape">{fmt(combustivel.valor, 2)} reais · {fmt(combustivel.abastecimentos)} abastecimento(s)</p>
+          </div>
+          <div className="dash-combustivel-detalhes">
+            <div><span>Preço médio</span><strong>R$ {fmt(precoMedio, 2)}/L</strong></div>
+            <div><span>KM abastecidos</span><strong>{fmt(combustivel.km)} km</strong></div>
+            <div><span>Consumo médio</span><strong>{fmt(consumoMedio, 2)} km/L</strong></div>
+            <div><span>Custo por km</span><strong>R$ {fmt(custoPorKm, 2)}</strong></div>
+            <div><span>Veículo com mais litros</span><strong>{formatarPlaca(veiculoCombustivelTop?.veiculo ?? "") || "—"} · {fmt(veiculoCombustivelTop?.litros ?? 0, 2)} L</strong></div>
+            <div><span>Motorista com mais litros</span><strong>{motoristaCombustivelTop?.motorista ?? "SEM MOTORISTA"} · {fmt(motoristaCombustivelTop?.litros ?? 0, 2)} L</strong></div>
+          </div>
         </div>
 
         <div className="dash-grade dash-grade-2">

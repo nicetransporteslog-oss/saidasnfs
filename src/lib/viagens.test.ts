@@ -59,7 +59,7 @@ describe("listas e resumo", () => {
   });
 });
 
-import { abastecimentoPorVeiculo as _apv } from "./viagens";
+import { abastecimentoPorVeiculo as _apv, resumoCombustivel as _rc } from "./viagens";
 describe("abastecimento por veículo", () => {
   it("soma a lista por placa e aceita registros legados", () => {
     const base = v("a", "2026-11-01", "AAA-1", []);
@@ -83,5 +83,15 @@ describe("abastecimento por veículo", () => {
       { veiculo: "AAA-1", litros: 30, valor: 150, abastecimentos: 1 },
     ]);
     expect(_apv([lista], new Set(["a|antigo", "a|novo"]))).toEqual([]);
+  });
+  it("resumo único soma litros, valor, km e destaca o motorista", () => {
+    const a = { ...v("a", "2026-11-01", "AAA-1", []), motorista: "GUILHERME", abastecimentos: [
+      { litros: 100, valor: 500, km: 1200, local: "", formaPagamento: "" },
+      { litros: 50, valor: 250, km: 600, local: "", formaPagamento: "" },
+    ] };
+    const b = { ...v("b", "2026-11-02", "BBB-2", []), motorista: "JOÃO", litrosCombustivel: 40, valorAbastecido: 200, kmAbastecido: 400 };
+    expect(_rc([a, b])).toMatchObject({ litros: 190, valor: 950, km: 2200, abastecimentos: 3 });
+    expect(_rc([a, b]).motoristaTop).toMatchObject({ motorista: "GUILHERME", litros: 150 });
+    expect(_rc([a, b], new Set(["a|0"])).litros).toBe(90);
   });
 });

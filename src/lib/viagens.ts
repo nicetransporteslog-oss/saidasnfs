@@ -98,30 +98,56 @@ export function abastecimentoAcumulado(vs: Viagem[]) {
   return [...m.values()].sort((a, b) => b.mes.localeCompare(a.mes) || a.veiculo.localeCompare(b.veiculo, "pt-BR"));
 }
 
+type ItemCombustivel = { litros: number; valor: number; km: number };
+
+/** Itens de abastecimento que ainda não foram marcados como processados.
+ *  Compartilhado pelo ranking por veículo e pelo resumo único de combustível. */
+function itensCombustivel(v: Viagem, processados: ReadonlySet<string>): ItemCombustivel[] {
+  if (v.abastecimentos?.length) {
+    return v.abastecimentos
+      .map((a, i) => ({ a, chave: `${v.id}|${a.id ?? i}` }))
+      .filter(({ a, chave }) => !processados.has(chave)
+        && !!(Number(a.litros) || Number(a.valor) || Number(a.km) || a.local?.trim() || a.formaPagamento?.trim() || a.comprovante?.length))
+      .map(({ a }) => ({ litros: Number(a.litros) || 0, valor: Number(a.valor) || 0, km: Number(a.km) || 0 }));
+  }
+  if (processados.has(`${v.id}|legado`)) return [];
+  const litros = Number(v.litrosCombustivel) || 0;
+  const valor = Number(v.valorAbastecido) || 0;
+  return litros || valor ? [{ litros, valor, km: Number(v.kmAbastecido) || 0 }] : [];
+}
+
 /** Ranking de combustível abastecido por veículo: litros, valor e quantidade de abastecimentos.
  *  Itens marcados como processados (card limpo ao salvar) ficam de fora do ranking. */
 export function abastecimentoPorVeiculo(vs: Viagem[], processados: ReadonlySet<string> = new Set()) {
   const m = new Map<string, { veiculo: string; litros: number; valor: number; abastecimentos: number }>();
   for (const v of vs) {
+    const itens = itensCombustivel(v, processados);
+    if (!itens.length) continue;
     const veiculo = formatarPlaca(v.veiculo) || "—";
-    const temLista = !!v.abastecimentos?.length;
-    const itens = temLista
-      ? v.abastecimentos!.map((a, i) => ({ a, chave: `${v.id}|${a.id ?? i}` }))
-        .filter(({ a, chave }) => !processados.has(chave)
-          && !!(Number(a.litros) || Number(a.valor) || Number(a.km) || a.local?.trim() || a.formaPagamento?.trim() || a.comprovante?.length))
-      : [];
-    const legadoLimpo = processados.has(`${v.id}|legado`);
-    const litros = temLista ? itens.reduce((s, { a }) => s + (Number(a.litros) || 0), 0)
-      : legadoLimpo ? 0 : Number(v.litrosCombustivel) || 0;
-    const valor = temLista ? itens.reduce((s, { a }) => s + (Number(a.valor) || 0), 0)
-      : legadoLimpo ? 0 : Number(v.valorAbastecido) || 0;
-    const quantidade = temLista ? itens.length : (litros || valor ? 1 : 0);
-    if (!quantidade) continue;
     const e = m.get(veiculo) ?? { veiculo, litros: 0, valor: 0, abastecimentos: 0 };
-    e.litros += litros; e.valor += valor; e.abastecimentos += quantidade;
+    for (const i of itens) { e.litros += i.litros; e.valor += i.valor; e.abastecimentos += 1; }
     m.set(veiculo, e);
   }
   return [...m.values()].sort((a, b) => b.litros - a.litros || a.veiculo.localeCompare(b.veiculo, "pt-BR"));
+}
+
+/** Resumo completo de combustível para um único KPI: totais, quilometragem e destaque por motorista. */
+export function resumoCombustivel(vs: Viagem[], processados: ReadonlySet<string> = new Set()) {
+  const m = new Map<string, { motorista: string; litros: number; valor: number; abastecimentos: number }>();
+  let litros = 0; let valor = 0; let km = 0; let abastecimentos = 0;
+  for (const v of vs) {
+    const itens = itensCombustivel(v, processados);
+    if (!itens.length) continue;
+    const motorista = String(v.motorista ?? "").trim().toLocaleUpperCase("pt-BR") || "SEM MOTORISTA";
+    const e = m.get(motorista) ?? { motorista, litros: 0, valor: 0, abastecimentos: 0 };
+    for (const i of itens) {
+      litros += i.litros; valor += i.valor; km += i.km; abastecimentos += 1;
+      e.litros += i.litros; e.valor += i.valor; e.abastecimentos += 1;
+    }
+    m.set(motorista, e);
+  }
+  const motoristaTop = [...m.values()].sort((a, b) => b.litros - a.litros || b.valor - a.valor || a.motorista.localeCompare(b.motorista, "pt-BR"))[0];
+  return { litros, valor, km, abastecimentos, motoristaTop };
 }
 
 /** Peso acumulado por produto, mês e veículo. */
