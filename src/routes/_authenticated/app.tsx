@@ -917,7 +917,7 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
             placeholder="Pesquisar local..." rotuloBusca="Pesquisar local..." permitirNovo rotuloNovo="Novo local" mensagemSucesso="Filtro aplicado"
             aoAdicionar={(v) => onAdicionarLista("local", v)} />
         </div>
-        <Button variant="outline" className="h-10 self-end" onClick={() => { setQ(""); setNota(""); setMes("todos"); setData(""); setVeic(""); setLocal(""); }}>Limpar</Button>
+        <Button variant="outline" className="h-10 self-end gap-2" onClick={() => { setQ(""); setNota(""); setMes("todos"); setData(""); setVeic(""); setLocal(""); }}><BrushCleaning className="h-4 w-4" />Limpar</Button>
       </CardContent></Card>
       <ListaSuspensa ariaLabel="Buscar registro" valor={q} opcoes={sugestoes} aoMudar={setQ}
         placeholder="Buscar placa, motorista, NF, cliente, local..." rotuloBusca="Buscar placa, motorista, NF, cliente, local..."
