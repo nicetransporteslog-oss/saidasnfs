@@ -15,6 +15,8 @@ const COR = {
   texto: "#ffffff", dim: "#ffffff", laranja: "#ff6b35", laranja2: "#ffb703",
   aco: "#00e5ff", ok: "#39ff14", warn: "#ffd166", ruim: "#f72585", grid: "rgba(255,255,255,0.10)",
 };
+/** Paleta do KPI de barras: verde, azul, amarelo, roxo e rosa (cores do print de referência). */
+const CORES_BARRAS = ["#50CD89", "#009EF7", "#FFC700", "#7239EA", "#F1416C"];
 /** Fundos vibrantes com cor de texto escolhida para contraste. */
 type TemaKpi = { fundo: string; texto: string };
 const TEMA_PADRAO: TemaKpi = { fundo: "#2d6cff", texto: "#ffffff" };
@@ -333,7 +335,9 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
                   <YAxis yAxisId="viagens" orientation="right" allowDecimals={false} tick={{ fill: "#ffffff", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} width={mobile ? 24 : 28} />
                   <Tooltip {...dica} formatter={(valor: number, nome: string) => [nome === "Viagens" ? fmt(valor) : fmt(valor, 2), nome]} />
                   <Legend wrapperStyle={{ color: "#ffffff", fontSize: mobile ? 10 : 11 }} />
-                  <Bar yAxisId="peso" dataKey="peso" name="Peso (kg)" fill={COR.laranja} fillOpacity={0.8} radius={[4, 4, 0, 0]} />
+                  <Bar yAxisId="peso" dataKey="peso" name="Peso (kg)" radius={[4, 4, 0, 0]}>
+                    {dados.porDia.map((_, i) => <Cell key={i} fill={CORES_BARRAS[i % CORES_BARRAS.length]} />)}
+                  </Bar>
                   <Line yAxisId="viagens" type="monotone" dataKey="viagens" name="Viagens" stroke={COR.aco} strokeWidth={2} dot={{ r: 2.5 }} />
                 </ComposedChart>
               </ResponsiveContainer>
@@ -363,7 +367,9 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
                   <XAxis type="number" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#ffffff", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} />
                   <YAxis type="category" dataKey="empresa" width={mobile ? 78 : 112} tick={{ fill: "#ffffff", fontSize: mobile ? 9 : 9.5 }} axisLine={false} tickLine={false} />
                   <Tooltip {...dica} formatter={(valor: number) => [fmt(valor, 2), "Peso (kg)"]} />
-                  <Bar dataKey="peso" fill={COR.laranja} radius={[0, 4, 4, 0]} barSize={13} />
+                  <Bar dataKey="peso" radius={[0, 4, 4, 0]} barSize={13}>
+                    {dados.porCliente.slice(0, 15).map((_, i) => <Cell key={i} fill={CORES_BARRAS[i % CORES_BARRAS.length]} />)}
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -377,7 +383,9 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
                   <XAxis type="number" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#ffffff", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} />
                   <YAxis type="category" dataKey="motorista" width={mobile ? 70 : 92} tick={{ fill: "#ffffff", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} />
                   <Tooltip {...dica} formatter={(valor: number, _nome: string, props: { payload?: { viagens?: number } }) => [fmt(valor, 2), `Peso (kg) · ${props.payload?.viagens ?? 0} viagem(ns)`]} />
-                  <Bar dataKey="peso" fill={COR.aco} radius={[0, 4, 4, 0]} barSize={13} />
+                  <Bar dataKey="peso" radius={[0, 4, 4, 0]} barSize={13}>
+                    {dados.porMotorista.slice(0, 15).map((_, i) => <Cell key={i} fill={CORES_BARRAS[i % CORES_BARRAS.length]} />)}
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -406,7 +414,8 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
                 <XAxis dataKey="veiculo" tick={{ fill: "#ffffff", fontSize: mobile ? 8 : 9.5, textAnchor: "end" }} angle={mobile ? -50 : 0} textAnchor="end" interval={0} height={mobile ? 88 : 52} axisLine={false} tickLine={false} />
                 <YAxis tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#ffffff", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} width={mobile ? 34 : 42} />
                 <Tooltip {...dica} formatter={(valor: number, _nome: string, props: { payload?: { viagens?: number; nfs?: number } }) => [fmt(valor, 2), `Peso (kg) · ${props.payload?.viagens ?? 0} viagem(ns) · ${props.payload?.nfs ?? 0} NFs`]} />
-                <Bar dataKey="peso" fill={COR.laranja} fillOpacity={0.85} radius={[5, 5, 0, 0]} maxBarSize={34}>
+                <Bar dataKey="peso" radius={[5, 5, 0, 0]} maxBarSize={34}>
+                  {dados.porVeiculo.map((_, i) => <Cell key={i} fill={CORES_BARRAS[i % CORES_BARRAS.length]} />)}
                   <LabelList dataKey="viagens" position="top" fill="#ffffff" fontSize={mobile ? 9 : 11} fontWeight={700} />
                 </Bar>
               </BarChart>
