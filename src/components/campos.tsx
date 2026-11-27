@@ -36,6 +36,8 @@ type SuspensaProps = {
   disabled?: boolean;
   /** Versão enxuta para uso dentro de tabelas. */
   compacto?: boolean;
+  /** Deixa o texto do botão (inclusive o placeholder) em negrito. */
+  negrito?: boolean;
   /** Chamado quando um valor novo é digitado no campo "Novo", para persistir na lista mestra. */
   aoAdicionar?: ((v: string) => void) | undefined;
 };
@@ -44,7 +46,7 @@ type SuspensaProps = {
 export function ListaSuspensa({
   valor, opcoes, aoMudar, placeholder = "Selecione", rotuloBusca = "Pesquisar...", rotuloNovo = "Novo",
   permitirNovo = false, multiplo = false, limite, mensagemSucesso = "Adicionado com sucesso",
-  renderizar, formatarNovo, className = "", ariaLabel, disabled = false, aoAdicionar, compacto = false,
+  renderizar, formatarNovo, className = "", ariaLabel, disabled = false, aoAdicionar, compacto = false, negrito = false,
 }: SuspensaProps) {
   const [busca, setBusca] = useState("");
   const [novo, setNovo] = useState("");
@@ -75,9 +77,9 @@ export function ListaSuspensa({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" disabled={disabled} aria-label={ariaLabel ?? placeholder} className={`flex w-full min-w-0 flex-wrap items-center rounded-md border-2 border-primary/40 bg-primary/10 text-left disabled:cursor-not-allowed disabled:opacity-60 ${compacto ? "min-h-7 gap-1 px-1.5 py-0.5 text-[11px] leading-tight" : "min-h-10 gap-2 px-3 py-2 text-sm leading-tight"} ${className}`}>
+        <button type="button" disabled={disabled} aria-label={ariaLabel ?? placeholder} className={`flex w-full min-w-0 flex-wrap items-center rounded-md border-2 border-primary/40 bg-primary/10 text-left disabled:cursor-not-allowed disabled:opacity-60 ${negrito ? "font-bold" : ""} ${compacto ? "min-h-7 gap-1 px-1.5 py-0.5 text-[11px] leading-tight" : "min-h-10 gap-2 px-3 py-2 text-sm leading-tight"} ${className}`}>
           {sel.length === 0
-            ? <span className="font-normal text-muted-foreground">{placeholder}</span>
+            ? <span className={`${negrito ? "font-bold" : "font-normal"} text-muted-foreground`}>{placeholder}</span>
             : sel.map((o) => <span key={o} className={`rounded bg-primary font-bold text-primary-foreground ${compacto ? "px-1 py-0 text-[10px]" : "px-2 py-1"}`}>{renderizar ? renderizar(o) : o}</span>)}
         </button>
       </PopoverTrigger>

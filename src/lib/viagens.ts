@@ -98,11 +98,11 @@ export function abastecimentoAcumulado(vs: Viagem[]) {
   return [...m.values()].sort((a, b) => b.mes.localeCompare(a.mes) || a.veiculo.localeCompare(b.veiculo, "pt-BR"));
 }
 
-type ItemCombustivel = { litros: number; valor: number; km: number };
+export type ItemCombustivel = { litros: number; valor: number; km: number };
 
 /** Itens de abastecimento que ainda não foram marcados como processados.
  *  Compartilhado pelo ranking por veículo e pelo resumo único de combustível. */
-function itensCombustivel(v: Viagem, processados: ReadonlySet<string>): ItemCombustivel[] {
+export function itensCombustivel(v: Viagem, processados: ReadonlySet<string> = new Set()): ItemCombustivel[] {
   if (v.abastecimentos?.length) {
     return v.abastecimentos
       .map((a, i) => ({ a, chave: `${v.id}|${a.id ?? i}` }))

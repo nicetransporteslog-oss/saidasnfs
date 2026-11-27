@@ -3,7 +3,7 @@ import {
   Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, Line, ComposedChart,
   Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
-import { abastecimentoPorVeiculo, formatarPlaca, nfsValidas, pesoPorCaminhao, pesoPorDia, pesoPorProduto, pesoViagem, resumoCombustivel, type Viagem } from "@/lib/viagens";
+import { abastecimentoPorVeiculo, formatarPlaca, itensCombustivel, nfsValidas, pesoPorCaminhao, pesoPorDia, pesoPorProduto, pesoViagem, resumoCombustivel, type Viagem } from "@/lib/viagens";
 import { BrushCleaning, ExternalLink, FileText, Fuel, MapPin, Route, Scale, Share2, Truck, UserRound } from "lucide-react";
 import { LocalEntrega, PlacaVeiculo } from "@/components/Identificacao";
 import { toast } from "sonner";
@@ -76,6 +76,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
   const mobile = useIsMobile();
   const [busca, setBusca] = useState("");
   const [buscaLonga, setBuscaLonga] = useState("");
+  const [buscaCombustivel, setBuscaCombustivel] = useState("");
   const [ordem, setOrdem] = useState<{ chave: ChaveOrdem; dir: 1 | -1 }>({ chave: "peso", dir: -1 });
 
   const dados = useMemo(() => {
@@ -146,9 +147,24 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
     const totalAbastecimentos = abastecimentoVeiculos.reduce((s, a) => s + a.abastecimentos, 0);
     const combustivel = resumoCombustivel(viagens, abastecimentosProcessados);
 
+    /** Texto pesquisável de cada veículo com abastecimento: placa, motorista, local, forma de pagamento e valores. */
+    const textoCombustivel = new Map<string, string>();
+    const processados = abastecimentosProcessados ?? new Set<string>();
+    for (const v of viagens) {
+      const itens = itensCombustivel(v, processados);
+      if (!itens.length) continue;
+      const placa = formatarPlaca(v.veiculo) || "-";
+      const partes = [
+        placa, v.motorista, v.localAbastecimento, v.formaPagamento,
+        ...(v.abastecimentos ?? []).flatMap((a) => [a.local, a.formaPagamento]),
+        ...itens.flatMap((i) => [fmt(i.litros, 3), fmt(i.valor, 2)]),
+      ].filter(Boolean);
+      textoCombustivel.set(placa, `${textoCombustivel.get(placa) ?? ""} ${partes.join(" ")}`);
+    }
+
     return { notas, totalPeso, totalQtde, totalNfs, motoristas, motoristasComoAjudante: motoristasComoAjudante.size, veiculos, viagensLongas,
       porCliente, clientesAtendidos, porMotorista, motoristaTop, porDia, porProduto, porVeiculo, veiculoTop,
-      abastecimentoVeiculos, totalLitros, totalValor, totalAbastecimentos, combustivel };
+      abastecimentoVeiculos, totalLitros, totalValor, totalAbastecimentos, combustivel, textoCombustivel };
   }, [viagens, motoristasCadastrados, locaisViagem, abastecimentosProcessados]);
 
   const linhas = useMemo(() => {
@@ -181,6 +197,14 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
         .some((campo) => texto(campo).toLocaleLowerCase("pt-BR").includes(q)))
       .sort((a, b) => b.v.data.localeCompare(a.v.data));
   }, [dados.viagensLongas, buscaLonga, locaisViagem]);
+
+  /** Busca do card de combustível: placa, motorista, local, pagamento ou valores. */
+  const veiculosCombustivel = useMemo(() => {
+    const q = buscaCombustivel.trim().toLocaleLowerCase("pt-BR");
+    if (!q) return dados.abastecimentoVeiculos;
+    return dados.abastecimentoVeiculos.filter((a) =>
+      `${a.veiculo} ${dados.textoCombustivel.get(a.veiculo) ?? ""}`.toLocaleLowerCase("pt-BR").includes(q));
+  }, [dados.abastecimentoVeiculos, dados.textoCombustivel, buscaCombustivel]);
 
   const alternarOrdem = (chave: ChaveOrdem) =>
     setOrdem((o) => ({ chave, dir: o.chave === chave ? (o.dir === -1 ? 1 : -1) : -1 }));
@@ -390,7 +414,10 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
           </div>
         </Painel>
 
-        <Painel titulo="Combustível abastecido por veículo" hint={`${fmt(dados.totalLitros, 2)} L · ${fmt(dados.totalValor, 2)} reais · ${fmt(dados.totalAbastecimentos)} abastecimento(s)`}>
+        <Painel titulo="Combustível abastecido por veículo" hint={`${fmt(dados.totalLitros, 2)} L · ${fmt(dados.totalValor, 2)} reais · ${fmt(dados.totalAbastecimentos)} abastecimento(s)${buscaCombustivel ? ` · ${veiculosCombustivel.length} de ${dados.abastecimentoVeiculos.length} veículo(s)` : ""}`}>
+          <div className="dash-tabela-controles">
+            <CampoPesquisa valor={buscaCombustivel} aoMudar={setBuscaCombustivel} placeholder="Buscar veículo, motorista, local ou valor..." ariaLabel="Pesquisar abastecimento por combustível" />
+          </div>
           <div className="dash-tabela-rolagem lista-cartoes">
             <table className="dash-tabela">
               <thead>
@@ -404,7 +431,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
                 </tr>
               </thead>
               <tbody>
-                {dados.abastecimentoVeiculos.map((a, i) => (
+                {veiculosCombustivel.map((a, i) => (
                   <tr key={a.veiculo}>
                     <td data-label="Posição">{i + 1}º</td>
                     <td data-label="Veículo"><PlacaVeiculo texto={a.veiculo} mini /></td>
@@ -419,7 +446,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
                     </td>
                   </tr>
                 ))}
-                {dados.abastecimentoVeiculos.length === 0 && <tr><td colSpan={6} className="dash-vazio">Nenhum abastecimento registrado no período.</td></tr>}
+                {veiculosCombustivel.length === 0 && <tr><td colSpan={6} className="dash-vazio">{buscaCombustivel ? "Nenhum abastecimento encontrado para esta pesquisa." : "Nenhum abastecimento registrado no período."}</td></tr>}
               </tbody>
               <tfoot>
                 <tr>

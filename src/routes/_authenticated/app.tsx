@@ -483,6 +483,7 @@ function Dashboard({ vs, listas, motoristas, locaisViagem, abastecimentosLimpos,
           ariaLabel="Filtrar mês" placeholder="Todos os meses" rotuloBusca="Pesquisar mês..."
           valor={mes === "todos" ? "" : fmtMes(mes)} opcoes={meses.map(fmtMes)}
           aoMudar={(v) => { setMes(v ? mesDeRotulo(v) : "todos"); setDia(null); }}
+          negrito
           className="sm:w-44"
         />
         <ListaSuspensa
@@ -490,24 +491,28 @@ function Dashboard({ vs, listas, motoristas, locaisViagem, abastecimentosLimpos,
           valor={cam === "todos" ? "" : cam} opcoes={todosCam}
           aoMudar={(v) => { setCam(v || "todos"); setDia(null); }}
           renderizar={(o) => <PlacaVeiculo texto={o} compacta />}
+          negrito
           className="sm:w-44"
         />
         <ListaSuspensa
           ariaLabel="Filtrar dia" placeholder="Todos os dias" rotuloBusca="Pesquisar dia..."
           valor={dia ?? ""} opcoes={dias.map(fmtDataCheio)}
           aoMudar={(v) => setDia(v ? v.split("/").reverse().join("-") : null)}
+          negrito
           className="sm:w-44"
         />
         <ListaSuspensa
           ariaLabel="Filtrar produto" placeholder="Todos os produtos" rotuloBusca="Pesquisar produto..."
           valor={produto === "todos" ? "" : produto} opcoes={produtos}
           aoMudar={(v) => { setProduto(v || "todos"); setDia(null); }}
+          negrito
           className="sm:w-44"
         />
         <ListaSuspensa
           ariaLabel="Filtrar local" placeholder="Todos os locais" rotuloBusca="Pesquisar local..."
           valor={local === "todos" ? "" : local} opcoes={locais}
           aoMudar={(v) => { setLocal(v || "todos"); setDia(null); }}
+          negrito
           className="sm:w-44"
         />
         <ListaSuspensa
@@ -515,6 +520,7 @@ function Dashboard({ vs, listas, motoristas, locaisViagem, abastecimentosLimpos,
           valor={motorista === "todos" ? "" : motorista} opcoes={motoristasDisponiveis}
           aoMudar={(v) => { setMotorista(v || "todos"); setDia(null); }}
           renderizar={(o) => <span className="inline-flex items-center gap-1"><UserRound className="h-3.5 w-3.5" />{o}</span>}
+          negrito
           className="sm:w-44"
         />
         <ListaSuspensa
@@ -523,6 +529,7 @@ function Dashboard({ vs, listas, motoristas, locaisViagem, abastecimentosLimpos,
           opcoes={["Viagens longas", "Viagens curtas"]}
           aoMudar={(v) => { setLonga(v === "Viagens longas" ? "longas" : v === "Viagens curtas" ? "curtas" : "todas"); setDia(null); }}
           renderizar={(o) => <span className="inline-flex items-center gap-1"><RouteIcon className="h-3.5 w-3.5" />{o}</span>}
+          negrito
           className="sm:w-44"
         />
         <button
