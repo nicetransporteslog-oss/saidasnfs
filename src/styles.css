@@ -190,7 +190,7 @@
   /* Paleta do tema claro */
   --texto: #000000;
   --branco: #ffffff;
-  --fundo-app: oklch(0.95 0 0);
+  --fundo-app: oklch(0.29 0 0);
   --azul-escuro: #0b2a4a;
   --neon-blue: var(--azul-escuro);
   --neon-pink: var(--azul-escuro);
