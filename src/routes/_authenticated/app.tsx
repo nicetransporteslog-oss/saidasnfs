@@ -28,8 +28,9 @@ const Logs = lazy(() => import("@/components/Logs").then((m) => ({ default: m.Lo
 const Carregando = () => <div className="py-10 text-center text-sm text-muted-foreground" aria-live="polite">Carregando...</div>;
 
 /** Abastecimentos já conferidos no Cadastro: ficam fora do card do painel até que novos sejam incluídos. */
-const CHAVE_ABASTECIMENTOS_LIMPOS = "nc-abastecimentos-limpos";
+const CHAVE_ABASTECIMENTOS_LIMPOS = "nc-abastecimentos-limpos-v2";
 const carregarAbastecimentosLimpos = (): string[] => {
+  try { localStorage.removeItem("nc-abastecimentos-limpos"); } catch { /* sem armazenamento local */ }
   try { return JSON.parse(localStorage.getItem(CHAVE_ABASTECIMENTOS_LIMPOS) ?? "[]") as string[]; }
   catch { return []; }
 };
@@ -332,9 +333,10 @@ function App() {
   /** Ignores registros antigos da aba de programação, que foi removida. */
   const viagens = useMemo(() => vs.filter((v) => !v.ehProgramacao), [vs]);
   /** Ao salvar no Cadastro, esvazia o card de combustível: os abastecimentos atuais viram "conferidos". */
-  const limparCardAbastecimento = (salva: Viagem) => {
+  const limparCardAbastecimento = (salva: Viagem, anterior?: Viagem | null) => {
     const chaves = new Set<string>();
-    for (const v of [...vs, salva]) {
+    for (const v of [anterior, salva]) {
+      if (!v) continue;
       if (v.abastecimentos?.length) v.abastecimentos.forEach((a, i) => chaves.add(`${v.id}|${a.id ?? i}`));
       else if (Number(v.litrosCombustivel) || Number(v.valorAbastecido)) chaves.add(`${v.id}|legado`);
     }
@@ -414,7 +416,7 @@ function App() {
           onAdicionarLista={adicionarNaLista}
           onSave={async (v) => {
           try {
-            await gravarViagem(v); setVs((p) => atualizarViagens(p, v)); sincronizarListasComViagem(v); limparCardAbastecimento(v);
+            await gravarViagem(v); setVs((p) => atualizarViagens(p, v)); sincronizarListasComViagem(v); limparCardAbastecimento(v, editando);
             setUltimoCadastroId(v.id);
             try { localStorage.setItem(CHAVE_ULTIMO_CADASTRO, v.id); } catch { /* sem armazenamento local */ }
             void registrarLog(editando ? "Editou viagem" : "Cadastrou viagem", editando ? descreverEdicao(editando, v) : detalhesViagem(v), editando ? "EDICAO" : "CRIACAO");

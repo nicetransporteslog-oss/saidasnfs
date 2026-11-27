@@ -236,8 +236,8 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
 
   const combustivel = dados.combustivel;
   const precoMedio = combustivel.litros ? combustivel.valor / combustivel.litros : 0;
-  const consumoMedio = combustivel.litros ? combustivel.km / combustivel.litros : 0;
-  const custoPorKm = combustivel.km ? combustivel.valor / combustivel.km : 0;
+  const litrosPorAbastecimento = combustivel.abastecimentos ? combustivel.litros / combustivel.abastecimentos : 0;
+  const valorPorAbastecimento = combustivel.abastecimentos ? combustivel.valor / combustivel.abastecimentos : 0;
   const veiculoCombustivelTop = dados.abastecimentoVeiculos[0];
   const motoristaCombustivelTop = combustivel.motoristaTop;
 
@@ -283,10 +283,10 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
           </div>
           <div className="dash-combustivel-detalhes">
             <div><span>Preço médio</span><strong>R$ {fmt(precoMedio, 2)}/L</strong></div>
-            <div><span>KM abastecidos</span><strong>{fmt(combustivel.km)} km</strong></div>
-            <div><span>Consumo médio</span><strong>{fmt(consumoMedio, 2)} km/L</strong></div>
-            <div><span>Custo por km</span><strong>R$ {fmt(custoPorKm, 2)}</strong></div>
-            <div><span>Veículo com mais litros</span><strong>{formatarPlaca(veiculoCombustivelTop?.veiculo ?? "") || "—"} · {fmt(veiculoCombustivelTop?.litros ?? 0, 2)} L</strong></div>
+            <div><span>Litros por abastecimento</span><strong>{fmt(litrosPorAbastecimento, 2)} L</strong></div>
+            <div><span>Valor por abastecimento</span><strong>R$ {fmt(valorPorAbastecimento, 2)}</strong></div>
+            <div><span>KM informados</span><strong>{fmt(combustivel.km)} km</strong></div>
+            <div><span>Veículo mais abastecido</span><strong>{formatarPlaca(veiculoCombustivelTop?.veiculo ?? "") || "—"} · {fmt(veiculoCombustivelTop?.litros ?? 0, 2)} L · {fmt(veiculoCombustivelTop?.abastecimentos ?? 0)} abast.</strong></div>
             <div><span>Motorista com mais litros</span><strong>{motoristaCombustivelTop?.motorista ?? "SEM MOTORISTA"} · {fmt(motoristaCombustivelTop?.litros ?? 0, 2)} L</strong></div>
           </div>
         </div>
