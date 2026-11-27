@@ -190,6 +190,7 @@
   /* Paleta do tema claro */
   --texto: #000000;
   --branco: #ffffff;
+  --fundo-app: oklch(0.95 0 0);
   --azul-escuro: #0b2a4a;
   --neon-blue: var(--azul-escuro);
   --neon-pink: var(--azul-escuro);
@@ -241,6 +242,12 @@
   /* No tema claro, mantém o fundo preto dos toasts/sobreposições. */
   --cinza-escuro: #2b2b2b;
   --overlay-escuro: rgb(0 0 0 / 0.8);
+}
+
+/* Tema claro: só o fundo do aplicativo vira cinza claro; cards, fotos e demais cores seguem iguais. */
+.tema-claro body,
+.tema-claro .app-casca {
+  background-color: var(--fundo-app);
 }
 
 @layer base {
