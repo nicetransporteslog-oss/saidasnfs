@@ -514,7 +514,7 @@ div.cartao-azul-corpo button.cartao-selecionado > span:last-child { color: oklch
 }
 .dash-exp-topbar {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 22px 32px; border-bottom: 1px solid var(--dash-linha);
+  padding: 22px clamp(20px, 3vw, 56px); border-bottom: 1px solid var(--dash-linha);
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent);
   flex-wrap: wrap;
 }
@@ -533,7 +533,7 @@ div.cartao-azul-corpo button.cartao-selecionado > span:last-child { color: oklch
   border: 1px solid var(--dash-linha); padding: 8px 14px; border-radius: 999px; background: var(--dash-painel);
 }
 .dash-exp-periodo i { width: 7px; height: 7px; border-radius: 50%; background: #3ddc97; box-shadow: 0 0 8px #3ddc97; }
-.dash-exp-corpo { padding: 26px 32px 40px; }
+.dash-exp-corpo { padding: 26px clamp(20px, 3vw, 56px) 40px; }
 .dash-kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin-bottom: 22px; }
 .dash-kpi {
   border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 12px; padding: 16px 16px 14px;

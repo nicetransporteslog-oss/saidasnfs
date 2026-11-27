@@ -69,7 +69,7 @@ export function Logs({ ativo }: { ativo?: boolean }) {
         </div>
       </CardHeader>
       <CardContent className="space-y-3 pt-4">
-        <div className="grid gap-3 md:grid-cols-[1fr_220px_220px]">
+        <div className="grid gap-3 md:grid-cols-[1fr_220px_220px] xl:grid-cols-[1fr_300px_300px]">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" style={{ width: "clamp(12px,calc(0.6vw + 8px),16px)", height: "clamp(12px,calc(0.6vw + 8px),16px)" }} aria-label="Pesquisar logs" />
             <Input

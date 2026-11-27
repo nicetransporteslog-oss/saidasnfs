@@ -373,7 +373,7 @@ function App() {
   return (
     <div className="app-casca min-h-screen bg-background pb-36 md:pb-8">
       <header className="sticky top-0 z-30 bg-secondary text-secondary-foreground shadow-md">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-3 py-2.5 sm:px-4 sm:py-3">
+        <div className="mx-auto flex w-full max-w-[1920px] items-center gap-3 px-3 py-2.5 sm:px-5 sm:py-3 lg:px-8">
           <div className="flex items-center gap-2" title="HERA METAIS">
             <img
               src="/logo-hera.png"
@@ -399,7 +399,7 @@ function App() {
         </div>
         <div className="hazard" />
       </header>
-      <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); recarregarDados(); }} className="mx-auto max-w-6xl px-4 pt-4">
+      <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); recarregarDados(); }} className="mx-auto w-full max-w-[1920px] px-3 pt-4 sm:px-5 lg:px-8">
         <TabsList className="app-nav fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-3 rounded-none border-t-2 border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:grid-cols-6 md:rounded-xl md:border-2 md:p-1.5 md:shadow-sm">
           <TabsTrigger value="dash" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><LayoutDashboard className="h-4 w-4" />Painel</TabsTrigger>
           <TabsTrigger value="notas" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ListChecks className="h-4 w-4" />Notas</TabsTrigger>
@@ -764,7 +764,7 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
           <CardTitle className="font-display uppercase">{inicial ? "Editar viagem" : "Dados da viagem"}</CardTitle>
         </CardHeader>
         <CardContent className="cartao-azul-corpo space-y-4">
-          <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
             <div className="space-y-1"><Label>Data</Label><CampoData value={f.data} onChange={(v) => set("data", v)} diasComCadastro={diasComCadastro} /></div>
             <div className="space-y-1"><Label>Veículo (placa)</Label>
               <ListaSuspensa
@@ -792,7 +792,7 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
               <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:text-foreground" title="Limpar valores estabelecidos" aria-label="Limpar valores estabelecidos"
                 onClick={() => { set("pesoEstabelecido", 0); set("qtdeEstabelecida", 0); toast.success("Valores estabelecidos limpos"); }}><BrushCleaning className="h-4 w-4" /></Button>
             </div>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
               <div className="space-y-0.5"><Label className="text-[11px]">Qtde. estabelecida (volumes)</Label><Input className="h-9" type="number" inputMode="numeric" value={f.qtdeEstabelecida || ""} onChange={(e) => set("qtdeEstabelecida", Number(e.target.value))} placeholder="0" /></div>
               <div className="space-y-0.5"><Label className="text-[11px]">Peso estabelecido (kg)</Label><Input className="h-9" type="number" inputMode="decimal" value={f.pesoEstabelecido || ""} onChange={(e) => set("pesoEstabelecido", Number(e.target.value))} placeholder="0" /></div>
               <div className="space-y-0.5 rounded border border-primary/30 bg-card px-2 py-1">
@@ -803,7 +803,7 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
                 <span className="block text-[10px] font-black uppercase tracking-wide text-muted-foreground">Saldo peso</span>
                 <p className={`font-display text-xl font-black ${saldoPeso > 0 ? "text-blue-600" : saldoPeso < 0 ? "text-red-600" : "text-foreground"}`}>{kgSaldo(saldoPeso)}</p>
               </div>
-              <p className="text-[10px] text-muted-foreground sm:col-span-2">Azul = acima do estabelecido · vermelho = abaixo · zerado = sem saldo</p>
+              <p className="text-[10px] text-muted-foreground sm:col-span-2 xl:col-span-4">Azul = acima do estabelecido · vermelho = abaixo · zerado = sem saldo</p>
             </div>
           </div>
 
@@ -828,7 +828,7 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
 
           <div className="space-y-2 border-t-2 border-primary/30 pt-3">
             <h3 className="font-display text-sm font-black uppercase text-primary">Fotos e documentos</h3>
-            <div className="grid gap-3 md:grid-cols-4">
+            <div className="grid gap-3 md:grid-cols-4 xl:grid-cols-8">
               <Upload label="Fotos da carga" value={f.fotosCarga ?? []} onChange={(a) => set("fotosCarga", a)} />
               <Upload label="Romaneio de embarque" value={f.romaneio ?? []} onChange={(a) => set("romaneio", a)} />
               <Upload label="CT-e" value={f.cte ?? []} onChange={(a) => set("cte", a)} />
@@ -885,7 +885,7 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
     .filter((v) => !local.trim() || v.nfs.some((n) => [n.local, n.cliente].some((campo) => campo.toUpperCase().includes(local.trim().toUpperCase()))));
   return (
     <div className="space-y-3">
-      <Card className="cartao-azul"><div className="cartao-azul-cabecalho"><p className="font-display text-sm font-black uppercase tracking-wide">Pesquisa e filtros</p><span className="text-xs opacity-80">NF · Mês · Data · Veículo · Local</span></div><CardContent className="cartao-azul-corpo grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+      <Card className="cartao-azul"><div className="cartao-azul-cabecalho"><p className="font-display text-sm font-black uppercase tracking-wide">Pesquisa e filtros</p><span className="text-xs opacity-80">NF · Mês · Data · Veículo · Local</span></div><CardContent className="cartao-azul-corpo grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 xl:grid-cols-8">
         <div className="space-y-1"><Label>Nota fiscal</Label>
           <ListaSuspensa ariaLabel="Nota fiscal" valor={nota} opcoes={sugestoesNf} aoMudar={setNota}
             placeholder="Pesquisar nota fiscal..." rotuloBusca="Pesquisar nota fiscal..." permitirNovo rotuloNovo="Número da nota" mensagemSucesso="Nota adicionada com sucesso" />
@@ -1115,7 +1115,7 @@ function GerenciarListas({ listas, onChange }: { listas: Listas; onChange: (l: L
     setEditando(null); toast.success("Item alterado com sucesso");
   };
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
       {grupos.map(([k, t]) => (
         <Card key={k} className="cartao-azul min-w-0"><CardHeader className="cartao-azul-cabecalho"><CardTitle>{t}</CardTitle></CardHeader>
           <CardContent className="cartao-azul-corpo space-y-3">
