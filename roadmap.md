@@ -9,8 +9,3 @@
 - [x] Adicionar o botão de backup para administradores no Painel Principal.
 - [x] Agendar o backup diário às 07:00 de Brasília.
 - [x] Testar o envio sem duplicações e conferir a tela e o job.
-- [x] Skeleton screens, estado vazio e aviso de erro de carregamento/sincronização.
-- [x] Torre de controle com resumo, filtros rápidos e busca instantânea.
-- [x] Kanban dinâmico por placa e por status, além de tabela com ordenação e exportação CSV/Excel.
-- [x] Cores fixas das 15 placas da frota com normalização de texto.
-- [x] Validação de placa, data, pesos e número de NF antes de salvar.
