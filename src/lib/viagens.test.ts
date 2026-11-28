@@ -23,10 +23,10 @@ describe("pesquisa, edição e produtos", () => {
     expect(pesquisarNotas(vs, "", "2026-11-02", "aaa")).toHaveLength(1);
     expect(pesquisarNotas(vs, "", "2026-11-02", "bbb")).toHaveLength(0);
   });
-  it("total da pesquisa só soma notas válidas de viagens concluídas", () => {
+  it("total da pesquisa soma notas válidas de todas as viagens visíveis", () => {
     const fechada = { ...v("fechada", "2026-11-21", "AAA", [100]), viagem: true };
     const cancelada = { ...fechada, id: "cancelada", nfs: fechada.nfs.map((n) => ({ ...n, tipo: "CANCELADA" })) };
-    expect(pesoNotasPesquisa(pesquisarNotas([...vs, fechada, cancelada], "", "", ""))).toBe(100);
+    expect(pesoNotasPesquisa(pesquisarNotas([...vs, fechada, cancelada], "", "", ""))).toBe(300);
   });
   it("soma peso das notas e saída por produto sem misturar produtos", () => {
     const a = { ...v("a", "2026-11-21", "AAA", [100]), viagem: true, produto: "perfil", saida: 150 };
@@ -35,10 +35,10 @@ describe("pesquisa, edição e produtos", () => {
       { produto: "SUCATA", peso: 100, saida: 150, viagens: 1, nfs: 1 },
     ]);
   });
-  it("produtos excluem viagens abertas e notas reagendadas, canceladas e devolução", () => {
+  it("produtos incluem viagens abertas, mas não somam notas reagendadas, canceladas e devolução", () => {
     const a = { ...v("a", "2026-11-21", "AAA", [100]), viagem: true, produto: "PERFIL" };
     const excluidas = ["REAGENDADA", "CANCELADA", "DEVOLUÇÃO"].map((tipo) => ({ ...a, id: tipo, nfs: a.nfs.map((n) => ({ ...n, tipo })) }));
-    expect(pesoPorProduto([a, { ...a, id: "aberta", viagem: false }, ...excluidas])[0]).toMatchObject({ peso: 100, viagens: 4, nfs: 1 });
+    expect(pesoPorProduto([a, { ...a, id: "aberta", viagem: false }, ...excluidas])[0]).toMatchObject({ peso: 200, viagens: 5, nfs: 2 });
   });
   it("edição substitui a viagem sem duplicar e preserva os anexos", () => {
     const atualizada = { ...v("1", "2026-11-01", "AAA-1", [500]), fotosCarga: ["foto.jpg"], romaneio: ["romaneio.pdf"], nfAcompanhar: "999", viagem: true };

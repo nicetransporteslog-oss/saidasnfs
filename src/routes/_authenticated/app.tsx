@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel, unificarNomesNuvem } from "@/lib/viagens-db";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Route as RouteIcon, Scale, Printer, Download, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle } from "lucide-react";
+import { AlertCircle, BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Route as RouteIcon, Scale, Printer, Download, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,10 +15,13 @@ import { registrarLog } from "@/lib/logs";
 import { backupGoogleSheets } from "@/lib/backup.functions";
 import { fmtMes, mesDeRotulo } from "@/lib/datas";
 import { Switch } from "@/components/ui/switch";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CampoData, ListaSuspensa, LocalPicker, Upload } from "@/components/campos";
 import { Ajudante, LocalEntrega, Motorista, PlacaVeiculo } from "@/components/Identificacao";
+import { TorreDeControle } from "@/components/torre-controle";
+import { validarViagem, type CampoErro, type ErrosCadastro } from "@/lib/torre";
 import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferencaViagem, kgComSinal, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, abastecimentoAcumulado, pesoProdutoMesVeiculo, pesoProdutoLocal, veiculosMaisViagens, normalizarLista, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, situacoesNota, aplicarSituacoesNota, semNumeroNF, type Listas, type Viagem, type NF, type Abastecimento } from "@/lib/viagens";
 
 /** Módulos pesados carregados sob demanda: gráficos, fichas e logs não travam o primeiro render. */
@@ -26,6 +29,26 @@ const DashboardExpedicao = lazy(() => import("@/components/DashboardExpedicao"))
 const FichaViagem = lazy(() => import("@/components/FichaViagem").then((m) => ({ default: m.FichaViagem })));
 const Logs = lazy(() => import("@/components/Logs").then((m) => ({ default: m.Logs })));
 const Carregando = () => <div className="py-10 text-center text-sm text-muted-foreground" aria-live="polite">Carregando...</div>;
+
+/** Placeholder das primeiras telas enquanto registros e listas não chegaram. */
+function PainelSkeleton() {
+  return (
+    <div className="space-y-4" role="status" aria-label="Carregando painel">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => (
+          <Card key={i}><CardContent className="space-y-3 p-4"><Skeleton className="h-3 w-24" /><Skeleton className="h-9 w-full" /></CardContent></Card>
+        ))}
+      </div>
+      <Card><CardContent className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-3">
+        {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-10" />)}
+      </CardContent></Card>
+      <div className="grid gap-3 lg:grid-cols-2">
+        <Skeleton className="h-64" /><Skeleton className="h-64" />
+      </div>
+      <span className="sr-only">Carregando dados da operação...</span>
+    </div>
+  );
+}
 
 /** Abastecimentos já conferidos no Cadastro: ficam fora do card do painel até que novos sejam incluídos. */
 const CHAVE_ABASTECIMENTOS_LIMPOS = "nc-abastecimentos-limpos-v2";
@@ -255,22 +278,41 @@ function App() {
   const listasRef = useRef(listas);
   const [admin, setAdmin] = useState(false);
   const [semAcesso, setSemAcesso] = useState(false);
+  const [carregando, setCarregando] = useState(true);
+  const [erroCarga, setErroCarga] = useState<string | null>(null);
   const [modoClaro, setModoClaro] = useState(() => localStorage.getItem("nc-tema") === "claro");
   const [abastecimentosLimpos, setAbastecimentosLimpos] = useState<string[]>(carregarAbastecimentosLimpos);
   const [ultimoCadastroId, setUltimoCadastroId] = useState<string>(carregarUltimoCadastro);
   const [backupEmAndamento, setBackupEmAndamento] = useState(false);
   const chamarBackupGoogle = useServerFn(backupGoogleSheets);
   const nav = useNavigate(); const qc = useQueryClient();
-  const erro = (e: unknown) => toast.error("Não foi possível salvar: " + (e instanceof Error ? e.message : "erro"));
+  const erro = (e: unknown, mensagem = "Não foi possível salvar") => {
+    const texto = `${mensagem}: ${e instanceof Error ? e.message : "erro"}`;
+    setErroCarga(texto);
+    toast.error(texto);
+  };
   /** Recarrega registros e listas ao trocar de aba ou ao voltar para a janela. */
-  const recarregarDados = () => {
-    carregarViagens().then((lista) => setVs(lista.map((v) => ({ ...v, nfs: v.nfs.map((n) => ({ ...n, id: n.id ?? crypto.randomUUID() })) })))).catch(() => {});
-    carregarListasNuvem().then((l) => { listasRef.current = l; setListas(l); }).catch(() => {});
+  const recarregarDados = () => Promise.all([
+    carregarViagens()
+      .then((lista) => setVs(lista.map((v) => ({ ...v, nfs: v.nfs.map((n) => ({ ...n, id: n.id ?? crypto.randomUUID() })) }))))
+      .catch(() => setErroCarga("Não foi possível carregar as cargas. Verifique sua conexão e tente novamente.")),
+    carregarListasNuvem()
+      .then((l) => { listasRef.current = l; setListas(l); })
+      .catch(() => setErroCarga("Não foi possível carregar as listas. Verifique sua conexão e tente novamente.")),
+  ]);
+  const tentarNovamente = () => {
+    setErroCarga(null);
+    setCarregando(true);
+    void recarregarDados().finally(() => setCarregando(false));
   };
   useEffect(() => {
-    meuPapel().then((p) => { setAdmin(p === "admin"); setSemAcesso(p === null); });
-    /** Unifica grafias antigas uma vez e só depois carrega a interface. */
-    void unificarNomesNuvem().then(recarregarDados).catch(recarregarDados);
+    meuPapel().then((p) => { setAdmin(p === "admin"); setSemAcesso(p === null); })
+      .catch(() => setErroCarga("Não foi possível verificar seu acesso. Tente novamente."));
+    /** Unifica grafias antigas uma vez e só depois libera a interface. */
+    void unificarNomesNuvem()
+      .catch(() => undefined)
+      .then(recarregarDados)
+      .finally(() => setCarregando(false));
     const aoFocar = () => recarregarDados();
     window.addEventListener("focus", aoFocar);
     return () => window.removeEventListener("focus", aoFocar);
@@ -401,7 +443,24 @@ function App() {
         </div>
         <div className="hazard" />
       </header>
-      <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); recarregarDados(); }} className="mx-auto w-full max-w-[1920px] px-3 pt-4 sm:px-5 lg:px-8">
+      {erroCarga && (
+        <div className="mx-auto w-full max-w-[1920px] px-3 pt-3 sm:px-5 lg:px-8">
+          <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-500">
+            <AlertCircle className="h-5 w-5 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <p className="font-bold">Não foi possível sincronizar os dados</p>
+              <p className="text-xs opacity-90">{erroCarga}</p>
+            </div>
+            <Button size="sm" variant="outline" className="border-red-500/50 text-red-500 hover:bg-red-500/10 hover:text-red-500" onClick={tentarNovamente}>
+              <RefreshCw className="h-4 w-4" /> Tentar novamente
+            </Button>
+          </div>
+        </div>
+      )}
+      {carregando ? (
+        <div className="mx-auto w-full max-w-[1920px] px-3 pt-4 sm:px-5 lg:px-8"><PainelSkeleton /></div>
+      ) : (
+      <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); void recarregarDados(); }} className="mx-auto w-full max-w-[1920px] px-3 pt-4 sm:px-5 lg:px-8">
         <TabsList className="app-nav fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-3 rounded-none border-t-2 border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:grid-cols-6 md:rounded-xl md:border-2 md:p-1.5 md:shadow-sm">
           <TabsTrigger value="dash" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><LayoutDashboard className="h-4 w-4" />Painel</TabsTrigger>
           <TabsTrigger value="notas" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ListChecks className="h-4 w-4" />Notas</TabsTrigger>
@@ -410,7 +469,7 @@ function App() {
           <TabsTrigger value="listas" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Users className="h-4 w-4" />Listas</TabsTrigger>
           <TabsTrigger value="logs" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ScrollText className="h-4 w-4" />Logs</TabsTrigger>
         </TabsList>
-        <TabsContent value="dash"><Suspense fallback={<Carregando />}><Dashboard vs={viagens} listas={listas} motoristas={listas.motorista} locaisViagem={listas.localViagem} abastecimentosLimpos={abastecimentosLimpos} admin={admin} backupEmAndamento={backupEmAndamento} onBackup={enviarBackup} /></Suspense></TabsContent>
+        <TabsContent value="dash"><Suspense fallback={<Carregando />}><Dashboard vs={viagens} carregando={carregando} onEditar={(v) => { setEditando(v); setTab("novo"); window.scrollTo({ top: 0, behavior: "smooth" }); }} listas={listas} motoristas={listas.motorista} locaisViagem={listas.localViagem} abastecimentosLimpos={abastecimentosLimpos} admin={admin} backupEmAndamento={backupEmAndamento} onBackup={enviarBackup} /></Suspense></TabsContent>
         <TabsContent value="notas"><Notas vs={viagens} listas={listas} onAlterarSituacao={alterarSituacao} onAdicionarSituacao={adicionarSituacao} onAdicionarLista={adicionarNaLista} diasComCadastro={viagens.map((v) => v.data)} /></TabsContent>
         <TabsContent value="novo"><Cadastro key={editando?.id ?? "nova"} listas={listas} inicial={editando} diasComCadastro={viagens.map((v) => v.data)} onCancel={() => { setEditando(null); setTab("lista"); }}
           onAdicionarLista={adicionarNaLista}
@@ -436,11 +495,12 @@ function App() {
         <TabsContent value="listas"><GerenciarListas listas={listas} onChange={mudarListas} /></TabsContent>
         <TabsContent value="logs"><Suspense fallback={<Carregando />}><Logs ativo={tab === "logs"} /></Suspense></TabsContent>
       </Tabs>
+      )}
     </div>
   );
 }
 
-function Dashboard({ vs, listas, motoristas, locaisViagem, abastecimentosLimpos, admin, backupEmAndamento, onBackup }: { vs: Viagem[]; listas: Listas; motoristas: string[]; locaisViagem: string[]; abastecimentosLimpos: string[]; admin: boolean; backupEmAndamento: boolean; onBackup: () => void }) {
+function Dashboard({ vs, carregando, onEditar, listas, motoristas, locaisViagem, abastecimentosLimpos, admin, backupEmAndamento, onBackup }: { vs: Viagem[]; carregando: boolean; onEditar: (v: Viagem) => void; listas: Listas; motoristas: string[]; locaisViagem: string[]; abastecimentosLimpos: string[]; admin: boolean; backupEmAndamento: boolean; onBackup: () => void }) {
   const processados = useMemo(() => new Set(abastecimentosLimpos), [abastecimentosLimpos]);
   const meses = useMemo(() => [...new Set(vs.map((v) => v.data.slice(0, 7)))].sort(), [vs]);
   const [mes, setMes] = useState("todos");
@@ -478,6 +538,8 @@ function Dashboard({ vs, listas, motoristas, locaisViagem, abastecimentosLimpos,
 
   return (
     <div className="space-y-4">
+      <TorreDeControle vs={vs} carregando={carregando} onEditar={onEditar} />
+      <div className="border-t pt-1" />
       <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
         <ListaSuspensa
           ariaLabel="Filtrar mês" placeholder="Todos os meses" rotuloBusca="Pesquisar mês..."
@@ -601,10 +663,27 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
       : vazio(ultimaInicial);
   });
   const [salvando, setSalvando] = useState(false);
+  const [erros, setErros] = useState<ErrosCadastro>({});
+  const Erro = ({ campo }: { campo: CampoErro }) => erros[campo]
+    ? <p role="alert" className="text-[11px] font-bold text-red-500">{erros[campo]}</p>
+    : null;
+  const limparErro = (campo: CampoErro) => setErros((p) => {
+    if (!p[campo]) return p;
+    const copia: ErrosCadastro = { ...p };
+    delete copia[campo];
+    return copia;
+  });
   const notasRef = useRef<HTMLDivElement>(null);
   const notaFormRef = useRef<HTMLDivElement>(null);
-  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }));
-  const setNf = (i: number, k: keyof NF, v: string | number | boolean) => setF((p) => ({ ...p, nfs: p.nfs.map((n, j) => (j === i ? { ...n, [k]: v } : n)) }));
+  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => {
+    setF((p) => ({ ...p, [k]: v }));
+    if (k === "data" || k === "veiculo" || k === "entrada" || k === "saida") limparErro(k);
+  };
+  const setNf = (i: number, k: keyof NF, v: string | number | boolean) => {
+    setF((p) => ({ ...p, nfs: p.nfs.map((n, j) => (j === i ? { ...n, [k]: v } : n)) }));
+    limparErro("nfs");
+    limparErro("peso");
+  };
   /** Garante que todo valor novo digitado nas suspensas entre na lista mestra e apareça na próxima vez. */
   const adicionarNaLista = (chave: keyof Listas) => (valor: string) => {
     const v = (valor || "").trim();
@@ -682,7 +761,14 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
     </div>
   );
   const salvarForm = async () => {
-    if (!f.data || !f.veiculo) { toast.error("Informe data e veículo"); return; }
+    /** A última nota é apenas o rascunho "A ser adicionada" e não é salva. */
+    const notasParaSalvar = f.nfs.slice(0, -1).filter((n) => !notaVazia(n));
+    const novosErros = validarViagem({ ...f, nfs: notasParaSalvar });
+    setErros(novosErros);
+    if (Object.keys(novosErros).length > 0) {
+      toast.error("Revise os campos destacados antes de salvar");
+      return;
+    }
     setSalvando(true);
     try {
       /** O formulário "A ser adicionada" é só rascunho: só vira nota depois do botão Adicionar. */
@@ -711,9 +797,9 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
           ))}
         </div>
       </div>
-      <div className="space-y-1"><Label htmlFor={`nf-${i}`}>{n.tipoDocumento === "ORÇAMENTO" ? "Orçamento" : "Nota fiscal"}</Label><Input id={`nf-${i}`} value={n.nf} onChange={(e) => setNf(i, "nf", e.target.value)} /></div>
+      <div className="space-y-1"><Label htmlFor={`nf-${i}`}>{n.tipoDocumento === "ORÇAMENTO" ? "Orçamento" : "Nota fiscal"}</Label><Input id={`nf-${i}`} value={n.nf} aria-invalid={Boolean(erros.nfs)} className={erros.nfs ? "border-red-500" : ""} onChange={(e) => setNf(i, "nf", e.target.value)} /></div>
       <div className="space-y-1"><Label htmlFor={`qtde-${i}`}>Quantidade</Label><Input id={`qtde-${i}`} type="number" inputMode="decimal" value={n.qtde || ""} onChange={(e) => setNf(i, "qtde", Number(e.target.value))} /></div>
-      <div className="space-y-1"><Label htmlFor={`peso-${i}`}>Peso (kg)</Label><Input id={`peso-${i}`} type="number" inputMode="decimal" value={n.peso || ""} onChange={(e) => setNf(i, "peso", Number(e.target.value))} /></div>
+      <div className="space-y-1"><Label htmlFor={`peso-${i}`}>Peso (kg)</Label><Input id={`peso-${i}`} type="number" inputMode="decimal" value={n.peso || ""} aria-invalid={Boolean(erros.nfs)} className={erros.nfs ? "border-red-500" : ""} onChange={(e) => setNf(i, "peso", Number(e.target.value))} /></div>
       <div className="col-span-1 min-w-0 space-y-1 sm:col-span-2 lg:col-span-3">
         <Label>Local de entrega</Label>
         <div className="flex items-center gap-2">
@@ -777,20 +863,34 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
         </CardHeader>
         <CardContent className="cartao-azul-corpo space-y-4">
           <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
-            <div className="space-y-1"><Label>Data</Label><CampoData value={f.data} onChange={(v) => set("data", v)} diasComCadastro={diasComCadastro} /></div>
+            <div className="space-y-1">
+              <Label>Data</Label>
+              <CampoData value={f.data} onChange={(v) => set("data", v)} diasComCadastro={diasComCadastro} aria-invalid={Boolean(erros.data)} className={erros.data ? "border-red-500" : ""} />
+              <Erro campo="data" />
+            </div>
             <div className="space-y-1"><Label>Veículo (placa)</Label>
               <ListaSuspensa
                 ariaLabel="Veículo (placa)" valor={f.veiculo} opcoes={listas.veiculo.map(formatarPlaca)} aoMudar={(v) => set("veiculo", formatarPlaca(v))}
                 placeholder="ABC-1D23" rotuloBusca="Pesquisar placa..." rotuloNovo="Nova placa" permitirNovo
                 mensagemSucesso="Placa adicionada com sucesso" formatarNovo={formatarPlaca} aoAdicionar={adicionarNaLista("veiculo")}
                 renderizar={(o) => <PlacaVeiculo texto={o} compacta />}
+                className={erros.veiculo ? "border-red-500" : ""}
               />
+              <Erro campo="veiculo" />
             </div>
             {suspensa("Motorista", "motorista")}{suspensa("Ajudante", "ajudante")}
             {suspensa("Produto", "produto")}
             <div className="space-y-1"><Label>Paletes</Label><Input type="number" inputMode="numeric" value={f.paletes || ""} onChange={(e) => set("paletes", Number(e.target.value))} /></div>
-            <div className="space-y-1"><Label>Peso entrada (kg)</Label><Input type="number" inputMode="decimal" value={f.entrada || ""} onChange={(e) => set("entrada", Number(e.target.value))} /></div>
-            <div className="space-y-1"><Label>Peso saída (kg)</Label><Input type="number" inputMode="decimal" value={f.saida || ""} onChange={(e) => set("saida", Number(e.target.value))} /></div>
+            <div className="space-y-1">
+              <Label>Peso entrada (kg)</Label>
+              <Input type="number" inputMode="decimal" value={f.entrada || ""} aria-invalid={Boolean(erros.entrada)} className={erros.entrada ? "border-red-500" : ""} onChange={(e) => set("entrada", Number(e.target.value))} />
+              <Erro campo="entrada" />
+            </div>
+            <div className="space-y-1">
+              <Label>Peso saída (kg)</Label>
+              <Input type="number" inputMode="decimal" value={f.saida || ""} aria-invalid={Boolean(erros.saida)} className={erros.saida ? "border-red-500" : ""} onChange={(e) => set("saida", Number(e.target.value))} />
+              <Erro campo="saida" />
+            </div>
             <div className="space-y-1"><Label>Diferença (kg)</Label><Input readOnly value={kg(diferencaViagem(f))} className="bg-muted" /></div>
             <div className="space-y-1"><Label>Peso líquido</Label><Input readOnly value={kg(pesoLiquido(f))} className="bg-muted font-semibold" /></div>
             {(["celular", "cartao", "rastreado", "viagemLonga"] as const).map((k) => (
@@ -836,6 +936,8 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
               {adicionadas.length === 0 && <p className="py-3 text-center text-xs text-muted-foreground">Nenhuma nota adicionada ainda.</p>}
               {adicionadas.map((n, i) => renderNota(n, i))}
             </div>
+            <Erro campo="nfs" />
+            <Erro campo="peso" />
           </div>
 
           <div className="space-y-2 border-t-2 border-primary/30 pt-3">
@@ -922,7 +1024,7 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
       <ListaSuspensa ariaLabel="Buscar registro" valor={q} opcoes={sugestoes} aoMudar={setQ}
         placeholder="Buscar placa, motorista, NF, cliente, local..." rotuloBusca="Buscar placa, motorista, NF, cliente, local..."
         permitirNovo rotuloNovo="Novo termo" mensagemSucesso="Pesquisa aplicada" />
-      {l.length === 0 && <p className="py-8 text-center text-muted-foreground">Nenhum registro.</p>}
+      {l.length === 0 && <p className="py-8 text-center text-muted-foreground">Nenhuma carga encontrada para os filtros selecionados.</p>}
       {l.map((v) => (
         <Card key={v.id} className={`cartao-azul ${v.id === ultimoId ? "cartao-ultimo-cadastro" : ""}`}><CardContent className="cartao-azul-corpo space-y-3">
           {v.id === ultimoId && <p className="selo-ultimo-cadastro">Último cadastro</p>}
