@@ -508,6 +508,11 @@ div.cartao-azul-corpo button.cartao-selecionado > span:last-child { color: oklch
   --dash-dim: #ffffff;
   --dash-laranja: #ff8a3d;
   --dash-laranja-2: #ffb35c;
+  /* Transições dos KPIs: curva e tempos curtos, com direção por dígito. */
+  --kpi-dur: 260ms;
+  --kpi-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --kpi-distancia: 0.14em;
+  --kpi-desfoque: 0.042em;
   background:
     radial-gradient(900px 500px at 100% 0%, rgba(247, 37, 133, 0.24), transparent 60%),
     radial-gradient(900px 500px at 0% 10%, rgba(0, 229, 255, 0.20), transparent 60%),
@@ -546,6 +551,9 @@ div.cartao-azul-corpo button.cartao-selecionado > span:last-child { color: oklch
   border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 12px; padding: 16px 16px 14px;
   position: relative; overflow: hidden;
   box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.75);
+  animation: kpi-entrar var(--kpi-dur) var(--kpi-ease) backwards;
+  animation-delay: calc(var(--kpi-indice, 0) * 45ms);
+  transition: transform 160ms var(--kpi-ease), box-shadow 160ms var(--kpi-ease);
 }
 .dash-kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: currentColor; opacity: 0.7; }
 .dash-kpis-vertical { display: grid; grid-template-columns: 1fr; gap: 14px; align-content: start; }
@@ -553,8 +561,45 @@ div.cartao-azul-corpo button.cartao-selecionado > span:last-child { color: oklch
 .dash-kpi-rotulo svg { flex: 0 0 auto; }
 .dash-kpi-valor { font-size: 24px; font-weight: 900; margin: 8px 0 0; letter-spacing: -0.3px; font-variant-numeric: tabular-nums; color: inherit; }
 .dash-kpi-valor-texto { font-size: 20px; overflow-wrap: anywhere; }
-.dash-kpi-valor span { font-size: 12px; color: inherit; opacity: 0.9; font-weight: 600; margin-left: 4px; }
+.dash-kpi-valor > span:not(.dash-kpi-numero):not(.sr-only) { font-size: 12px; color: inherit; opacity: 0.9; font-weight: 600; margin-left: 4px; }
 .dash-kpi-rodape { font-size: 11px; color: inherit; opacity: 0.85; margin: 6px 0 0; font-weight: 600; }
+@keyframes kpi-entrar {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+}
+@media (hover: hover) and (pointer: fine) {
+  .dash-kpi:hover { transform: translateY(-2px); box-shadow: 0 16px 30px -14px rgba(0, 0, 0, 0.85); }
+}
+
+/* Troca de dígitos: só os caracteres que mudaram ganham as duas camadas. */
+.dash-kpi-numero { display: inline-flex; align-items: baseline; font-variant-numeric: tabular-nums; }
+.dash-kpi-slot { position: relative; display: inline-block; }
+.dash-kpi-numero-novo { display: inline-block; }
+.dash-kpi-numero-antigo { position: absolute; inset: 0; text-align: center; pointer-events: none; }
+.dash-kpi-numero-texto .dash-kpi-numero-antigo { text-align: left; }
+.dash-kpi-numero.is-animando .dash-kpi-numero-novo { animation: kpi-digito-entrar var(--kpi-dur) var(--kpi-ease) both; }
+.dash-kpi-numero.is-animando .dash-kpi-numero-antigo { animation: kpi-digito-sair var(--kpi-dur) var(--kpi-ease) both; }
+@keyframes kpi-digito-entrar {
+  from {
+    transform: translateY(calc(var(--kpi-distancia) * var(--kpi-dir, 1)));
+    opacity: 0;
+    filter: blur(var(--kpi-desfoque));
+  }
+}
+@keyframes kpi-digito-sair {
+  to {
+    transform: translateY(calc(var(--kpi-distancia) * var(--kpi-dir, 1) * -1));
+    opacity: 0;
+    filter: blur(var(--kpi-desfoque));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dash-kpi { animation-name: kpi-entrar-suave; animation-delay: 0ms; transition: none; }
+  .dash-kpi:hover { transform: none; }
+  .dash-kpi-numero.is-animando .dash-kpi-numero-novo { animation-name: kpi-digito-suave; }
+  .dash-kpi-numero.is-animando .dash-kpi-numero-antigo { display: none; }
+}
+@keyframes kpi-entrar-suave { from { opacity: 0; } }
+@keyframes kpi-digito-suave { from { opacity: 0; } }
 /* KPI único de combustível: todas as informações reunidas no mesmo card. */
 .dash-kpi-combustivel {
   margin: 0 0 22px;

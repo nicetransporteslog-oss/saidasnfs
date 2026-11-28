@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, Line, ComposedChart,
   Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -44,6 +44,68 @@ const chaveLocal = (s: string) => texto(s).normalize("NFD").replace(/[\u0300-\u0
 const clienteDaNota = (n: { cliente?: string; local?: string }) => texto(n.local || n.cliente || "");
 const diaCurto = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const dica = { contentStyle: { background: "#141a22", border: "1px solid #26303c", borderRadius: 8, color: "#ffffff", fontSize: 12 }, labelStyle: { color: "#ffffff" }, itemStyle: { color: "#ffffff" } };
+
+/** Duração da troca de dígitos; mantida em sincronia com --kpi-dur em styles.css. */
+const KPI_TROCA_MS = 260;
+/** useLayoutEffect evita mostrar o valor antigo antes de montar as duas camadas da troca. */
+const usarEfeitoAntesDaPintura = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+type EstadoNumeroKpi = { atual: string; anterior: string | null; direcao: 1 | -1; sequencia: number };
+
+/** Troca suave de dígitos no estilo "number subtle change" da transitions.dev. */
+function NumeroKpi({ valor, numero, texto = false }: { valor: string; numero?: number; texto?: boolean }) {
+  const [estado, setEstado] = useState<EstadoNumeroKpi>(() => ({ atual: valor, anterior: null, direcao: 1, sequencia: 0 }));
+  const numeroAnterior = useRef(numero);
+
+  usarEfeitoAntesDaPintura(() => {
+    setEstado((s) => {
+      if (s.atual === valor) return s;
+      const anteriorNumero = numeroAnterior.current;
+      const direcao: 1 | -1 = numero !== undefined && anteriorNumero !== undefined && numero < anteriorNumero ? -1 : 1;
+      numeroAnterior.current = numero;
+      return { atual: valor, anterior: s.atual, direcao, sequencia: s.sequencia + 1 };
+    });
+  }, [valor, numero]);
+
+  useEffect(() => {
+    if (!estado.anterior) return;
+    const sequencia = estado.sequencia;
+    const timer = window.setTimeout(() => {
+      setEstado((s) => (s.sequencia === sequencia ? { ...s, anterior: null } : s));
+    }, KPI_TROCA_MS);
+    return () => window.clearTimeout(timer);
+  }, [estado.anterior, estado.sequencia]);
+
+  const { atual, anterior, direcao, sequencia } = estado;
+  const animando = anterior !== null;
+  const partes = texto ? [atual] : [...atual];
+  const mesmaLargura = anterior !== null && anterior.length === atual.length;
+  const anteriores = anterior && (texto || mesmaLargura) ? (texto ? [anterior] : [...anterior]) : [];
+
+  return (
+    <>
+      <span
+        className={`dash-kpi-numero${animando ? " is-animando" : ""}${texto ? " dash-kpi-numero-texto" : ""}`}
+        style={{ "--kpi-dir": direcao } as CSSProperties}
+        aria-hidden="true"
+      >
+        {partes.map((parte, indice) => {
+          const parteAnterior = anteriores[indice];
+          if (anterior !== null && !texto && parteAnterior === parte) {
+            return <span key={indice}>{parte}</span>;
+          }
+          return (
+            <span className="dash-kpi-slot" key={`${sequencia}-${indice}`}>
+              {parteAnterior !== undefined && <span className="dash-kpi-numero-antigo">{parteAnterior}</span>}
+              <span className="dash-kpi-numero-novo">{parte}</span>
+            </span>
+          );
+        })}
+      </span>
+      <span className="sr-only">{atual}</span>
+    </>
+  );
+}
 
 type ClienteLinha = { empresa: string; peso: number; nfs: number; qtde: number };
 type ChaveOrdem = keyof ClienteLinha;
@@ -283,28 +345,28 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
       <div className="dash-exp-corpo">
         <div className="dash-kpis">
           {[
-            { Icone: Scale, rotulo: "Peso Total Transportado", valor: fmt(dados.totalPeso), unidade: "kg", rodape: `${fmt(dados.totalPeso / 1000, 1)} toneladas no período` },
-            { Icone: FileText, rotulo: "Notas Fiscais", valor: fmt(dados.totalNfs), unidade: "NFs", rodape: `${fmt(dados.totalQtde)} volumes movimentados` },
-            { Icone: Truck, rotulo: "Entregas Realizadas", valor: fmt(viagens.length), unidade: "entregas", rodape: `${fmtKg(dados.totalPeso / Math.max(viagens.length, 1))} em média por entrega` },
-            { Icone: UserRound, rotulo: "Motoristas Ativos", valor: fmt(dados.motoristas), unidade: "", rodape: `${dados.veiculos} veículos em operação${dados.motoristasComoAjudante ? ` · ${dados.motoristasComoAjudante} motorista(s) também como ajudante` : ""}` },
-            { Icone: MapPin, rotulo: "Clientes Atendidos", valor: fmt(dados.clientesAtendidos), unidade: "", rodape: "locais distintos com peso computado" },
-            { Icone: Route, rotulo: "Viagens Longas", valor: fmt(dados.viagensLongas.length), unidade: "", rodape: `${fmtKg(dados.viagensLongas.reduce((s, v) => s + pesoViagem(v), 0))} · só locais da lista` },
+            { Icone: Scale, rotulo: "Peso Total Transportado", valor: fmt(dados.totalPeso), numero: dados.totalPeso, unidade: "kg", rodape: `${fmt(dados.totalPeso / 1000, 1)} toneladas no período` },
+            { Icone: FileText, rotulo: "Notas Fiscais", valor: fmt(dados.totalNfs), numero: dados.totalNfs, unidade: "NFs", rodape: `${fmt(dados.totalQtde)} volumes movimentados` },
+            { Icone: Truck, rotulo: "Entregas Realizadas", valor: fmt(viagens.length), numero: viagens.length, unidade: "entregas", rodape: `${fmtKg(dados.totalPeso / Math.max(viagens.length, 1))} em média por entrega` },
+            { Icone: UserRound, rotulo: "Motoristas Ativos", valor: fmt(dados.motoristas), numero: dados.motoristas, unidade: "", rodape: `${dados.veiculos} veículos em operação${dados.motoristasComoAjudante ? ` · ${dados.motoristasComoAjudante} motorista(s) também como ajudante` : ""}` },
+            { Icone: MapPin, rotulo: "Clientes Atendidos", valor: fmt(dados.clientesAtendidos), numero: dados.clientesAtendidos, unidade: "", rodape: "locais distintos com peso computado" },
+            { Icone: Route, rotulo: "Viagens Longas", valor: fmt(dados.viagensLongas.length), numero: dados.viagensLongas.length, unidade: "", rodape: `${fmtKg(dados.viagensLongas.reduce((s, v) => s + pesoViagem(v), 0))} · só locais da lista` },
           ].map((k, i) => {
             const Icone = k.Icone;
             return (
-              <div key={k.rotulo} className="dash-kpi" style={{ background: (TEMAS_KPI[i] ?? TEMA_PADRAO).fundo, color: (TEMAS_KPI[i] ?? TEMA_PADRAO).texto }}>
+              <div key={k.rotulo} className="dash-kpi" style={{ background: (TEMAS_KPI[i] ?? TEMA_PADRAO).fundo, color: (TEMAS_KPI[i] ?? TEMA_PADRAO).texto, "--kpi-indice": i } as CSSProperties}>
                 <p className="dash-kpi-rotulo"><Icone size={13} aria-hidden="true" /> {k.rotulo}</p>
-                <p className="dash-kpi-valor">{k.valor}<span>{k.unidade}</span></p>
+                <p className="dash-kpi-valor"><NumeroKpi valor={k.valor} numero={k.numero} /><span>{k.unidade}</span></p>
                 <p className="dash-kpi-rodape">{k.rodape}</p>
               </div>
             );
           })}
         </div>
 
-        <div className="dash-kpi dash-kpi-combustivel" style={{ background: "linear-gradient(110deg, #ff7b00, #ffb703)", color: "#160a00" }}>
+        <div className="dash-kpi dash-kpi-combustivel" style={{ background: "linear-gradient(110deg, #ff7b00, #ffb703)", color: "#160a00", "--kpi-indice": 6 } as CSSProperties}>
           <div className="dash-combustivel-destaque">
             <p className="dash-kpi-rotulo"><Fuel size={14} aria-hidden="true" /> Combustível — todas as informações</p>
-            <p className="dash-kpi-valor">{fmt(combustivel.litros, 2)}<span>L</span></p>
+            <p className="dash-kpi-valor"><NumeroKpi valor={fmt(combustivel.litros, 2)} numero={combustivel.litros} /><span>L</span></p>
             <p className="dash-kpi-rodape">{fmt(combustivel.valor, 2)} reais · {fmt(combustivel.abastecimentos)} abastecimento(s)</p>
           </div>
           <div className="dash-combustivel-detalhes">
@@ -345,14 +407,14 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
           </Painel>
 
           <div className="dash-kpis-vertical">
-            <div className="dash-kpi" style={{ background: TEMA_VEICULO.fundo, color: TEMA_VEICULO.texto }}>
+            <div className="dash-kpi" style={{ background: TEMA_VEICULO.fundo, color: TEMA_VEICULO.texto, "--kpi-indice": 7 } as CSSProperties}>
               <p className="dash-kpi-rotulo"><Truck size={13} aria-hidden="true" /> Veículo com mais viagens</p>
-              <p className="dash-kpi-valor">{dados.veiculoTop?.veiculo ?? "—"}</p>
+              <p className="dash-kpi-valor"><NumeroKpi valor={dados.veiculoTop?.veiculo ?? "—"} texto /></p>
               <p className="dash-kpi-rodape">{fmt(dados.veiculoTop?.viagens ?? 0)} viagem(ns) · {fmtKg(dados.veiculoTop?.peso ?? 0)} em NFs</p>
             </div>
-            <div className="dash-kpi" style={{ background: TEMA_MOTORISTA.fundo, color: TEMA_MOTORISTA.texto }}>
+            <div className="dash-kpi" style={{ background: TEMA_MOTORISTA.fundo, color: TEMA_MOTORISTA.texto, "--kpi-indice": 8 } as CSSProperties}>
               <p className="dash-kpi-rotulo"><UserRound size={13} aria-hidden="true" /> Motorista com mais viagens</p>
-              <p className="dash-kpi-valor dash-kpi-valor-texto">{dados.motoristaTop?.motorista ?? "—"}</p>
+              <p className="dash-kpi-valor dash-kpi-valor-texto"><NumeroKpi valor={dados.motoristaTop?.motorista ?? "—"} texto /></p>
               <p className="dash-kpi-rodape">{fmt(dados.motoristaTop?.viagens ?? 0)} viagem(ns) · {fmtKg(dados.motoristaTop?.peso ?? 0)} em NFs</p>
             </div>
           </div>
