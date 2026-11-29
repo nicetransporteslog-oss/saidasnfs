@@ -92,7 +92,7 @@ const codigoBarrasDaLeitura = (resultado: ResultadoLeitura) => soDigitos(resulta
 const itemCodigoBarras = (resultado: ResultadoLeitura, nf: string, origem: string): CodigoBarras | null => {
   const codigo = codigoBarrasDaLeitura(resultado);
   if (!codigo || !resultado.recorte) return null;
-  return { id: crypto.randomUUID(), codigo, imagem: resultado.recorte, criadoEm: new Date().toISOString(), nf: soDigitos(nf), origem };
+  return { id: crypto.randomUUID(), codigo, imagem: resultado.recorte, criadoEm: new Date().toISOString(), nf: nf.trim(), origem };
 };
 
 function CaminhaoAtego2425({
@@ -388,7 +388,8 @@ function App() {
   };
   /** Na aba de códigos, o número lido também localiza o registro e o marca como conferido em Notas. */
   const salvarCodigoAvulso = async (resultado: ResultadoLeitura) => {
-    const numero = resultado.dados.numeroNota.valor;
+    /** Número já composto quando a natureza for Remessa (base/adicional). */
+    const numero = mapearDanfeParaNota(resultado.dados, listas.local).nf || resultado.dados.numeroNota.valor;
     const tipo = resultado.tipoDocumento;
     setModoOrcamentoAtivo(tipo === "ORÇAMENTO");
     const encontradas = encontrarNotasPorNumero(viagens, numero, tipo);

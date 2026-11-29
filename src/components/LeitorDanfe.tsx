@@ -9,7 +9,7 @@ import { InputComSugestoes } from "@/components/campos";
 import { Label } from "@/components/ui/label";
 import { extrairDanfe } from "@/lib/ler-danfe.functions";
 import { baixarDataUrl, arquivoParaCanvas, canvasParaJpeg, capturarTela, copiarTexto, lerCodigoBarras, recortarCodigoBarras, urlParaCanvas, videoParaCanvas, type OrigemImagem } from "@/lib/imagem";
-import { chaveResumida, detectarTipoDocumento, eBaixaConfianca, soDigitos, sugerirLocal, type CampoConfianca, type DadosDanfe, type LocalSugerido, type TipoDocumentoOcr } from "@/lib/danfe";
+import { chaveResumida, detectarTipoDocumento, eBaixaConfianca, normalizarNaturezaOperacao, numeroNotaFinal, soDigitos, sugerirLocal, type CampoConfianca, type DadosDanfe, type LocalSugerido, type TipoDocumentoOcr } from "@/lib/danfe";
 import type { Listas } from "@/lib/viagens";
 
 export type ResultadoLeitura = {
@@ -34,9 +34,12 @@ type Props = {
 function clonarDados(dados: DadosDanfe): DadosDanfe {
   return {
     tipoDocumento: { ...dados.tipoDocumento },
+    naturezaOperacao: { ...dados.naturezaOperacao },
     faturadoPor: { ...dados.faturadoPor },
     numeroNota: { ...dados.numeroNota },
+    numeroAdicional: { ...dados.numeroAdicional },
     localEntrega: { ...dados.localEntrega },
+    localAdicional: { ...dados.localAdicional },
     quantidade: { ...dados.quantidade },
     pesoBruto: { ...dados.pesoBruto },
     codigoBarras: { ...dados.codigoBarras },
@@ -250,7 +253,7 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
     }
   };
 
-  const mudarTexto = (chave: "faturadoPor" | "numeroNota" | "localEntrega" | "codigoBarras", valor: string) =>
+  const mudarTexto = (chave: "naturezaOperacao" | "faturadoPor" | "numeroNota" | "numeroAdicional" | "localEntrega" | "localAdicional" | "codigoBarras", valor: string) =>
     setRevisao((anterior) => (anterior ? { ...anterior, [chave]: { valor, confianca: 1 } } : anterior));
 
   const mudarNumero = (chave: "quantidade" | "pesoBruto", valor: string) =>
@@ -288,6 +291,8 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
   };
 
   const codigoAtual = soDigitos(revisao?.codigoBarras.valor ?? "") || codigoLocal;
+  const natureza = normalizarNaturezaOperacao(revisao?.naturezaOperacao?.valor);
+  const numeroFinal = revisao ? numeroNotaFinal(revisao) : "";
   const semCodigoOrcamento = modoDocumento === "ORÇAMENTO" && !codigoAtual;
   const observacaoLocal = sugestaoLocal?.tipo === "nova"
     ? "Sem correspondência exata ou aproximada na lista. Escolha, digite ou adicione um novo."
@@ -389,9 +394,20 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
                 <InputComSugestoes sugestoes={listas.faturadaPor} value={revisao.faturadoPor.valor} onChange={(e) => mudarTexto("faturadoPor", e.target.value.toLocaleUpperCase("pt-BR"))} placeholder="Faturado por" />
               </CampoRevisao>
             )}
+            <CampoRevisao rotulo="Natureza da operação" campo={revisao.naturezaOperacao}
+              observacao={natureza === "REMESSA" ? "Remessa: o número final vira número/número adicional." : natureza === "VENDA" ? "Venda: o número segue sem complemento." : "Confira a natureza na DANFE."}>
+              <InputComSugestoes sugestoes={["VENDA", "REMESSA"]} value={revisao.naturezaOperacao.valor}
+                onChange={(e) => mudarTexto("naturezaOperacao", e.target.value.toLocaleUpperCase("pt-BR"))} placeholder="Venda ou Remessa" />
+            </CampoRevisao>
             <CampoRevisao rotulo={modoDocumento === "ORÇAMENTO" ? "Número do orçamento" : "Número da nota"} campo={revisao.numeroNota}
-              observacao={somenteCodigo ? "Número usado para localizar e conferir o registro na aba Notas." : undefined}>
+              observacao={natureza === "REMESSA"
+                ? `Remessa: número final ${numeroFinal || "—"}.`
+                : somenteCodigo ? "Número usado para localizar e conferir o registro na aba Notas." : undefined}>
               <Input value={revisao.numeroNota.valor} onChange={(e) => mudarTexto("numeroNota", e.target.value)} placeholder={modoDocumento === "ORÇAMENTO" ? "Ex.: 5" : "Número da NF"} />
+            </CampoRevisao>
+            <CampoRevisao rotulo="Número adicional (Dados adicionais)" campo={revisao.numeroAdicional}
+              observacao="Usado depois da barra quando a natureza for Remessa.">
+              <Input value={revisao.numeroAdicional.valor} onChange={(e) => mudarTexto("numeroAdicional", soDigitos(e.target.value))} placeholder="Ex.: 987" inputMode="numeric" />
             </CampoRevisao>
             {!somenteCodigo && (
               <>
@@ -403,6 +419,10 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
                 </CampoRevisao>
                 <CampoRevisao rotulo="Local de entrega" campo={revisao.localEntrega} observacao={observacaoLocal}>
                   <InputComSugestoes sugestoes={listas.local} value={revisao.localEntrega.valor} onChange={(e) => mudarTexto("localEntrega", e.target.value.toLocaleUpperCase("pt-BR"))} placeholder="Local de entrega" />
+                </CampoRevisao>
+                <CampoRevisao rotulo="Local em Dados adicionais" campo={revisao.localAdicional}
+                  observacao="Se parecer com um local da lista, ele vem primeiro; o texto extraído vem depois.">
+                  <InputComSugestoes sugestoes={listas.local} value={revisao.localAdicional.valor} onChange={(e) => mudarTexto("localAdicional", e.target.value.toLocaleUpperCase("pt-BR"))} placeholder="Ex.: 00513 METAPERFIL SERVICOS" />
                 </CampoRevisao>
               </>
             )}

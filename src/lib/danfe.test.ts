@@ -4,9 +4,13 @@ import {
   chaveResumida,
   detectarTipoDocumento,
   eChaveNfe,
+  eRemessa,
+  locaisFinais,
   mapearDanfeParaNota,
+  normalizarNaturezaOperacao,
   normalizarRespostaDanfe,
   numeroBr,
+  numeroNotaFinal,
   primeiraPalavra,
   regiaoCodigoBarras,
   soDigitos,
@@ -144,5 +148,47 @@ describe("detecção de orçamento", () => {
 describe("recorte do código de barras", () => {
   it("corta o topo direito da imagem", () => {
     expect(regiaoCodigoBarras(1000, 700)).toEqual({ x: 520, y: 14, largura: 460, altura: 294 });
+  });
+});
+
+describe("natureza da operação e remessa", () => {
+  it("reconhece venda e remessa na natureza da operação", () => {
+    expect(normalizarNaturezaOperacao("Natureza da operação: VENDA DE PRODUTOS")).toBe("VENDA");
+    expect(normalizarNaturezaOperacao("REMESSA DE MERCADORIA")).toBe("REMESSA");
+    expect(normalizarNaturezaOperacao("")).toBe("");
+  });
+  it("compõe o número da remessa com barra e o número adicional", () => {
+    const dados = normalizarRespostaDanfe({
+      naturezaOperacao: { valor: "REMESSA", confianca: 0.99 },
+      numeroNota: { valor: "000123", confianca: 0.99 },
+      numeroAdicional: { valor: "987", confianca: 0.95 },
+    });
+    expect(eRemessa(dados)).toBe(true);
+    expect(numeroNotaFinal(dados)).toBe("123/987");
+    expect(mapearDanfeParaNota(dados)).toMatchObject({
+      naturezaOperacao: "REMESSA",
+      nf: "123/987",
+      numeroBase: "123",
+      numeroAdicional: "987",
+    });
+  });
+  it("mantém o número simples quando é venda", () => {
+    const dados = normalizarRespostaDanfe({
+      naturezaOperacao: { valor: "VENDA", confianca: 0.98 },
+      numeroNota: { valor: "123", confianca: 0.99 },
+      numeroAdicional: { valor: "987", confianca: 0.9 },
+    });
+    expect(eRemessa(dados)).toBe(false);
+    expect(numeroNotaFinal(dados)).toBe("123");
+  });
+  it("coloca o local parecido da lista primeiro e o extraído dos dados adicionais depois", () => {
+    const dados = normalizarRespostaDanfe({
+      localEntrega: { valor: "00513 METAPERFIL SERVICOS", confianca: 0.9 },
+      localAdicional: { valor: "00420 OUTRO LOCAL LTDA", confianca: 0.85 },
+    });
+    const locais = locaisFinais(dados, ["00420 OUTRO LOCAL OFICIAL", "METAPERFIL SERVICOS"]);
+    expect(locais.localPorNumero).toBe("00420 OUTRO LOCAL OFICIAL");
+    expect(locais.localPrincipal).toBe("METAPERFIL SERVICOS");
+    expect(locais.local).toBe("00420 OUTRO LOCAL OFICIAL / 00420 OUTRO LOCAL LTDA");
   });
 });
