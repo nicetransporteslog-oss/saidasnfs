@@ -11,6 +11,7 @@ import { extrairDanfe } from "@/lib/ler-danfe.functions";
 import { arquivoParaCanvas, arquivoParaTextoXml, baixarDataUrl, canvasParaJpeg, capturarTela, copiarTexto, ehXml, lerCodigoBarras, recortarCodigoBarras, urlParaCanvas, videoParaCanvas, type OrigemImagem } from "@/lib/imagem";
 import { chaveResumida, detectarTipoDocumento, eBaixaConfianca, soDigitos, sugerirLocal, type CampoConfianca, type DadosDanfe, type LocalSugerido, type TipoDocumentoOcr } from "@/lib/danfe";
 import { dadosDanfeDeXml } from "@/lib/xml";
+import { dadosDanfeDeTextoPdf } from "@/lib/pdf-texto";
 import type { Listas } from "@/lib/viagens";
 
 export type ResultadoLeitura = {
@@ -42,6 +43,22 @@ function clonarDados(dados: DadosDanfe): DadosDanfe {
     pesoBruto: { ...dados.pesoBruto },
     codigoBarras: { ...dados.codigoBarras },
   };
+}
+
+/** O texto interno da DANFE é mais confiável que a visão: prevalece sobre os campos lidos na imagem. */
+function completarComTextoPdf(dados: DadosDanfe, texto: string): DadosDanfe {
+  if (!texto.trim()) return dados;
+  const lidoNoPdf = dadosDanfeDeTextoPdf(texto);
+  if (lidoNoPdf.tipoDocumento.confianca <= 0) return dados;
+  const resultado = clonarDados(dados);
+  resultado.tipoDocumento = lidoNoPdf.tipoDocumento;
+  for (const campo of ["faturadoPor", "numeroNota", "localEntrega", "codigoBarras"] as const) {
+    if (lidoNoPdf[campo].valor) resultado[campo] = lidoNoPdf[campo];
+  }
+  for (const campo of ["quantidade", "pesoBruto"] as const) {
+    if (lidoNoPdf[campo].valor) resultado[campo] = lidoNoPdf[campo];
+  }
+  return resultado;
 }
 
 const mensagem = (erro: unknown) => (erro instanceof Error ? erro.message : "Não foi possível concluir a leitura.");
@@ -158,10 +175,11 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
     iniciarLeitura(origemEscolhida);
     setTextoPdf(textoExtra);
     let temporizador: number | undefined;
+    let codigoDetectado = "";
     try {
       const jpeg = canvasParaJpeg(canvas);
       const corte = recortarCodigoBarras(canvas);
-      const codigoDetectado = await lerCodigoBarras(corte, canvas);
+      codigoDetectado = await lerCodigoBarras(corte, canvas);
       setImagem(jpeg);
       setRecorte(corte.toDataURL("image/jpeg", 0.92));
       setCodigoLocal(codigoDetectado);
@@ -170,8 +188,17 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
         temporizador = window.setTimeout(() => rejeitar(new Error("A leitura demorou demais. Tente novamente com uma imagem menor.")), 65_000);
       });
       const resposta = await Promise.race([extrair({ data: { imagem: jpeg, texto: textoExtra } }), limite]);
-      finalizarLeitura(resposta, codigoDetectado, origemEscolhida);
+      finalizarLeitura(completarComTextoPdf(resposta, textoExtra), codigoDetectado, origemEscolhida);
     } catch (e) {
+      /** Mesmo se o gateway falhar, o texto interno da DANFE ainda permite preencher os campos. */
+      if (textoExtra.trim()) {
+        const lidoNoPdf = dadosDanfeDeTextoPdf(textoExtra);
+        if (lidoNoPdf.tipoDocumento.confianca > 0) {
+          finalizarLeitura(lidoNoPdf, codigoDetectado, origemEscolhida);
+          toast.warning("Leitura feita pelo texto do PDF. Confira os campos antes de salvar.");
+          return;
+        }
+      }
       const texto = mensagem(e);
       setErro(texto);
       toast.error(texto);
