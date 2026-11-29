@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { extrairDanfe } from "@/lib/ler-danfe.functions";
 import { arquivoParaCanvas, arquivoParaTextoXml, baixarDataUrl, canvasParaJpeg, capturarTela, copiarTexto, ehXml, lerCodigoBarras, recortarCodigoBarras, urlParaCanvas, videoParaCanvas, type OrigemImagem } from "@/lib/imagem";
 import { chaveResumida, detectarTipoDocumento, eBaixaConfianca, soDigitos, sugerirLocal, type CampoConfianca, type DadosDanfe, type LocalSugerido, type TipoDocumentoOcr } from "@/lib/danfe";
-import { dadosDanfeDeXml } from "@/lib/xml";
+import { dadosDanfeDeXml, xmlSomenteProtocolo } from "@/lib/xml";
 import { dadosDanfeDeTextoPdf } from "@/lib/pdf-texto";
 import type { Listas } from "@/lib/viagens";
 
@@ -225,12 +225,14 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
     let temporizador: number | undefined;
     try {
       const conteudo = await arquivoParaTextoXml(arquivo);
+      const somenteProtocolo = xmlSomenteProtocolo(conteudo);
       let dados: DadosDanfe | null = null;
       try {
         const local = dadosDanfeDeXml(conteudo);
         /** Se ficou sem número/chave ou sem as duas razões sociais, o layout é outro: usa o parsing estruturado. */
         const insuficiente = (!local.numeroNota.valor && !local.codigoBarras.valor) || (!local.faturadoPor.valor && !local.localEntrega.valor);
-        if (!insuficiente) dados = local;
+        /** No XML de protocolo não há emitente nem volumes: o gateway não pode inventar o que o arquivo não tem. */
+        if (!insuficiente || somenteProtocolo) dados = local;
       } catch {
         /* o XML pode estar em outro layout; tenta o gateway abaixo */
       }
@@ -244,6 +246,11 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
         toast.info("XML lido por parsing estruturado. Confira os campos antes de salvar.");
       }
       finalizarLeitura(dados, "", "xml");
+      if (somenteProtocolo) {
+        const aviso = "XML de protocolo: número e chave vieram da chave de acesso. Razão social, quantidade e peso bruto não estão neste arquivo — envie o XML completo da NF-e (com <infNFe>) ou preencha manualmente.";
+        setResumo(aviso);
+        toast.warning(aviso, { duration: 10000 });
+      }
     } catch (e) {
       const texto = mensagem(e);
       setErro(texto);

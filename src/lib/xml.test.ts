@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { dadosDanfeDeXml } from "./xml";
+import { dadosDanfeDeXml, xmlSomenteProtocolo } from "./xml";
 
 const CHAVE = "35240821123456789012345678901234567890123456";
 
@@ -112,6 +112,24 @@ describe("leitura de XML da NF-e", () => {
       pesoBruto: { valor: 10.5 },
       codigoBarras: { valor: "" },
     });
+  });
+
+  it("extrai o número da chave quando o XML traz só o protocolo", () => {
+    const xml = `<nfeProc versao="4.00" xmlns="http://www.portalfiscal.inf.br/nfe"><protNFe versao="4.00"><infProt Id="ID131267247917503"><chNFe>31260111224676000347550010000375971144469406</chNFe><nProt>131267247917503</nProt><cStat>100</cStat></infProt></protNFe></nfeProc>`;
+    expect(xmlSomenteProtocolo(xml)).toBe(true);
+    expect(dadosDanfeDeXml(xml)).toMatchObject({
+      tipoDocumento: { valor: "NOTA" },
+      numeroNota: { valor: "37597" },
+      codigoBarras: { valor: "31260111224676000347550010000375971144469406" },
+      faturadoPor: { valor: "" },
+      localEntrega: { valor: "" },
+      quantidade: { valor: 0 },
+      pesoBruto: { valor: 0 },
+    });
+  });
+
+  it("não trata o XML completo como somente protocolo", () => {
+    expect(xmlSomenteProtocolo(xmlNfe)).toBe(false);
   });
 
   it("rejeita XML vazio, inválido e sem dados aproveitáveis", () => {

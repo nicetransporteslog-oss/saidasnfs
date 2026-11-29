@@ -85,6 +85,16 @@ function somaNumeros(documento: Document, ...nomes: string[]): number {
 const campoTexto = (valor: string) => ({ valor, confianca: valor ? 1 : 0 });
 const campoNumero = (valor: number) => ({ valor, confianca: valor > 0 ? 1 : 0 });
 
+/** A chave de acesso carrega o nNF nas posições 26-34, mesmo sem o corpo da nota. */
+function numeroDaChave(chave: string): string {
+  return chave.length === 44 ? chave.slice(25, 34) : "";
+}
+
+/** XML baixado do portal pode trazer só o protocolo (sem <infNFe>): não há emitente, volumes ou pesos nele. */
+export function xmlSomenteProtocolo(xml: string): boolean {
+  return !/<\s*(?:\w+:)?infNFe\b/i.test(String(xml ?? "")) && /<\s*(?:\w+:)?(?:protNFe|infProt)\b/i.test(String(xml ?? ""));
+}
+
 /**
  * Converte o XML da NF-e nos mesmos campos da leitura por imagem.
  * Dados estruturados não passam pelo OCR: a chave, o número, o emitente e o
@@ -106,7 +116,7 @@ export function dadosDanfeDeXml(xml: string): DadosDanfe {
       || atributoDe(documento, "infNFe", "Id")
       || atributoDe(documento, "chNFe", "Id"),
   );
-  const numero = primeiroTexto(documento, "nNF", "numeroNota", "numero_nota", "numeroOrcamento", "numero_orcamento", "numero", "Número", "Numero", "nroNota");
+  const numero = primeiroTexto(documento, "nNF", "numeroNota", "numero_nota", "numeroOrcamento", "numero_orcamento", "numero", "Número", "Numero", "nroNota") || numeroDaChave(chave);
   const emitente = textoDentro(documento, ["emit", "emitente", "faturadoPor"], ["xNome", "razaoSocial", "nomeEmpresa", "nome", "faturadoPor"])
     || primeiroTexto(documento, "faturadoPor", "faturado_por", "emitente", "emitenteNome", "razaoSocialEmitente");
   const destinatario = textoDentro(documento, ["dest", "destinatario", "entrega", "localEntrega", "cliente"], ["xNome", "razaoSocial", "nomeCliente", "localEntrega", "nome"])
