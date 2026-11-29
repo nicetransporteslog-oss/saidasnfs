@@ -4,12 +4,14 @@ import { regiaoCodigoBarras, soDigitos } from "./danfe";
 
 const TAMANHO_MAXIMO = 22 * 1024 * 1024;
 const TIPOS_IMAGEM = ["image/jpeg", "image/png", "image/webp"];
-const LADO_MAXIMO = 1800;
+/** Mais pixels para não perder a razão social miúda da DANFE ao enviar o arquivo. */
+const LADO_MAXIMO = 2400;
 
-export type OrigemImagem = "imagem" | "pdf" | "tela" | "area de transferência" | "câmera";
+export type OrigemImagem = "imagem" | "pdf" | "tela" | "area de transferência" | "câmera" | "xml";
 export type ImagemProcessada = { canvas: HTMLCanvasElement; origem: OrigemImagem };
 
 const ehPdf = (arquivo: File) => arquivo.type === "application/pdf" || /\.pdf$/i.test(arquivo.name);
+export const ehXml = (arquivo: File) => arquivo.type === "application/xml" || arquivo.type === "text/xml" || /\.xml$/i.test(arquivo.name);
 
 function context2d(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -18,9 +20,9 @@ function context2d(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
 }
 
 function mensagemArquivo(arquivo: File): string {
-  if (arquivo.size > TAMANHO_MAXIMO) return "Arquivo muito grande. Use uma imagem ou PDF de até 22 MB.";
-  if (!ehPdf(arquivo) && !TIPOS_IMAGEM.includes(arquivo.type) && !/\.(jpe?g|png|webp)$/i.test(arquivo.name)) {
-    return "Formato não aceito. Envie JPG, PNG, WEBP ou PDF.";
+  if (arquivo.size > TAMANHO_MAXIMO) return "Arquivo muito grande. Use uma imagem, PDF ou XML de até 22 MB.";
+  if (!ehPdf(arquivo) && !ehXml(arquivo) && !TIPOS_IMAGEM.includes(arquivo.type) && !/\.(jpe?g|png|webp)$/i.test(arquivo.name)) {
+    return "Formato não aceito. Envie JPG, PNG, WEBP, PDF ou XML.";
   }
   return "";
 }
@@ -50,7 +52,7 @@ async function pdfParaCanvas(arquivo: File): Promise<HTMLCanvasElement> {
   const documento = await pdfjs.getDocument({ data: bytes }).promise;
   try {
     const pagina = await documento.getPage(1);
-    const viewport = pagina.getViewport({ scale: 2 });
+    const viewport = pagina.getViewport({ scale: 3 });
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.floor(viewport.width));
     canvas.height = Math.max(1, Math.floor(viewport.height));
@@ -64,6 +66,7 @@ async function pdfParaCanvas(arquivo: File): Promise<HTMLCanvasElement> {
 export async function arquivoParaCanvas(arquivo: File, origem: OrigemImagem = "imagem"): Promise<ImagemProcessada> {
   const aviso = mensagemArquivo(arquivo);
   if (aviso) throw new Error(aviso);
+  if (ehXml(arquivo)) throw new Error("XML deve ser lido como dados da nota, não como imagem.");
   return { canvas: ehPdf(arquivo) ? await pdfParaCanvas(arquivo) : await bitmapParaCanvas(arquivo), origem };
 }
 
@@ -83,7 +86,7 @@ export async function urlParaCanvas(url: string): Promise<HTMLCanvasElement> {
 }
 
 /** Reduz a imagem antes de enviar ao modelo, mantendo fundo branco para PDFs transparentes. */
-export function canvasParaJpeg(canvas: HTMLCanvasElement, qualidade = 0.84): string {
+export function canvasParaJpeg(canvas: HTMLCanvasElement, qualidade = 0.9): string {
   const escala = Math.min(1, LADO_MAXIMO / Math.max(canvas.width, canvas.height));
   const saida = document.createElement("canvas");
   saida.width = Math.max(1, Math.round(canvas.width * escala));

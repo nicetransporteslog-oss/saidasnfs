@@ -8,8 +8,9 @@ import { Input } from "@/components/ui/input";
 import { InputComSugestoes } from "@/components/campos";
 import { Label } from "@/components/ui/label";
 import { extrairDanfe } from "@/lib/ler-danfe.functions";
-import { baixarDataUrl, arquivoParaCanvas, canvasParaJpeg, capturarTela, copiarTexto, lerCodigoBarras, recortarCodigoBarras, urlParaCanvas, videoParaCanvas, type OrigemImagem } from "@/lib/imagem";
+import { baixarDataUrl, arquivoParaCanvas, canvasParaJpeg, capturarTela, copiarTexto, ehXml, lerCodigoBarras, recortarCodigoBarras, urlParaCanvas, videoParaCanvas, type OrigemImagem } from "@/lib/imagem";
 import { chaveResumida, detectarTipoDocumento, eBaixaConfianca, soDigitos, sugerirLocal, type CampoConfianca, type DadosDanfe, type LocalSugerido, type TipoDocumentoOcr } from "@/lib/danfe";
+import { dadosDanfeDeXml } from "@/lib/xml";
 import type { Listas } from "@/lib/viagens";
 
 export type ResultadoLeitura = {
@@ -107,58 +108,67 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
     return () => { video.srcObject = null; };
   }, [cameraAberta, cameraStream]);
 
-  const analisarCanvas = async (canvas: HTMLCanvasElement, origemEscolhida: OrigemImagem, manterImagens = false) => {
+  const iniciarLeitura = (origemEscolhida: OrigemImagem) => {
     setProcessando(true);
     setErro("");
     setDados(null);
     setRevisao(null);
     setSugestaoLocal(null);
+    setTextoLocalLido("");
     setCodigoLocal("");
     setModoDocumento("NOTA");
     setModoAutoDetectado(false);
+    setOrigem(origemEscolhida);
+  };
+
+  /** Parte comum da leitura por imagem e por XML: tipo, chave, local e estados de revisão. */
+  const finalizarLeitura = (dadosLidos: DadosDanfe, codigoDetectado = "", origemEscolhida: OrigemImagem = "imagem") => {
+    const normalizado = clonarDados(dadosLidos);
+    if (codigoDetectado && (!normalizado.codigoBarras.valor || normalizado.codigoBarras.confianca < 0.85)) {
+      normalizado.codigoBarras = { valor: codigoDetectado, confianca: 1 };
+    }
+    const codigoLido = soDigitos(normalizado.codigoBarras.valor);
+    const tipoDetectado = detectarTipoDocumento(normalizado, codigoDetectado || codigoLido);
+    /** Em orçamento sem leitura local, uma chave inventada pela visão não vira código salvo. */
+    if (tipoDetectado === "ORÇAMENTO" && !codigoDetectado) normalizado.codigoBarras = { valor: "", confianca: 0 };
+    const codigoFinal = soDigitos(normalizado.codigoBarras.valor) || codigoDetectado;
+    if (codigoFinal) setCodigoLocal(codigoFinal);
+    normalizado.tipoDocumento = { valor: tipoDetectado, confianca: 1 };
+
+    /** A razão social lida é procurada na suspensa; o local encontrado passa a ser o valor do campo. */
+    const textoLocal = normalizado.localEntrega.valor;
+    const localEncontrado = sugerirLocal(textoLocal, listas.local);
+    setTextoLocalLido(textoLocal);
+    setSugestaoLocal(localEncontrado);
+    if (localEncontrado.tipo !== "nova" && localEncontrado.valor) {
+      normalizado.localEntrega = { ...normalizado.localEntrega, valor: localEncontrado.valor };
+    }
+    setDados(normalizado);
+    setRevisao(clonarDados(normalizado));
+    setModoDocumento(tipoDetectado);
+    setModoAutoDetectado(true);
+    if (tipoDetectado === "ORÇAMENTO") toast.success("Orçamento lido. Confira os campos antes de salvar.");
+    else if (normalizado.numeroNota.valor || codigoFinal) {
+      toast.success(`${origemEscolhida === "xml" ? "XML da nota lido" : "DANFE lida"}. Confira os campos antes de salvar.`);
+    } else toast.warning("Leitura concluída, mas nenhum campo foi reconhecido. Preencha manualmente.");
+  };
+
+  const analisarCanvas = async (canvas: HTMLCanvasElement, origemEscolhida: OrigemImagem) => {
+    iniciarLeitura(origemEscolhida);
     let temporizador: number | undefined;
     try {
       const jpeg = canvasParaJpeg(canvas);
       const corte = recortarCodigoBarras(canvas);
       const codigoDetectado = await lerCodigoBarras(corte, canvas);
-      if (!manterImagens) {
-        setImagem(jpeg);
-        setRecorte(corte.toDataURL("image/jpeg", 0.92));
-        setOrigem(origemEscolhida);
-      }
+      setImagem(jpeg);
+      setRecorte(corte.toDataURL("image/jpeg", 0.92));
       setCodigoLocal(codigoDetectado);
 
       const limite = new Promise<never>((_, rejeitar) => {
         temporizador = window.setTimeout(() => rejeitar(new Error("A leitura demorou demais. Tente novamente com uma imagem menor.")), 65_000);
       });
       const resposta = await Promise.race([extrair({ data: { imagem: jpeg } }), limite]);
-      const normalizado = clonarDados(resposta);
-      if (codigoDetectado && (!normalizado.codigoBarras.valor || normalizado.codigoBarras.confianca < 0.85)) {
-        normalizado.codigoBarras = { valor: codigoDetectado, confianca: 1 };
-      }
-      const codigoLido = soDigitos(normalizado.codigoBarras.valor);
-      const tipoDetectado = detectarTipoDocumento(normalizado, codigoDetectado || codigoLido);
-      /** Em orçamento sem leitura local, uma chave inventada pela visão não vira código salvo. */
-      if (tipoDetectado === "ORÇAMENTO" && !codigoDetectado) normalizado.codigoBarras = { valor: "", confianca: 0 };
-      const codigoFinal = soDigitos(normalizado.codigoBarras.valor) || codigoDetectado;
-      if (codigoFinal) setCodigoLocal(codigoFinal);
-      normalizado.tipoDocumento = { valor: tipoDetectado, confianca: 1 };
-
-      /** A razão social lida é procurada na suspensa; o local encontrado passa a ser o valor do campo. */
-      const textoLocal = normalizado.localEntrega.valor;
-      const localEncontrado = sugerirLocal(textoLocal, listas.local);
-      setTextoLocalLido(textoLocal);
-      setSugestaoLocal(localEncontrado);
-      if (localEncontrado.tipo !== "nova" && localEncontrado.valor) {
-        normalizado.localEntrega = { ...normalizado.localEntrega, valor: localEncontrado.valor };
-      }
-      setDados(normalizado);
-      setRevisao(clonarDados(normalizado));
-      setModoDocumento(tipoDetectado);
-      setModoAutoDetectado(true);
-      if (tipoDetectado === "ORÇAMENTO") toast.success("Orçamento lido. Confira os campos antes de salvar.");
-      else if (normalizado.numeroNota.valor || codigoFinal) toast.success("DANFE lida. Confira os campos antes de salvar.");
-      else toast.warning("Leitura concluída, mas nenhum campo foi reconhecido. Preencha manualmente.");
+      finalizarLeitura(resposta, codigoDetectado, origemEscolhida);
     } catch (e) {
       const texto = mensagem(e);
       setErro(texto);
@@ -169,8 +179,25 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
     }
   };
 
+  /** XML da NF-e é lido no navegador: não depende do gateway nem de OCR. */
+  const analisarXml = async (arquivo: File) => {
+    iniciarLeitura("xml");
+    setImagem("");
+    setRecorte("");
+    try {
+      finalizarLeitura(dadosDanfeDeXml(await arquivo.text()), "", "xml");
+    } catch (e) {
+      const texto = mensagem(e);
+      setErro(texto);
+      toast.error(texto);
+    } finally {
+      if (montado.current) setProcessando(false);
+    }
+  };
+
   const processarArquivo = async (arquivo: File, origemEscolhida: OrigemImagem) => {
     try {
+      if (ehXml(arquivo)) { await analisarXml(arquivo); return; }
       const processada = await arquivoParaCanvas(arquivo, origemEscolhida);
       await analisarCanvas(processada.canvas, processada.origem);
     } catch (e) {
@@ -250,7 +277,7 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
     if (!imagem) return;
     try {
       const canvas = await urlParaCanvas(imagem);
-      await analisarCanvas(canvas, origem, true);
+      await analisarCanvas(canvas, origem);
     } catch (e) {
       const texto = mensagem(e);
       setErro(texto);
@@ -315,15 +342,19 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
             <ScanLine className="h-5 w-5 text-primary" aria-hidden="true" />
             <div>
               <p className="font-display text-sm font-black uppercase text-primary">{titulo}</p>
-              <p className="text-[11px] text-muted-foreground">{descricao ?? "Envie, cole (Ctrl+V) ou capture a tela da DANFE ou do orçamento. JPG, PNG, WEBP e PDF."}</p>
+              <p className="text-[11px] text-muted-foreground">{descricao ?? "Envie, cole (Ctrl+V), capture a janela ou informe o XML da nota. JPG, PNG, WEBP, PDF e XML."}</p>
             </div>
           </div>
           {aoFechar && <Button size="icon" variant="ghost" className="h-8 w-8" title="Fechar leitura" aria-label="Fechar leitura" onClick={aoFechar}><X className="h-4 w-4" /></Button>}
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <input ref={entradaRef} type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf" className="hidden" disabled={processando}
-            onChange={(evento) => { const arquivo = evento.target.files?.[0]; evento.target.value = ""; if (arquivo) void processarArquivo(arquivo, arquivo.type === "application/pdf" ? "pdf" : "imagem"); }} />
+          <input ref={entradaRef} type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf,application/xml,text/xml,.xml" className="hidden" disabled={processando}
+            onChange={(evento) => {
+              const arquivo = evento.target.files?.[0];
+              evento.target.value = "";
+              if (arquivo) void processarArquivo(arquivo, ehXml(arquivo) ? "xml" : arquivo.type === "application/pdf" ? "pdf" : "imagem");
+            }} />
           <input ref={entradaCameraRef} type="file" accept="image/*" capture="environment" className="hidden" disabled={processando}
             onChange={(evento) => { const arquivo = evento.target.files?.[0]; evento.target.value = ""; if (arquivo) void processarArquivo(arquivo, "câmera"); }} />
           <Button type="button" size="sm" variant="outline" disabled={processando || cameraAberta} onClick={() => void abrirCamera()}><Camera className="h-4 w-4" />Usar câmera</Button>
@@ -391,6 +422,14 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
                 </div>
               </div>
             )}
+          </div>
+        )}
+
+        {origem === "xml" && codigoAtual && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-black uppercase text-muted-foreground">Chave do XML</span>
+            <span className="ocr-badge ocr-badge-ok" title={codigoAtual}>{chaveResumida(codigoAtual)}</span>
+            <Button type="button" size="sm" variant="ghost" disabled={!codigoAtual} onClick={() => void copiarCodigo()}><Copy className="h-3.5 w-3.5" />Copiar</Button>
           </div>
         )}
 
@@ -467,7 +506,7 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
           </div>
         )}
         {!dados && !processando && !imagem && (
-          <p className="flex items-center gap-2 text-[11px] text-muted-foreground"><Camera className="h-3.5 w-3.5" />No celular, use Usar câmera. No computador, Capturar janela/tela pede para escolher a janela com a nota. Também funcionam arquivo, Ctrl+V e PDF.</p>
+          <p className="flex items-center gap-2 text-[11px] text-muted-foreground"><Camera className="h-3.5 w-3.5" />Envie JPG, PNG, WEBP, PDF ou o XML da nota; também funcionam Ctrl+V, câmera e captura da janela com a DANFE.</p>
         )}
       </CardContent>
     </Card>

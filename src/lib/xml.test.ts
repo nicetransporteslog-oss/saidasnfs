@@ -1,0 +1,75 @@
+import { describe, it, expect } from "vitest";
+import { dadosDanfeDeXml } from "./xml";
+
+const CHAVE = "35240821123456789012345678901234567890123456";
+
+const xmlNfe = `<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+  <NFe>
+    <infNFe Id="NFe${CHAVE}" versao="4.00">
+      <ide><nNF>12345</nNF></ide>
+      <emit><xNome>MR METAIS LTDA</xNome></emit>
+      <dest><xNome>HR METAIS COMERCIO E SERVICOS LTDA</xNome></dest>
+      <transp>
+        <vol><qVol>8</qVol><pesoB>200,5</pesoB></vol>
+        <vol><qVol>4</qVol><pesoB>269,160</pesoB></vol>
+      </transp>
+    </infNFe>
+  </NFe>
+  <protNFe><infProt><chNFe>${CHAVE}</chNFe></infProt></protNFe>
+</nfeProc>`;
+
+describe("leitura de XML da NF-e", () => {
+  it("extrai chave, número, razões sociais, volumes e peso bruto", () => {
+    expect(dadosDanfeDeXml(xmlNfe)).toMatchObject({
+      tipoDocumento: { valor: "NOTA" },
+      numeroNota: { valor: "12345" },
+      faturadoPor: { valor: "MR" },
+      localEntrega: { valor: "HR METAIS" },
+      quantidade: { valor: 12 },
+      pesoBruto: { valor: 469.66 },
+      codigoBarras: { valor: CHAVE },
+    });
+  });
+
+  it("lê XML com prefixo de namespace e usa o Id da nota como chave", () => {
+    const xml = `<?xml version="1.0"?>
+<nfe:NFe xmlns:nfe="http://www.portalfiscal.inf.br/nfe">
+  <nfe:infNFe Id="NFe${CHAVE}">
+    <nfe:ide><nfe:nNF>7</nfe:nNF></nfe:ide>
+    <nfe:emit><nfe:xNome>METAPERFIL SERVICOS LTDA</nfe:xNome></nfe:emit>
+    <nfe:dest><nfe:xNome>00513 MR METAIS LTDA</nfe:xNome></nfe:dest>
+  </nfe:infNFe>
+</nfe:NFe>`;
+    const dados = dadosDanfeDeXml(xml);
+    expect(dados.codigoBarras.valor).toBe(CHAVE);
+    expect(dados.numeroNota.valor).toBe("7");
+    expect(dados.localEntrega.valor).toBe("MR METAIS");
+  });
+
+  it("lê orçamento simples sem inventar chave de acesso", () => {
+    const dados = dadosDanfeDeXml(`<?xml version="1.0"?>
+<orcamento>
+  <numeroOrcamento>5</numeroOrcamento>
+  <faturadoPor>METAPERFIL SERVICOS LTDA</faturadoPor>
+  <localEntrega>00513 MR METAIS LTDA</localEntrega>
+  <qtdeVolumes>20</qtdeVolumes>
+  <pesoBruto>469,660</pesoBruto>
+</orcamento>`);
+    expect(dados).toMatchObject({
+      tipoDocumento: { valor: "ORÇAMENTO" },
+      numeroNota: { valor: "5" },
+      faturadoPor: { valor: "METAPERFIL" },
+      localEntrega: { valor: "MR METAIS" },
+      quantidade: { valor: 20 },
+      pesoBruto: { valor: 469.66 },
+      codigoBarras: { valor: "" },
+    });
+  });
+
+  it("rejeita XML vazio, inválido e sem dados aproveitáveis", () => {
+    expect(() => dadosDanfeDeXml("")).toThrow("vazio");
+    expect(() => dadosDanfeDeXml("<nota><a></nota>")).toThrow("não é válido");
+    expect(() => dadosDanfeDeXml("<nota><outro>teste</outro></nota>")).toThrow("Não encontrei");
+  });
+});

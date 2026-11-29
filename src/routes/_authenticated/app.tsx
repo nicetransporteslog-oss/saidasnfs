@@ -1226,7 +1226,7 @@ function Notas({ vs, listas, modoOrcamento, onAlterarSituacao, onAdicionarSituac
               titulo={`${linhaLendo.n.tipoDocumento === "ORÇAMENTO" ? "Orçamento" : "Nota"} ${linhaLendo.n.nf || "sem número"}`}
               descricao={linhaLendo.n.tipoDocumento === "ORÇAMENTO"
                 ? "Leia o orçamento para conferir os campos; sem código de barras, use o Cadastro para salvar."
-                : "Leia a DANFE para guardar a chave e o recorte desta nota. Ctrl+V, arquivo, PDF ou captura de tela."}
+                : "Leia a DANFE para guardar a chave e o recorte desta nota. Ctrl+V, arquivo, PDF, XML ou captura da janela."}
               rotuloAplicar="Salvar leitura"
               aoFechar={() => setLendoNota("")}
               onAplicar={async (resultado) => {
