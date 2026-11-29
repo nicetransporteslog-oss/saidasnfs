@@ -31,19 +31,22 @@ function primeiroTexto(documento: Document, ...nomes: string[]): string {
 
 /** Lê dentro do bloco do emitente/destinatário; aceita texto filho ou atributo. */
 function textoDentro(documento: Document, nomesPai: string[], nomesFilho: string[]): string {
-  const pais = alvos(nomesPai);
   const filhos = alvos(nomesFilho);
-  for (const pai of elementos(documento)) {
-    if (!pais.includes(nomeSimples(pai.localName))) continue;
-    for (const atributo of Array.from(pai.attributes)) {
-      if (filhos.includes(nomeSimples(atributo.localName)) && atributo.value.trim()) return atributo.value.trim();
-    }
-    for (const filho of Array.from(pai.getElementsByTagName("*"))) {
-      if (!filhos.includes(nomeSimples(filho.localName))) continue;
-      const texto = textoDe(filho);
-      if (texto) return texto;
-      for (const atributo of Array.from(filho.attributes)) {
+  const todos = elementos(documento);
+  /** A ordem dos pais importa: <entrega> é o local de entrega, <dest> é apenas o destinatário. */
+  for (const nomePai of alvos(nomesPai)) {
+    for (const pai of todos) {
+      if (nomeSimples(pai.localName) !== nomePai) continue;
+      for (const atributo of Array.from(pai.attributes)) {
         if (filhos.includes(nomeSimples(atributo.localName)) && atributo.value.trim()) return atributo.value.trim();
+      }
+      for (const filho of Array.from(pai.getElementsByTagName("*"))) {
+        if (!filhos.includes(nomeSimples(filho.localName))) continue;
+        const texto = textoDe(filho);
+        if (texto) return texto;
+        for (const atributo of Array.from(filho.attributes)) {
+          if (filhos.includes(nomeSimples(atributo.localName)) && atributo.value.trim()) return atributo.value.trim();
+        }
       }
     }
   }
@@ -119,7 +122,7 @@ export function dadosDanfeDeXml(xml: string): DadosDanfe {
   const numero = primeiroTexto(documento, "nNF", "numeroNota", "numero_nota", "numeroOrcamento", "numero_orcamento", "numero", "Número", "Numero", "nroNota") || numeroDaChave(chave);
   const emitente = textoDentro(documento, ["emit", "emitente", "faturadoPor"], ["xNome", "razaoSocial", "nomeEmpresa", "nome", "faturadoPor"])
     || primeiroTexto(documento, "faturadoPor", "faturado_por", "emitente", "emitenteNome", "razaoSocialEmitente");
-  const destinatario = textoDentro(documento, ["dest", "destinatario", "entrega", "localEntrega", "cliente"], ["xNome", "razaoSocial", "nomeCliente", "localEntrega", "nome"])
+  const destinatario = textoDentro(documento, ["entrega", "localEntrega", "dest", "destinatario", "retirada", "cliente"], ["xNome", "razaoSocial", "nomeCliente", "localEntrega", "nome"])
     || primeiroTexto(documento, "localEntrega", "local_entrega", "Local de entrega", "destinatario", "cliente", "razaoSocial", "Razao social");
   const razaoSocial = destinatario || emitente;
   const quantidade = somaNumeros(documento, "qVol", "qtdeVolumes", "quantidadeVolumes", "quantidade", "qtde", "volumes");

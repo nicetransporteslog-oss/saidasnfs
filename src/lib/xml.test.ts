@@ -114,6 +114,19 @@ describe("leitura de XML da NF-e", () => {
     });
   });
 
+  it("usa <entrega><xNome> como local de entrega e não o destinatário", () => {
+    const xml = `<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe"><NFe><infNFe Id="NFe${CHAVE}">
+      <ide><nNF>99</nNF></ide>
+      <emit><xNome>AMG BRASIL S.A.</xNome></emit>
+      <dest><xNome>EMPRESA DESTINATARIA LTDA</xNome></dest>
+      <entrega><CNPJ>57582360000166</CNPJ><xNome>HRF COMERCIO E FUNDICAO EM ALUMINIO LTDA</xNome></entrega>
+      <transp><vol><qVol>2</qVol><pesoB>100.500</pesoB></vol></transp>
+    </infNFe></NFe></nfeProc>`;
+    const dados = dadosDanfeDeXml(xml);
+    expect(dados.localEntrega.valor).toBe("HRF COMERCIO");
+    expect(dados.faturadoPor.valor).toBe("AMG");
+  });
+
   it("extrai o número da chave quando o XML traz só o protocolo", () => {
     const xml = `<nfeProc versao="4.00" xmlns="http://www.portalfiscal.inf.br/nfe"><protNFe versao="4.00"><infProt Id="ID131267247917503"><chNFe>31260111224676000347550010000375971144469406</chNFe><nProt>131267247917503</nProt><cStat>100</cStat></infProt></protNFe></nfeProc>`;
     expect(xmlSomenteProtocolo(xml)).toBe(true);
