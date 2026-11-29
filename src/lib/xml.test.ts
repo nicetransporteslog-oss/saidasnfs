@@ -114,6 +114,17 @@ describe("leitura de XML da NF-e", () => {
     });
   });
 
+  it("lê quantidade de <qV01> e peso bruto de <pesoB>, sem usar pesoL", () => {
+    const xml = `<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe"><NFe><infNFe Id="NFe${CHAVE}">
+      <ide><nNF>869</nNF></ide>
+      <emit><xNome>CPA COMERCIO DE PERFIS DE ALUMINIO LTDA</xNome></emit>
+      <transp><vol><qV01>59</qV01><pesoL>421.468</pesoL><pesoB>421.468</pesoB></vol></transp>
+    </infNFe></NFe></nfeProc>`;
+    const dados = dadosDanfeDeXml(xml);
+    expect(dados.quantidade.valor).toBe(59);
+    expect(dados.pesoBruto.valor).toBe(421.468);
+  });
+
   it("usa <entrega><xNome> como local de entrega e não o destinatário", () => {
     const xml = `<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe"><NFe><infNFe Id="NFe${CHAVE}">
       <ide><nNF>99</nNF></ide>

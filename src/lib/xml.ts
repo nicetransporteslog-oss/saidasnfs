@@ -71,10 +71,19 @@ function somaNumeros(documento: Document, ...nomes: string[]): number {
   const todos = elementos(documento);
   for (const nome of alvos(nomes)) {
     const encontrados = todos.filter((elemento) => nomeSimples(elemento.localName) === nome);
-    if (!encontrados.length) continue;
+    const valores = encontrados.map(textoDe).filter(Boolean);
+    /** XMLs customizados podem pôr o número em atributo em vez de texto. */
+    if (!valores.length) {
+      for (const elemento of todos) {
+        for (const atributo of Array.from(elemento.attributes)) {
+          if (nomeSimples(atributo.localName) === nome && atributo.value.trim()) valores.push(atributo.value.trim());
+        }
+      }
+    }
+    if (!valores.length) continue;
     let total = 0;
-    for (const elemento of encontrados) {
-      const texto = textoDe(elemento).replace(/[^\d.,]/g, "");
+    for (const bruto of valores) {
+      const texto = bruto.replace(/[^\d.,]/g, "");
       if (!texto) continue;
       /** No XML oficial da NF-e o ponto é decimal ("469.660"); a vírgula aparece só em XML feito à mão. */
       const valor = texto.includes(",") ? Number(texto.replace(/\./g, "").replace(",", ".")) : Number(texto);
@@ -125,7 +134,8 @@ export function dadosDanfeDeXml(xml: string): DadosDanfe {
   const destinatario = textoDentro(documento, ["entrega", "localEntrega", "dest", "destinatario", "retirada", "cliente"], ["xNome", "razaoSocial", "nomeCliente", "localEntrega", "nome"])
     || primeiroTexto(documento, "localEntrega", "local_entrega", "Local de entrega", "destinatario", "cliente", "razaoSocial", "Razao social");
   const razaoSocial = destinatario || emitente;
-  const quantidade = somaNumeros(documento, "qVol", "qtdeVolumes", "quantidadeVolumes", "quantidade", "qtde", "volumes");
+  /** Alguns sistemas escrevem "qV01" (zero e um) em vez de "qVol"; os dois são volumes. */
+  const quantidade = somaNumeros(documento, "qVol", "qV01", "qtdeVolumes", "quantidadeVolumes", "quantidade", "qtde", "volumes");
   const peso = somaNumeros(documento, "pesoB", "pesoBruto", "peso_bruto", "peso");
   const tipo: TipoDocumentoOcr = ehNfe || chave.length === 44 ? "NOTA" : "ORÇAMENTO";
 
