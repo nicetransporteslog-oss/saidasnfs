@@ -49,8 +49,8 @@ describe("correspondência do local de entrega", () => {
     expect(r.tipo).toBe("aproximada");
     expect(r.sugestoes[0]).toBe("SAO PAULO");
   });
-  it("mantém a primeira palavra como novo valor quando não há sugestão", () => {
-    expect(sugerirLocal("CURITIBA PR", opcoes)).toMatchObject({ valor: "CURITIBA", tipo: "nova" });
+  it("mantém as duas primeiras palavras como novo valor quando não há sugestão", () => {
+    expect(sugerirLocal("CURITIBA PR", opcoes)).toMatchObject({ valor: "CURITIBA PR", tipo: "nova" });
   });
   it("extrai a primeira palavra útil", () => {
     expect(primeiraPalavra("  (Av.) SÃO PAULO/SP")).toBe("Av.");
@@ -65,7 +65,7 @@ describe("correspondência do local de entrega", () => {
 describe("resposta da visão", () => {
   it("normaliza campos com confiança e converte os valores usados no Cadastro", () => {
     const dados = normalizarRespostaDanfe({
-      faturadoPor: { valor: "hera metais", confianca: 0.94 },
+      faturadoPor: { valor: "Hera Metais slice LTDA", confianca: 0.94 },
       numeroNota: { valor: "12345", confianca: 0.98 },
       localEntrega: { valor: "São Paulo - SP", confianca: 0.8 },
       quantidade: { valor: "12", confianca: 0.7 },
@@ -78,10 +78,24 @@ describe("resposta da visão", () => {
       qtde: 12,
       peso: 7768.07,
       local: "SAO PAULO",
-      faturadaPor: "HERA METAIS",
+      faturadaPor: "HERA",
       correspondenciaLocal: "exata",
     });
     expect(nota.camposBaixaConfianca).toEqual([]);
+  });
+  it("reduz o bloco do emitente a uma palavra em Faturado por e duas no local", () => {
+    const emitente = "00513 METAPERFIL SERVICOS DE PINTURA ELETROSTATICA LTDA";
+    const dados = normalizarRespostaDanfe({
+      faturadoPor: { valor: emitente, confianca: 0.95 },
+      localEntrega: { valor: emitente, confianca: 0.95 },
+    });
+    expect(dados.faturadoPor.valor).toBe("METAPERFIL");
+    expect(dados.localEntrega.valor).toBe("METAPERFIL SERVICOS");
+    expect(mapearDanfeParaNota(dados, ["METAPERFIL SERVICOS"])).toMatchObject({
+      faturadaPor: "METAPERFIL",
+      local: "METAPERFIL SERVICOS",
+      correspondenciaLocal: "exata",
+    });
   });
   it("destaca campos ausentes ou com baixa confiança", () => {
     const dados = normalizarRespostaDanfe({ numeroNota: "999", pesoBruto: { valor: "10", confianca: 0.4 } });

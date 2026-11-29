@@ -41,9 +41,12 @@ export const normalizarTexto = (valor: unknown): string =>
     .replace(/\s+/g, " ")
     .toLocaleUpperCase("pt-BR");
 
-/** Primeira palavra com letras, ignorando pontuação e prefixos numéricos (ex.: "00513 METAPERFIL"). */
-export const primeiraPalavra = (valor: unknown): string =>
-  String(valor ?? "").trim().split(/[\s,;:()[\]/\-–—]+/).find((parte) => /\p{L}/u.test(parte)) ?? "";
+/** Palavras com letras, ignorando pontuação e prefixos numéricos (ex.: "00513 METAPERFIL SERVICOS"). */
+export const primeirasPalavras = (valor: unknown, quantidade = 1): string[] =>
+  String(valor ?? "").trim().split(/[\s,;:()[\]/\-–—]+/).filter((parte) => /\p{L}/u.test(parte)).slice(0, Math.max(1, quantidade));
+
+/** Primeira palavra útil — usada em "Faturado por" e em valores novos de local. */
+export const primeiraPalavra = (valor: unknown): string => primeirasPalavras(valor, 1)[0] ?? "";
 
 export const soDigitos = (valor: unknown): string => String(valor ?? "").replace(/\D/g, "");
 
@@ -114,26 +117,38 @@ function distanciaLevenshtein(a: string, b: string): number {
 }
 
 /**
- * Compara a primeira palavra do texto lido com a primeira palavra de cada opção.
- * Assim "SÃO PAULO - SP" encontra "SAO PAULO" sem depender de acento ou caixa.
+ * Compara as duas primeiras palavras do texto lido com as duas primeiras de cada opção.
+ * Assim "00513 METAPERFIL SERVICOS..." encontra "METAPERFIL SERVICOS" na suspensa,
+ * sem depender de acento, caixa ou do código numérico no início.
  */
 export function sugerirLocal(texto: unknown, opcoes: string[] = []): LocalSugerido {
-  const primeira = primeiraPalavra(texto);
-  const alvo = normalizarTexto(primeira);
+  const palavras = primeirasPalavras(texto, 2);
+  const alvo = normalizarTexto(palavras.join(" "));
   if (!alvo) return { valor: "", tipo: "nova", sugestoes: [] };
 
-  const primeiroDaOpcao = (opcao: string) => normalizarTexto(primeiraPalavra(opcao));
-  const exata = opcoes.find((opcao) => primeiroDaOpcao(opcao) === alvo);
+  const chaveDaOpcao = (opcao: string) => normalizarTexto(primeirasPalavras(opcao, 2).join(" "));
+  const exata = opcoes.find((opcao) => chaveDaOpcao(opcao) === alvo);
   if (exata) return { valor: exata, tipo: "exata", sugestoes: [exata] };
 
+  const primeiraAlvo = alvo.split(" ")[0] ?? alvo;
   const ordenadas = opcoes
-    .map((opcao) => ({ opcao, distancia: distanciaLevenshtein(alvo, primeiroDaOpcao(opcao)) }))
+    .map((opcao) => {
+      const chave = chaveDaOpcao(opcao);
+      const primeiraOpcao = chave.split(" ")[0] ?? chave;
+      return {
+        opcao,
+        distancia: Math.min(
+          distanciaLevenshtein(alvo, chave),
+          distanciaLevenshtein(primeiraAlvo, primeiraOpcao) + 1,
+        ),
+      };
+    })
     .filter((x) => x.opcao.trim())
     .sort((a, b) => a.distancia - b.distancia || a.opcao.localeCompare(b.opcao, "pt-BR"));
   const limite = Math.max(2, Math.ceil(alvo.length / 3));
   const sugestoes = ordenadas.filter((x) => x.distancia <= limite).slice(0, 3).map((x) => x.opcao);
   return {
-    valor: sugestoes[0] ?? primeira.toLocaleUpperCase("pt-BR"),
+    valor: sugestoes[0] ?? palavras.join(" ").toLocaleUpperCase("pt-BR"),
     tipo: sugestoes.length ? "aproximada" : "nova",
     sugestoes,
   };
@@ -180,11 +195,15 @@ const obter = (obj: Record<string, unknown>, ...chaves: string[]): unknown => {
 /** Transforma a resposta do modelo em um objeto tipado, com confiança sempre entre 0 e 1. */
 export function normalizarRespostaDanfe(resposta: unknown): DadosDanfe {
   const obj = resposta && typeof resposta === "object" ? (resposta as Record<string, unknown>) : {};
+  const faturadoPor = campoTexto(obter(obj, "faturadoPor", "faturado_por", "Faturado por"));
+  const localEntrega = campoTexto(obter(obj, "localEntrega", "local_entrega", "Local de entrega", "razaoSocial", "Razão social", "Razao social", "local", "Local"));
   return {
     tipoDocumento: campoTipo(obter(obj, "tipoDocumento", "tipo_documento", "tipo", "documento")),
-    faturadoPor: campoTexto(obter(obj, "faturadoPor", "faturado_por", "Faturado por")),
+    /** O texto vem do bloco do emitente; o Cadastro guarda somente a primeira palavra. */
+    faturadoPor: { ...faturadoPor, valor: primeiraPalavra(faturadoPor.valor) },
     numeroNota: campoTexto(obter(obj, "numeroNota", "numero_nota", "numeroOrcamento", "numero_orcamento", "Número da nota", "Numero da nota", "Número", "Numero", "numero")),
-    localEntrega: campoTexto(obter(obj, "localEntrega", "local_entrega", "Local de entrega", "razaoSocial", "Razão social", "Razao social", "local", "Local")),
+    /** Para a suspensa, interessam apenas as duas primeiras palavras da razão social. */
+    localEntrega: { ...localEntrega, valor: primeirasPalavras(localEntrega.valor, 2).join(" ") },
     quantidade: campoNumero(obter(obj, "quantidade", "qtdeVolumes", "qtde_volumes", "Quantidade", "Qtde. de Volumes", "Qtde de Volumes")),
     pesoBruto: campoNumero(obter(obj, "pesoBruto", "peso_bruto", "pesoBrutoVolume", "peso_bruto_volume", "Peso bruto", "Peso Bruto Volume")),
     codigoBarras: campoTexto(obter(obj, "codigoBarras", "codigo_barras", "Código de barras", "Codigo de barras")),
@@ -207,7 +226,8 @@ export function mapearDanfeParaNota(dados: DadosDanfe, opcoesLocal: string[] = [
     qtde: dados.quantidade.valor,
     peso: dados.pesoBruto.valor,
     local: local.valor,
-    faturadaPor: normalizarTexto(dados.faturadoPor.valor),
+    /** Mesmo se o usuário digitar mais texto na revisão, o Cadastro guarda só a primeira palavra. */
+    faturadaPor: normalizarTexto(primeiraPalavra(dados.faturadoPor.valor)),
     codigoBarras: soDigitos(dados.codigoBarras.valor),
     correspondenciaLocal: local.tipo,
     sugestoesLocal: local.sugestoes,

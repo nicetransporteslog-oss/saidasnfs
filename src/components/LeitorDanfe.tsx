@@ -232,7 +232,11 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
 
   const codigoAtual = soDigitos(revisao?.codigoBarras.valor ?? "") || codigoLocal;
   const semCodigoOrcamento = modoDocumento === "ORÇAMENTO" && !codigoAtual;
-  const observacaoLocal = sugestaoLocal?.tipo === "nova" ? "Local sem correspondência nas listas. Escolha, digite ou adicione um novo." : undefined;
+  const observacaoLocal = sugestaoLocal?.tipo === "nova"
+    ? "Sem correspondência exata ou aproximada na lista. Escolha, digite ou adicione um novo."
+    : sugestaoLocal?.tipo === "aproximada"
+      ? `Local aproximado encontrado: ${sugestaoLocal.valor}. Confirme na suspensa antes de salvar.`
+      : undefined;
 
   return (
     <Card className="ocr-leitor border-2 border-primary/40 bg-card/60">
@@ -322,7 +326,7 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
           <div className={`grid gap-3 ${somenteCodigo ? "sm:grid-cols-1" : "sm:grid-cols-2 xl:grid-cols-3"}`}>
             {!somenteCodigo && (
               <>
-                <CampoRevisao rotulo="Faturado por" campo={revisao.faturadoPor}>
+                <CampoRevisao rotulo="Faturado por" campo={revisao.faturadoPor} observacao="Primeira palavra do texto abaixo de Identificação do emitente.">
                   <InputComSugestoes sugestoes={listas.faturadaPor} value={revisao.faturadoPor.valor} onChange={(e) => mudarTexto("faturadoPor", e.target.value.toLocaleUpperCase("pt-BR"))} placeholder="Faturado por" />
                 </CampoRevisao>
                 <CampoRevisao rotulo={modoDocumento === "ORÇAMENTO" ? "Número do orçamento" : "Número da nota"} campo={revisao.numeroNota}>

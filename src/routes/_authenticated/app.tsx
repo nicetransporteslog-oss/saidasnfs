@@ -22,7 +22,7 @@ import { Ajudante, LocalEntrega, Motorista, PlacaVeiculo } from "@/components/Id
 import { LeitorDanfe, type ResultadoLeitura } from "@/components/LeitorDanfe";
 import { CodigosBarras } from "@/components/CodigosBarras";
 import { adicionarCodigo, atualizarCodigo, carregarCodigos, removerCodigo, salvarCodigos } from "@/lib/codigos-barras";
-import { chaveResumida, mapearDanfeParaNota, primeiraPalavra, soDigitos } from "@/lib/danfe";
+import { chaveResumida, mapearDanfeParaNota, primeirasPalavras, soDigitos } from "@/lib/danfe";
 import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferencaViagem, kgComSinal, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, abastecimentoAcumulado, pesoProdutoMesVeiculo, pesoProdutoLocal, veiculosMaisViagens, normalizarLista, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, situacoesNota, aplicarSituacoesNota, semNumeroNF, type Listas, type Viagem, type NF, type Abastecimento, type CodigoBarras, type TipoDocumento } from "@/lib/viagens";
 
 /** Módulos pesados carregados sob demanda: gráficos, fichas e logs não travam o primeiro render. */
@@ -989,8 +989,8 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, onModoD
                     };
                   });
                   onModoDocumento(tipoDocumento);
-                  const localNovo = primeiraPalavra(nota.local);
-                  if (localNovo && !listas.local.some((opcao) => primeiraPalavra(opcao).toLocaleUpperCase("pt-BR") === localNovo.toLocaleUpperCase("pt-BR"))) adicionarNaLista("local")(localNovo);
+                  const localNovo = primeirasPalavras(nota.local, 2).join(" ");
+                  if (localNovo && !listas.local.some((opcao) => primeirasPalavras(opcao, 2).join(" ").toLocaleUpperCase("pt-BR") === localNovo.toLocaleUpperCase("pt-BR"))) adicionarNaLista("local")(localNovo);
                   setLeitorAberto(false);
                   toast.success(tipoDocumento === "ORÇAMENTO"
                     ? "Campos do orçamento preenchidos. Confira antes de adicionar."

@@ -19,8 +19,8 @@ Use exatamente estas chaves, todas com "valor" (string) e "confianca" (número d
 Regras gerais:
 - "tipoDocumento": use "ORÇAMENTO" se o cabeçalho mostrar "Orçamento", "Orçamento 5", "Número 5", "Qtde. de Volumes" ou "Peso Bruto Volume"; use "NOTA" para DANFE/NF-e com chave de acesso ou código de barras.
 - "numeroNota": em DANFE, somente o número da NF; em orçamento, o número do orçamento (ex.: "Orçamento 5" => "5"), sem prefixos.
-- "localEntrega": transcreva o nome/razão social completo que identifica o local de entrega, mesmo que venha com código numérico na frente (ex.: "00513 METAPERFIL SERVICOS..." => transcreva tudo, sem inventar abreviações).
-- "faturadoPor": nome que aparece após "Faturado por" ou "Faturado por:". Em orçamento, deixe vazio se não houver.
+- "faturadoPor": leia a primeira linha de texto logo abaixo de "Identificação do emitente" (ou "Emitente"); ignore CNPJ, endereço e rótulos. Devolva somente a PRIMEIRA PALAVRA dessa linha (ex.: "METAPERFIL SERVICOS LTDA" => "METAPERFIL"). Se houver o rótulo explícito "Faturado por:", use a primeira palavra após ele. Em orçamento, aplique a mesma regra ao bloco do emitente.
+- "localEntrega": use a mesma linha da razão social do emitente/local de entrega, ignore código numérico no início e devolva somente as DUAS PRIMEIRAS PALAVRAS (ex.: "00513 METAPERFIL SERVICOS DE PINTURA LTDA" => "METAPERFIL SERVICOS"). Não transcreva o restante.
 - "quantidade": em orçamento, o valor de "Qtde. de Volumes"; em DANFE, "Quant."/quantidade de volumes.
 - "pesoBruto": em orçamento, o valor de "Peso Bruto Volume"; em DANFE, o peso bruto. Converta para número com ponto decimal: "7.768,07" => "7768.07" e "469,660" => "469.660" (ou "469.66").
 - "codigoBarras": somente chave de acesso de 44 dígitos ou código de barras realmente visível; dígitos sem espaços. Se não houver código, use valor vazio e confiança 0 — nunca invente uma chave para um orçamento.
