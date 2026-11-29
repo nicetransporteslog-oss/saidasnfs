@@ -190,13 +190,19 @@ const confiancaValidada = (valor: unknown, preenchido: boolean): number => {
   return Math.min(1, Math.max(0, numero));
 };
 
+/** O prompt pode devolver "ilegível", "null" ou "-"; isso nunca deve virar dado preenchido. */
+function textoOuVazio(valor: unknown): string {
+  const texto = String(valor ?? "").trim();
+  return /^(ileg[ií]vel|leg[ií]vel|null|n\/?a|-|--)$/i.test(texto) ? "" : texto;
+}
+
 function campoTexto(valor: unknown): CampoConfianca<string> {
   if (valor && typeof valor === "object") {
     const obj = valor as Record<string, unknown>;
-    const texto = String(obj["valor"] ?? "").trim();
+    const texto = textoOuVazio(obj["valor"]);
     return { valor: texto, confianca: confiancaValidada(obj["confianca"], !!texto) };
   }
-  const texto = String(valor ?? "").trim();
+  const texto = textoOuVazio(valor);
   return { valor: texto, confianca: confiancaValidada(undefined, !!texto) };
 }
 

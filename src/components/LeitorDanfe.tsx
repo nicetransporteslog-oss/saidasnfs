@@ -98,6 +98,8 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
   const [recorte, setRecorte] = useState("");
   const [origem, setOrigem] = useState<OrigemImagem>("imagem");
   const [textoPdf, setTextoPdf] = useState("");
+  const [paginasSalvas, setPaginasSalvas] = useState<string[]>([]);
+  const [resumo, setResumo] = useState("");
   const [codigoLocal, setCodigoLocal] = useState("");
   const [dados, setDados] = useState<DadosDanfe | null>(null);
   const [revisao, setRevisao] = useState<DadosDanfe | null>(null);
@@ -134,6 +136,8 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
     setSugestaoLocal(null);
     setTextoLocalLido("");
     setCodigoLocal("");
+    setPaginasSalvas([]);
+    setResumo("");
     setModoDocumento("NOTA");
     setModoAutoDetectado(false);
     setOrigem(origemEscolhida);
@@ -171,13 +175,15 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
     } else toast.warning("Leitura concluída, mas nenhum campo foi reconhecido. Preencha manualmente.");
   };
 
-  const analisarCanvas = async (canvas: HTMLCanvasElement, origemEscolhida: OrigemImagem, textoExtra = "") => {
+  const analisarCanvas = async (canvas: HTMLCanvasElement, origemEscolhida: OrigemImagem, textoExtra = "", imagens: string[] = []) => {
     iniciarLeitura(origemEscolhida);
     setTextoPdf(textoExtra);
     let temporizador: number | undefined;
     let codigoDetectado = "";
     try {
       const jpeg = canvasParaJpeg(canvas);
+      const imagensEnvio = imagens.length ? imagens : [jpeg];
+      setPaginasSalvas(imagensEnvio);
       const corte = recortarCodigoBarras(canvas);
       codigoDetectado = await lerCodigoBarras(corte, canvas);
       setImagem(jpeg);
@@ -187,8 +193,9 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
       const limite = new Promise<never>((_, rejeitar) => {
         temporizador = window.setTimeout(() => rejeitar(new Error("A leitura demorou demais. Tente novamente com uma imagem menor.")), 65_000);
       });
-      const resposta = await Promise.race([extrair({ data: { imagem: jpeg, texto: textoExtra } }), limite]);
-      finalizarLeitura(completarComTextoPdf(resposta, textoExtra), codigoDetectado, origemEscolhida);
+      const resposta = await Promise.race([extrair({ data: { imagens: imagensEnvio, texto: textoExtra, formato: textoExtra ? "pdf" : "imagem" } }), limite]);
+      setResumo(resposta.resumo);
+      finalizarLeitura(completarComTextoPdf(resposta.dados, textoExtra), codigoDetectado, origemEscolhida);
     } catch (e) {
       /** Mesmo se o gateway falhar, o texto interno da DANFE ainda permite preencher os campos. */
       if (textoExtra.trim()) {
@@ -208,19 +215,34 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
     }
   };
 
-  /** XML da NF-e é lido no navegador: não depende do gateway nem de OCR. */
+  /** XML é parseado no navegador; se o layout for diferente, o gateway faz o parse estruturado (sem OCR). */
   const analisarXml = async (arquivo: File) => {
     iniciarLeitura("xml");
     setImagem("");
     setRecorte("");
     setTextoPdf("");
+    let temporizador: number | undefined;
     try {
-      finalizarLeitura(dadosDanfeDeXml(await arquivoParaTextoXml(arquivo)), "", "xml");
+      const conteudo = await arquivoParaTextoXml(arquivo);
+      let dados: DadosDanfe;
+      try {
+        dados = dadosDanfeDeXml(conteudo);
+      } catch {
+        const limite = new Promise<never>((_, rejeitar) => {
+          temporizador = window.setTimeout(() => rejeitar(new Error("A leitura do XML demorou demais.")), 65_000);
+        });
+        const resposta = await Promise.race([extrair({ data: { texto: conteudo, formato: "xml" } }), limite]);
+        setResumo(resposta.resumo);
+        dados = resposta.dados;
+        toast.info("XML lido por parsing estruturado. Confira os campos antes de salvar.");
+      }
+      finalizarLeitura(dados, "", "xml");
     } catch (e) {
       const texto = mensagem(e);
       setErro(texto);
       toast.error(texto);
     } finally {
+      if (temporizador !== undefined) window.clearTimeout(temporizador);
       if (montado.current) setProcessando(false);
     }
   };
@@ -229,7 +251,7 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
     try {
       if (ehXml(arquivo)) { await analisarXml(arquivo); return; }
       const processada = await arquivoParaCanvas(arquivo, origemEscolhida);
-      await analisarCanvas(processada.canvas, processada.origem, processada.texto ?? "");
+      await analisarCanvas(processada.canvas, processada.origem, processada.texto ?? "", processada.paginas ?? []);
     } catch (e) {
       const texto = mensagem(e);
       setErro(texto);
@@ -307,7 +329,7 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
     if (!imagem) return;
     try {
       const canvas = await urlParaCanvas(imagem);
-      await analisarCanvas(canvas, origem, textoPdf);
+      await analisarCanvas(canvas, origem, textoPdf, paginasSalvas);
     } catch (e) {
       const texto = mensagem(e);
       setErro(texto);
@@ -420,6 +442,11 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
                 </p>
               </div>
             </div>
+            {resumo && (
+              <p className="rounded-md border border-amber-400/40 bg-amber-500/10 p-2 text-[11px] font-medium text-amber-200">
+                Resumo da leitura: {resumo}
+              </p>
+            )}
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] font-black uppercase text-muted-foreground">Tipo do documento</span>
               <div className="inline-flex overflow-hidden rounded-md border-2">

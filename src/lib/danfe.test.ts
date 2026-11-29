@@ -113,6 +113,16 @@ describe("resposta da visão", () => {
   it("limpa o número impresso na DANFE com pontos e zeros", () => {
     expect(normalizarRespostaDanfe({ numeroNota: { valor: "000.002.906", confianca: 0.9 } }).numeroNota.valor).toBe("2906");
   });
+  it("trata ilegível e null como campo vazio", () => {
+    const dados = normalizarRespostaDanfe({
+      faturadoPor: "ilegível",
+      localEntrega: { valor: "null", confianca: 0.8 },
+      numeroNota: "-",
+    });
+    expect(dados.faturadoPor.valor).toBe("");
+    expect(dados.localEntrega.valor).toBe("");
+    expect(dados.numeroNota.valor).toBe("");
+  });
   it("destaca campos ausentes ou com baixa confiança", () => {
     const dados = normalizarRespostaDanfe({ numeroNota: "999", pesoBruto: { valor: "10", confianca: 0.4 } });
     expect(camposBaixaConfianca(dados)).toContain("pesoBruto");

@@ -8,7 +8,7 @@ const TIPOS_IMAGEM = ["image/jpeg", "image/png", "image/webp"];
 const LADO_MAXIMO = 2400;
 
 export type OrigemImagem = "imagem" | "pdf" | "tela" | "area de transferência" | "câmera" | "xml";
-export type ImagemProcessada = { canvas: HTMLCanvasElement; origem: OrigemImagem; texto?: string };
+export type ImagemProcessada = { canvas: HTMLCanvasElement; origem: OrigemImagem; texto?: string; paginas?: string[] };
 
 const ehPdf = (arquivo: File) => arquivo.type === "application/pdf" || /\.pdf$/i.test(arquivo.name);
 export const ehXml = (arquivo: File) => arquivo.type === "application/xml" || arquivo.type === "text/xml" || /\.xml$/i.test(arquivo.name);
@@ -45,30 +45,32 @@ async function bitmapParaCanvas(arquivo: File): Promise<HTMLCanvasElement> {
   }
 }
 
-async function pdfParaCanvas(arquivo: File): Promise<{ canvas: HTMLCanvasElement; texto: string }> {
+async function pdfParaCanvas(arquivo: File): Promise<{ canvas: HTMLCanvasElement; texto: string; paginas: string[] }> {
   const pdfjs = await import("pdfjs-dist");
   pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
   const bytes = new Uint8Array(await arquivo.arrayBuffer());
   const documento = await pdfjs.getDocument({ data: bytes }).promise;
   try {
     const paginasTexto: string[] = [];
+    const paginas: string[] = [];
     let canvas: HTMLCanvasElement | null = null;
-    /** A DANFE costuma ter uma página; nas demais, ainda aproveitamos o texto. */
-    const total = Math.min(documento.numPages, 3);
-    for (let numero = 1; numero <= total; numero++) {
+    /** Texto de todas as páginas; imagens das 5 primeiras para cruzar com o OCR. */
+    const limiteImagens = Math.min(documento.numPages, 5);
+    for (let numero = 1; numero <= documento.numPages; numero++) {
       const pagina = await documento.getPage(numero);
       const conteudo = await pagina.getTextContent();
-      paginasTexto.push(conteudo.items.map((item) => ("str" in item ? item.str : "")).join(" "));
-      if (numero === 1) {
-        const viewport = pagina.getViewport({ scale: 3 });
-        canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.floor(viewport.width));
-        canvas.height = Math.max(1, Math.floor(viewport.height));
-        await pagina.render({ canvas, canvasContext: context2d(canvas), viewport }).promise;
-      }
+      paginasTexto.push(`Página ${numero}: ${conteudo.items.map((item) => ("str" in item ? item.str : "")).join(" ")}`);
+      if (numero > limiteImagens) continue;
+      const viewport = pagina.getViewport({ scale: numero === 1 ? 3 : 2 });
+      const paginaCanvas = document.createElement("canvas");
+      paginaCanvas.width = Math.max(1, Math.floor(viewport.width));
+      paginaCanvas.height = Math.max(1, Math.floor(viewport.height));
+      await pagina.render({ canvas: paginaCanvas, canvasContext: context2d(paginaCanvas), viewport }).promise;
+      paginas.push(canvasParaJpeg(paginaCanvas, 0.88));
+      if (numero === 1) canvas = paginaCanvas;
     }
     if (!canvas) throw new Error("Não foi possível abrir a primeira página do PDF.");
-    return { canvas, texto: paginasTexto.join(" ").trim() };
+    return { canvas, texto: paginasTexto.join(" ").trim(), paginas };
   } finally {
     void documento.destroy();
   }
@@ -80,7 +82,7 @@ export async function arquivoParaCanvas(arquivo: File, origem: OrigemImagem = "i
   if (ehXml(arquivo)) throw new Error("XML deve ser lido como dados da nota, não como imagem.");
   if (ehPdf(arquivo)) {
     const pdf = await pdfParaCanvas(arquivo);
-    return { canvas: pdf.canvas, origem, texto: pdf.texto };
+    return { canvas: pdf.canvas, origem, texto: pdf.texto, paginas: pdf.paginas };
   }
   return { canvas: await bitmapParaCanvas(arquivo), origem };
 }
