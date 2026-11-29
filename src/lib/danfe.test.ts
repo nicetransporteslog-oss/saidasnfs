@@ -56,6 +56,12 @@ describe("correspondência do local de entrega", () => {
       tipo: "aproximada",
     });
   });
+  it("encontra o local mesmo quando a DANFE separou letras dentro das palavras", () => {
+    const lido = "HRF COM ERCIO E FUNDICAO EM ALUM INIO LTDA";
+    const opcao = "HRF COMERCIO E FUNDICAO EM ALUMINIO LTDA";
+    expect(sugerirLocal(lido, [opcao])).toMatchObject({ valor: opcao, tipo: "aproximada" });
+    expect(correspondeRazaoSocial(lido, opcao)).toBe(true);
+  });
   it("mantém as duas primeiras palavras como novo valor quando não há sugestão", () => {
     expect(sugerirLocal("CURITIBA PR", opcoes)).toMatchObject({ valor: "CURITIBA PR", tipo: "nova" });
   });
@@ -131,6 +137,13 @@ describe("detecção de orçamento", () => {
       codigoBarras: "",
       correspondenciaLocal: "exata",
     });
+  });
+  it("mantém a DANFE como nota mesmo quando o código de barras não foi lido", () => {
+    const dados = normalizarRespostaDanfe({
+      tipoDocumento: { valor: "DANFE / NF-e", confianca: 0.95 },
+      numeroNota: { valor: "2906", confianca: 0.9 },
+    });
+    expect(detectarTipoDocumento(dados)).toBe("NOTA");
   });
   it("mantém nota fiscal quando há chave de acesso", () => {
     const dados = normalizarRespostaDanfe({

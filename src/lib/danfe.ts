@@ -76,6 +76,11 @@ export function detectarTipoDocumento(
 ): TipoDocumentoOcr {
   const declarado = normalizarTipoDocumento(dados.tipoDocumento?.valor);
   if (declarado === "ORÇAMENTO") return "ORÇAMENTO";
+  /**
+   * Uma DANFE continua sendo nota mesmo que o código de barras não tenha sido
+   * detectado; sem isso, um PDF de NF-e com chave ilegível vira orçamento.
+   */
+  if (declarado === "NOTA" && (dados.tipoDocumento?.confianca ?? 0) >= 0.5) return "NOTA";
   const codigo = soDigitos(codigoLocal) || soDigitos(dados.codigoBarras?.valor);
   return codigo.length >= 8 ? "NOTA" : "ORÇAMENTO";
 }
@@ -130,16 +135,24 @@ export function sugerirLocal(texto: unknown, opcoes: string[] = []): LocalSugeri
   const exata = opcoes.find((opcao) => chaveDaOpcao(opcao) === alvo);
   if (exata) return { valor: exata, tipo: "exata", sugestoes: [exata] };
 
+  /** A DANFE separa letras dentro das palavras ("COM ERCIO"); compara também sem espaços. */
+  const compacto = (valor: string) => valor.replace(/\s+/g, "");
+  const alvoCompacto = compacto(alvo);
   const primeiraAlvo = alvo.split(" ")[0] ?? alvo;
   const ordenadas = opcoes
     .map((opcao) => {
       const chave = chaveDaOpcao(opcao);
       const primeiraOpcao = chave.split(" ")[0] ?? chave;
+      const chaveCompacta = compacto(chave);
+      const distanciaCompacta = alvoCompacto.length >= 4
+        ? distanciaLevenshtein(alvoCompacto, chaveCompacta.slice(0, alvoCompacto.length))
+        : Number.MAX_SAFE_INTEGER;
       return {
         opcao,
         distancia: Math.min(
           distanciaLevenshtein(alvo, chave),
           distanciaLevenshtein(primeiraAlvo, primeiraOpcao) + 1,
+          distanciaCompacta,
         ),
       };
     })
@@ -164,7 +177,11 @@ export function correspondeRazaoSocial(razaoSocial: unknown, localSuspensa: unkn
   const alvo = chave(localSuspensa);
   const origem = chave(razaoSocial);
   if (!alvo || !origem) return false;
-  return origem === alvo || origem.startsWith(alvo) || alvo.startsWith(origem);
+  const compacto = (valor: string) => valor.replace(/\s+/g, "");
+  const alvoCompacto = compacto(alvo);
+  const origemCompacta = compacto(origem);
+  return origem === alvo || origem.startsWith(alvo) || alvo.startsWith(origem)
+    || origemCompacta.startsWith(alvoCompacto) || alvoCompacto.startsWith(origemCompacta);
 }
 
 const confiancaValidada = (valor: unknown, preenchido: boolean): number => {

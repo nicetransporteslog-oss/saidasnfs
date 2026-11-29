@@ -32,6 +32,11 @@ describe("leitura de XML da NF-e", () => {
     });
   });
 
+  it("remove os zeros à esquerda do número da nota", () => {
+    const xml = xmlNfe.replace("<nNF>12345</nNF>", "<nNF>000002906</nNF>");
+    expect(dadosDanfeDeXml(xml).numeroNota.valor).toBe("2906");
+  });
+
   it("lê XML com prefixo de namespace e usa o Id da nota como chave", () => {
     const xml = `<?xml version="1.0"?>
 <nfe:NFe xmlns:nfe="http://www.portalfiscal.inf.br/nfe">

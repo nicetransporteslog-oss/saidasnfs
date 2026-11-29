@@ -8,7 +8,7 @@ const TIPOS_IMAGEM = ["image/jpeg", "image/png", "image/webp"];
 const LADO_MAXIMO = 2400;
 
 export type OrigemImagem = "imagem" | "pdf" | "tela" | "area de transferência" | "câmera" | "xml";
-export type ImagemProcessada = { canvas: HTMLCanvasElement; origem: OrigemImagem };
+export type ImagemProcessada = { canvas: HTMLCanvasElement; origem: OrigemImagem; texto?: string };
 
 const ehPdf = (arquivo: File) => arquivo.type === "application/pdf" || /\.pdf$/i.test(arquivo.name);
 export const ehXml = (arquivo: File) => arquivo.type === "application/xml" || arquivo.type === "text/xml" || /\.xml$/i.test(arquivo.name);
@@ -45,19 +45,30 @@ async function bitmapParaCanvas(arquivo: File): Promise<HTMLCanvasElement> {
   }
 }
 
-async function pdfParaCanvas(arquivo: File): Promise<HTMLCanvasElement> {
+async function pdfParaCanvas(arquivo: File): Promise<{ canvas: HTMLCanvasElement; texto: string }> {
   const pdfjs = await import("pdfjs-dist");
   pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
   const bytes = new Uint8Array(await arquivo.arrayBuffer());
   const documento = await pdfjs.getDocument({ data: bytes }).promise;
   try {
-    const pagina = await documento.getPage(1);
-    const viewport = pagina.getViewport({ scale: 3 });
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.floor(viewport.width));
-    canvas.height = Math.max(1, Math.floor(viewport.height));
-    await pagina.render({ canvas, canvasContext: context2d(canvas), viewport }).promise;
-    return canvas;
+    const paginasTexto: string[] = [];
+    let canvas: HTMLCanvasElement | null = null;
+    /** A DANFE costuma ter uma página; nas demais, ainda aproveitamos o texto. */
+    const total = Math.min(documento.numPages, 3);
+    for (let numero = 1; numero <= total; numero++) {
+      const pagina = await documento.getPage(numero);
+      const conteudo = await pagina.getTextContent();
+      paginasTexto.push(conteudo.items.map((item) => ("str" in item ? item.str : "")).join(" "));
+      if (numero === 1) {
+        const viewport = pagina.getViewport({ scale: 3 });
+        canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.floor(viewport.width));
+        canvas.height = Math.max(1, Math.floor(viewport.height));
+        await pagina.render({ canvas, canvasContext: context2d(canvas), viewport }).promise;
+      }
+    }
+    if (!canvas) throw new Error("Não foi possível abrir a primeira página do PDF.");
+    return { canvas, texto: paginasTexto.join(" ").trim() };
   } finally {
     void documento.destroy();
   }
@@ -67,7 +78,23 @@ export async function arquivoParaCanvas(arquivo: File, origem: OrigemImagem = "i
   const aviso = mensagemArquivo(arquivo);
   if (aviso) throw new Error(aviso);
   if (ehXml(arquivo)) throw new Error("XML deve ser lido como dados da nota, não como imagem.");
-  return { canvas: ehPdf(arquivo) ? await pdfParaCanvas(arquivo) : await bitmapParaCanvas(arquivo), origem };
+  if (ehPdf(arquivo)) {
+    const pdf = await pdfParaCanvas(arquivo);
+    return { canvas: pdf.canvas, origem, texto: pdf.texto };
+  }
+  return { canvas: await bitmapParaCanvas(arquivo), origem };
+}
+
+/** Lê o XML respeitando o encoding declarado; NF-e pode vir em ISO-8859-1. */
+export async function arquivoParaTextoXml(arquivo: File): Promise<string> {
+  const aviso = mensagemArquivo(arquivo);
+  if (aviso) throw new Error(aviso);
+  if (!ehXml(arquivo)) throw new Error("Escolha um arquivo XML da nota.");
+  const bytes = await arquivo.arrayBuffer();
+  const cabecalho = new TextDecoder("iso-8859-1").decode(bytes.slice(0, 256));
+  const declarado = /encoding\s*=\s*["']([\w-]+)["']/i.exec(cabecalho)?.[1]?.toLocaleLowerCase("pt-BR") ?? "utf-8";
+  const codificacao = /^(utf-?8|iso-?8859-1|latin1|windows-1252)$/.test(declarado) ? declarado : "utf-8";
+  return new TextDecoder(codificacao === "latin1" ? "iso-8859-1" : codificacao).decode(bytes);
 }
 
 export async function urlParaCanvas(url: string): Promise<HTMLCanvasElement> {

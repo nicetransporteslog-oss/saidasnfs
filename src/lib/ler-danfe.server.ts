@@ -17,10 +17,10 @@ Use exatamente estas chaves, todas com "valor" (string) e "confianca" (número d
   "codigoBarras": {"valor": "...", "confianca": 0.0}
 }
 Regras gerais:
-- "tipoDocumento": use "ORÇAMENTO" se o cabeçalho mostrar "Orçamento", "Orçamento 5", "Número 5", "Qtde. de Volumes" ou "Peso Bruto Volume"; use "NOTA" para DANFE/NF-e com chave de acesso ou código de barras.
+- "tipoDocumento": use "NOTA" para QUALQUER DANFE/NF-e, mesmo que a chave de acesso ou o código de barras estejam ilegíveis — basta ver "DANFE", "NF-e", "Nota Fiscal Eletrônica", "CHAVE DE ACESSO" ou "IDENTIFICAÇÃO DO EMITENTE". Use "ORÇAMENTO" somente se o cabeçalho mostrar "Orçamento", "Orçamento 5", "Proposta" ou "Pedido". Nunca classifique uma DANFE como orçamento só porque não leu a chave.
 - "numeroNota": em DANFE, somente o número da NF; em orçamento, o número do orçamento (ex.: "Orçamento 5" => "5"), sem prefixos.
-- "faturadoPor": leia a primeira linha de texto logo abaixo de "Identificação do emitente" (ou "Emitente") e transcreva a razão social COMPLETA dessa linha, sem cortar, ignorando CNPJ, endereço e rótulos. Se houver o rótulo explícito "Faturado por:", transcreva o texto depois dele. Em orçamento, aplique a mesma regra ao bloco do emitente. O sistema escolhe a primeira palavra; você deve devolver o nome inteiro para não perder contexto.
-- "localEntrega": procure primeiro a razão social no bloco "Local de entrega" ou "Destinatário" da nota; se esse bloco estiver vazio ou trouxer só endereço, use o "Destinatário" e, na falta dele, o emitente. Transcreva a razão social COMPLETA exatamente como está impressa, sem cortar, sem abreviar e sem trocar letras parecidas (M/H, O/Q, I/L, 0/O, 1/I). Ignore apenas código numérico no início (ex.: "00513 MR METAIS LTDA" => "MR METAIS LTDA"). O sistema escolhe as duas primeiras palavras; devolver o nome inteiro evita erro de leitura.
+- "faturadoPor": no bloco "Identificação do emitente", NUNCA use "DATA DE RECEBIMENTO", datas, endereço, telefone, CEP, CNPJ ou rótulos. A razão social é o NOME DA EMPRESA desse bloco, geralmente o texto que termina em LTDA/EIRELI/S.A./ME/EPP e que pode vir DEPOIS do endereço. Transcreva a razão social completa, sem cortar. Exemplo: bloco com "Rua Antonio de Andrade 72 Sala", "303 I Ceramica", "Fone (11) 3744-4731", "Sao Caetano do Sul / SP CEP 09540240", "ACS Aluminio Ltda" => "ACS Aluminio Ltda". Se houver o rótulo explícito "Faturado por:", use o texto depois dele. Em orçamento, aplique a mesma regra ao bloco do emitente. O sistema escolhe a primeira palavra.
+- "localEntrega": em DANFE, use a razão social de "DESTINATÁRIO / REMETENTE" -> "NOME / RAZÃO SOCIAL". O bloco "INFORMAÇÕES DO LOCAL DE ENTREGA" costuma estar vazio (aparecem só "()", "-", "."); se estiver vazio, NUNCA use o emitente: use o destinatário. A fonte da DANFE separa letras dentro das palavras: junte os pedaços (ex.: "HRF COM ERCIO E FUNDICAO EM ALUM INIO LTDA" => "HRF COMERCIO E FUNDICAO EM ALUMINIO LTDA"). Transcreva a razão social completa, sem cortar, sem abreviar e sem trocar letras parecidas (M/H, O/Q, I/L, 0/O, 1/I). Ignore apenas código numérico no início (ex.: "00513 MR METAIS LTDA" => "MR METAIS LTDA"). O sistema escolhe as duas primeiras palavras; devolver o nome inteiro evita erro de leitura.
 - "quantidade": em orçamento, o valor de "Qtde. de Volumes"; em DANFE, "Quant."/quantidade de volumes.
 - "pesoBruto": em orçamento, o valor de "Peso Bruto Volume"; em DANFE, o peso bruto. Converta para número com ponto decimal: "7.768,07" => "7768.07" e "469,660" => "469.660" (ou "469.66").
 - "codigoBarras": somente chave de acesso de 44 dígitos ou código de barras realmente visível; dígitos sem espaços. Se não houver código, use valor vazio e confiança 0 — nunca invente uma chave para um orçamento.
@@ -46,8 +46,8 @@ function erroAmigavel(status: number, detalhes: string): Error {
   return new Error(resumo ? `Não foi possível ler o documento: ${resumo}` : "Não foi possível ler o documento. Tente novamente.");
 }
 
-/** Envia a imagem em base64 ao gateway; a chave do projeto nunca sai do servidor. */
-export async function analisarDanfeComVisao(imagem: string): Promise<DadosDanfe> {
+/** Envia a imagem e, quando houver, o texto interno do PDF ao gateway; a chave nunca sai do servidor. */
+export async function analisarDanfeComVisao(imagem: string, textoPdf = ""): Promise<DadosDanfe> {
   const chave = process.env["LOVABLE_API_KEY"];
   if (!chave) throw new Error("A leitura de documentos não está configurada. Vincule o AI Gateway no Lovable.");
 
@@ -70,7 +70,12 @@ export async function analisarDanfeComVisao(imagem: string): Promise<DadosDanfe>
           {
             role: "user",
             content: [
-              { type: "text", text: "Identifique o tipo e extraia os campos deste documento conforme as instruções." },
+              {
+                type: "text",
+                text: textoPdf.trim()
+                  ? `Texto extraído diretamente do PDF (fonte confiável, use-o como base e confira na imagem):\n${textoPdf.trim().slice(0, 50_000)}\n\nExtraia os campos conforme as instruções.`
+                  : "Identifique o tipo e extraia os campos deste documento conforme as instruções.",
+              },
               { type: "image_url", image_url: { url: imagem, detail: "high" } },
             ],
           },

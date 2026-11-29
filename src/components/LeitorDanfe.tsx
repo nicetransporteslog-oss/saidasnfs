@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { InputComSugestoes } from "@/components/campos";
 import { Label } from "@/components/ui/label";
 import { extrairDanfe } from "@/lib/ler-danfe.functions";
-import { baixarDataUrl, arquivoParaCanvas, canvasParaJpeg, capturarTela, copiarTexto, ehXml, lerCodigoBarras, recortarCodigoBarras, urlParaCanvas, videoParaCanvas, type OrigemImagem } from "@/lib/imagem";
+import { arquivoParaCanvas, arquivoParaTextoXml, baixarDataUrl, canvasParaJpeg, capturarTela, copiarTexto, ehXml, lerCodigoBarras, recortarCodigoBarras, urlParaCanvas, videoParaCanvas, type OrigemImagem } from "@/lib/imagem";
 import { chaveResumida, detectarTipoDocumento, eBaixaConfianca, soDigitos, sugerirLocal, type CampoConfianca, type DadosDanfe, type LocalSugerido, type TipoDocumentoOcr } from "@/lib/danfe";
 import { dadosDanfeDeXml } from "@/lib/xml";
 import type { Listas } from "@/lib/viagens";
@@ -80,6 +80,7 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
   const [imagem, setImagem] = useState("");
   const [recorte, setRecorte] = useState("");
   const [origem, setOrigem] = useState<OrigemImagem>("imagem");
+  const [textoPdf, setTextoPdf] = useState("");
   const [codigoLocal, setCodigoLocal] = useState("");
   const [dados, setDados] = useState<DadosDanfe | null>(null);
   const [revisao, setRevisao] = useState<DadosDanfe | null>(null);
@@ -153,8 +154,9 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
     } else toast.warning("Leitura concluída, mas nenhum campo foi reconhecido. Preencha manualmente.");
   };
 
-  const analisarCanvas = async (canvas: HTMLCanvasElement, origemEscolhida: OrigemImagem) => {
+  const analisarCanvas = async (canvas: HTMLCanvasElement, origemEscolhida: OrigemImagem, textoExtra = "") => {
     iniciarLeitura(origemEscolhida);
+    setTextoPdf(textoExtra);
     let temporizador: number | undefined;
     try {
       const jpeg = canvasParaJpeg(canvas);
@@ -167,7 +169,7 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
       const limite = new Promise<never>((_, rejeitar) => {
         temporizador = window.setTimeout(() => rejeitar(new Error("A leitura demorou demais. Tente novamente com uma imagem menor.")), 65_000);
       });
-      const resposta = await Promise.race([extrair({ data: { imagem: jpeg } }), limite]);
+      const resposta = await Promise.race([extrair({ data: { imagem: jpeg, texto: textoExtra } }), limite]);
       finalizarLeitura(resposta, codigoDetectado, origemEscolhida);
     } catch (e) {
       const texto = mensagem(e);
@@ -184,8 +186,9 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
     iniciarLeitura("xml");
     setImagem("");
     setRecorte("");
+    setTextoPdf("");
     try {
-      finalizarLeitura(dadosDanfeDeXml(await arquivo.text()), "", "xml");
+      finalizarLeitura(dadosDanfeDeXml(await arquivoParaTextoXml(arquivo)), "", "xml");
     } catch (e) {
       const texto = mensagem(e);
       setErro(texto);
@@ -199,7 +202,7 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
     try {
       if (ehXml(arquivo)) { await analisarXml(arquivo); return; }
       const processada = await arquivoParaCanvas(arquivo, origemEscolhida);
-      await analisarCanvas(processada.canvas, processada.origem);
+      await analisarCanvas(processada.canvas, processada.origem, processada.texto ?? "");
     } catch (e) {
       const texto = mensagem(e);
       setErro(texto);
@@ -277,7 +280,7 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
     if (!imagem) return;
     try {
       const canvas = await urlParaCanvas(imagem);
-      await analisarCanvas(canvas, origem);
+      await analisarCanvas(canvas, origem, textoPdf);
     } catch (e) {
       const texto = mensagem(e);
       setErro(texto);

@@ -77,10 +77,13 @@ export function dadosDanfeDeXml(xml: string): DadosDanfe {
   const peso = ehNfe ? somaNumeros(documento, "pesoB") : numeroBr(primeiroTexto(documento, "pesoBruto", "peso_bruto"));
   const tipo: TipoDocumentoOcr = ehNfe || chave.length === 44 ? "NOTA" : "ORÇAMENTO";
 
+  const digitsNumero = numero.replace(/\D/g, "");
+  /** A DANFE mostra "000002906", mas o Cadastro usa "2906". */
+  const numeroNormalizado = /^\d+$/.test(digitsNumero) ? String(Number(digitsNumero)) : digitsNumero;
   const dados: DadosDanfe = {
     tipoDocumento: { valor: tipo, confianca: 1 },
     faturadoPor: campoTexto(primeiraPalavra(emitente)),
-    numeroNota: campoTexto(numero.replace(/\D/g, "")),
+    numeroNota: campoTexto(numeroNormalizado),
     localEntrega: campoTexto(primeirasPalavras(razaoSocial, 2).join(" ")),
     quantidade: campoNumero(Number.isFinite(quantidade) ? quantidade : 0),
     pesoBruto: campoNumero(Number.isFinite(peso) ? peso : 0),
