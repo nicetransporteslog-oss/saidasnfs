@@ -284,23 +284,12 @@ export type NotaLocalizada = { viagem: Viagem; nota: NF };
 export const numeroDocumento = (valor: unknown): string =>
   String(valor ?? "").replace(/\D/g, "").replace(/^0+(?=\d)/, "");
 
-/** Números de um documento composto por remessa, ex.: "123/456" => ["123", "456"]. */
-export const segmentosNumero = (valor: unknown): string[] =>
-  String(valor ?? "").split(/[/\-–—\\]/).map(numeroDocumento).filter(Boolean);
-
-/** Compara números compostos por qualquer um dos seus segmentos. */
-export const correspondeNumero = (alvo: unknown, candidato: unknown): boolean => {
-  const a = segmentosNumero(alvo);
-  const c = segmentosNumero(candidato);
-  if (!a.length || !c.length) return false;
-  return a.some((x) => c.includes(x)) || c.some((x) => a.includes(x)) || numeroDocumento(alvo) === numeroDocumento(candidato);
-};
-
 /** Localiza nota ou orçamento pelo número lido, respeitando o tipo detectado no OCR. */
 export const encontrarNotasPorNumero = (viagens: Viagem[], numero: unknown, tipo?: TipoDocumento): NotaLocalizada[] => {
-  if (!segmentosNumero(numero).length) return [];
+  const alvo = numeroDocumento(numero);
+  if (!alvo) return [];
   return viagens.flatMap((viagem) => viagem.nfs
-    .filter((nota) => correspondeNumero(numero, nota.nf) && (!tipo || (nota.tipoDocumento ?? "NOTA") === tipo))
+    .filter((nota) => numeroDocumento(nota.nf) === alvo && (!tipo || (nota.tipoDocumento ?? "NOTA") === tipo))
     .map((nota) => ({ viagem, nota })));
 };
 

@@ -69,13 +69,6 @@ describe("conferência pelo número lido", () => {
     expect(encontrarNotasPorNumero(comDocumentos(), "5", "NOTA")[0]?.nota.tipoDocumento).toBe("NOTA");
     expect(encontrarNotasPorNumero(comDocumentos(), "5", "ORÇAMENTO")[0]?.nota.tipoDocumento).toBe("ORÇAMENTO");
   });
-  it("encontra a remessa pelo número base ou pelo número adicional", () => {
-    const base = v("remessa", "2026-11-29", "AAA-1", [10]);
-    const remessa = { ...base, nfs: [{ ...base.nfs[0]!, nf: "123/987" }] };
-    expect(encontrarNotasPorNumero([remessa], "123")).toHaveLength(1);
-    expect(encontrarNotasPorNumero([remessa], "987")).toHaveLength(1);
-    expect(encontrarNotasPorNumero([remessa], "123/987")).toHaveLength(1);
-  });
   it("marca como conferida preservando as outras situações", () => {
     const nota = comDocumentos()[0]!.nfs[0]!;
     expect(conferirNota(nota)).toMatchObject({ conferida: true, parcial: true, situacoes: ["CONFERIDA", "PARCIAL"] });

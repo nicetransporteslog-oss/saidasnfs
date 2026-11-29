@@ -7,12 +7,9 @@ export type TipoDocumentoOcr = "NOTA" | "ORÇAMENTO";
 
 export type DadosDanfe = {
   tipoDocumento: CampoConfianca<TipoDocumentoOcr>;
-  naturezaOperacao: CampoConfianca<string>;
   faturadoPor: CampoConfianca<string>;
   numeroNota: CampoConfianca<string>;
-  numeroAdicional: CampoConfianca<string>;
   localEntrega: CampoConfianca<string>;
-  localAdicional: CampoConfianca<string>;
   quantidade: CampoConfianca<number>;
   pesoBruto: CampoConfianca<number>;
   codigoBarras: CampoConfianca<string>;
@@ -23,15 +20,10 @@ export type LocalSugerido = { valor: string; tipo: TipoCorrespondenciaLocal; sug
 
 export type NotaDaDanfe = {
   tipoDocumento: TipoDocumentoOcr;
-  naturezaOperacao: string;
   nf: string;
-  numeroBase: string;
-  numeroAdicional: string;
   qtde: number;
   peso: number;
   local: string;
-  localPrincipal: string;
-  localAdicional: string;
   faturadaPor: string;
   codigoBarras: string;
   correspondenciaLocal: TipoCorrespondenciaLocal;
@@ -162,83 +154,6 @@ export function sugerirLocal(texto: unknown, opcoes: string[] = []): LocalSugeri
   };
 }
 
-/** Classifica a "Natureza da operação" da DANFE como venda, remessa ou indefinida. */
-export const normalizarNaturezaOperacao = (valor: unknown): "VENDA" | "REMESSA" | "" => {
-  const texto = normalizarTexto(valor);
-  if (!texto) return "";
-  if (/REMESSA/.test(texto)) return "REMESSA";
-  if (/VENDA/.test(texto)) return "VENDA";
-  return "";
-};
-
-export const eRemessa = (dados: Pick<DadosDanfe, "naturezaOperacao">): boolean =>
-  normalizarNaturezaOperacao(dados.naturezaOperacao?.valor) === "REMESSA";
-
-const semZeros = (valor: unknown): string => soDigitos(valor).replace(/^0+(?=\d)/, "");
-
-/** Número final da nota: em remessa vira "número/número adicional" dos Dados adicionais. */
-export function numeroNotaFinal(dados: Pick<DadosDanfe, "numeroNota" | "numeroAdicional" | "naturezaOperacao">): string {
-  const base = semZeros(dados.numeroNota?.valor) || dados.numeroNota?.valor?.trim() || "";
-  if (!eRemessa(dados)) return base;
-  const adicional = semZeros(dados.numeroAdicional?.valor);
-  if (!adicional) return base;
-  return base ? `${base}/${adicional}` : adicional;
-}
-
-/** Local da suspensa cujo código numérico é igual ou parecido com o número lido nos Dados adicionais. */
-export function sugerirLocalPorNumero(texto: unknown, opcoes: string[] = []): string {
-  const alvo = semZeros(texto);
-  if (alvo.length < 2) return "";
-  const codigo = (opcao: string) => semZeros(opcao);
-  const exata = opcoes.find((opcao) => codigo(opcao) === alvo);
-  if (exata) return exata;
-  const parecida = opcoes.find((opcao) => {
-    const candidato = codigo(opcao);
-    return candidato.length >= 2 && (candidato.startsWith(alvo) || alvo.startsWith(candidato));
-  });
-  return parecida ?? "";
-}
-
-export type LocaisFinais = {
-  local: string;
-  localPrincipal: string;
-  localAdicional: string;
-  localPorNumero: string;
-  correspondencia: TipoCorrespondenciaLocal;
-  sugestoes: string[];
-};
-
-/**
- * Em remessa, o local encontrado na suspensa vem primeiro e o texto extraído dos
- * Dados adicionais vem depois, separados por " / ".
- */
-export function locaisFinais(dados: Pick<DadosDanfe, "localEntrega" | "localAdicional">, opcoesLocal: string[] = []): LocaisFinais {
-  const principal = sugerirLocal(dados.localEntrega?.valor, opcoesLocal);
-  const extraido = String(dados.localAdicional?.valor ?? "").trim();
-  if (!extraido) {
-    return {
-      local: principal.valor,
-      localPrincipal: principal.valor,
-      localAdicional: "",
-      localPorNumero: "",
-      correspondencia: principal.tipo,
-      sugestoes: principal.sugestoes,
-    };
-  }
-  const porNumero = sugerirLocalPorNumero(extraido, opcoesLocal);
-  const porNome = sugerirLocal(extraido, opcoesLocal);
-  const primeiro = porNumero || (porNome.tipo === "nova" ? principal.valor : porNome.valor);
-  const segundo = normalizarTexto(extraido);
-  return {
-    local: segundo ? `${primeiro} / ${segundo}` : principal.valor,
-    localPrincipal: principal.valor,
-    localAdicional: segundo,
-    localPorNumero: porNumero,
-    correspondencia: porNumero || porNome.tipo !== "nova" ? "aproximada" : "nova",
-    sugestoes: [...new Set([...principal.sugestoes, ...(porNumero ? [porNumero] : []), ...porNome.sugestoes])],
-  };
-}
-
 const confiancaValidada = (valor: unknown, preenchido: boolean): number => {
   const numero = Number(valor);
   if (!Number.isFinite(numero)) return preenchido ? 0.5 : 0;
@@ -284,14 +199,11 @@ export function normalizarRespostaDanfe(resposta: unknown): DadosDanfe {
   const localEntrega = campoTexto(obter(obj, "localEntrega", "local_entrega", "Local de entrega", "razaoSocial", "Razão social", "Razao social", "local", "Local"));
   return {
     tipoDocumento: campoTipo(obter(obj, "tipoDocumento", "tipo_documento", "tipo", "documento")),
-    naturezaOperacao: campoTexto(obter(obj, "naturezaOperacao", "natureza_operacao", "Natureza da operação", "Natureza da operacao", "natureza")),
     /** O texto vem do bloco do emitente; o Cadastro guarda somente a primeira palavra. */
     faturadoPor: { ...faturadoPor, valor: primeiraPalavra(faturadoPor.valor) },
     numeroNota: campoTexto(obter(obj, "numeroNota", "numero_nota", "numeroOrcamento", "numero_orcamento", "Número da nota", "Numero da nota", "Número", "Numero", "numero")),
-    numeroAdicional: campoTexto(obter(obj, "numeroAdicional", "numero_adicional", "Número adicional", "Numero adicional", "numeroRemessa", "numero_remessa")),
     /** Para a suspensa, interessam apenas as duas primeiras palavras da razão social. */
     localEntrega: { ...localEntrega, valor: primeirasPalavras(localEntrega.valor, 2).join(" ") },
-    localAdicional: campoTexto(obter(obj, "localAdicional", "local_adicional", "Local adicional", "localDestino", "local_destino")),
     quantidade: campoNumero(obter(obj, "quantidade", "qtdeVolumes", "qtde_volumes", "Quantidade", "Qtde. de Volumes", "Qtde de Volumes")),
     pesoBruto: campoNumero(obter(obj, "pesoBruto", "peso_bruto", "pesoBrutoVolume", "peso_bruto_volume", "Peso bruto", "Peso Bruto Volume")),
     codigoBarras: campoTexto(obter(obj, "codigoBarras", "codigo_barras", "Código de barras", "Codigo de barras")),
@@ -302,30 +214,22 @@ export const eBaixaConfianca = (campo: CampoConfianca<unknown>): boolean => camp
 
 export function camposBaixaConfianca(dados: DadosDanfe): (keyof DadosDanfe)[] {
   /** O tipo tem aviso próprio no leitor; ele não entra na lista de campos amarelos. */
-  const semAvisoProprio: (keyof DadosDanfe)[] = ["tipoDocumento", "naturezaOperacao", "numeroAdicional", "localAdicional"];
-  return (Object.keys(dados) as (keyof DadosDanfe)[]).filter((chave) => !semAvisoProprio.includes(chave) && eBaixaConfianca(dados[chave]));
+  return (Object.keys(dados) as (keyof DadosDanfe)[]).filter((chave) => chave !== "tipoDocumento" && eBaixaConfianca(dados[chave]));
 }
 
 /** Converte os campos lidos nos valores usados pelo Cadastro, já com a sugestão de local aplicada. */
 export function mapearDanfeParaNota(dados: DadosDanfe, opcoesLocal: string[] = []): NotaDaDanfe {
-  const local = locaisFinais(dados, opcoesLocal);
-  const natureza = normalizarNaturezaOperacao(dados.naturezaOperacao?.valor);
-  const numeroBase = semZeros(dados.numeroNota?.valor) || dados.numeroNota?.valor?.trim() || "";
+  const local = sugerirLocal(dados.localEntrega.valor, opcoesLocal);
   return {
     tipoDocumento: detectarTipoDocumento(dados),
-    naturezaOperacao: natureza,
-    nf: numeroNotaFinal(dados),
-    numeroBase,
-    numeroAdicional: semZeros(dados.numeroAdicional?.valor),
+    nf: dados.numeroNota.valor.trim(),
     qtde: dados.quantidade.valor,
     peso: dados.pesoBruto.valor,
-    local: local.local,
-    localPrincipal: local.localPrincipal,
-    localAdicional: local.localAdicional,
+    local: local.valor,
     /** Mesmo se o usuário digitar mais texto na revisão, o Cadastro guarda só a primeira palavra. */
     faturadaPor: normalizarTexto(primeiraPalavra(dados.faturadoPor.valor)),
     codigoBarras: soDigitos(dados.codigoBarras.valor),
-    correspondenciaLocal: local.correspondencia,
+    correspondenciaLocal: local.tipo,
     sugestoesLocal: local.sugestoes,
     camposBaixaConfianca: camposBaixaConfianca(dados),
   };
