@@ -11,6 +11,7 @@ import { extrairDanfe } from "@/lib/ler-danfe.functions";
 import { arquivoParaCanvas, arquivoParaTextoXml, baixarDataUrl, canvasParaJpeg, capturarTela, copiarTexto, ehXml, lerCodigoBarras, recortarCodigoBarras, urlParaCanvas, videoParaCanvas, type OrigemImagem } from "@/lib/imagem";
 import { chaveResumida, detectarTipoDocumento, eBaixaConfianca, soDigitos, sugerirLocal, type CampoConfianca, type DadosDanfe, type LocalSugerido, type TipoDocumentoOcr } from "@/lib/danfe";
 import { dadosDanfeDeXml, xmlSomenteProtocolo } from "@/lib/xml";
+import { assinarCaptura, captureSessionId, novaOperacaoId, publicarCaptura, type CapturaCompartilhada } from "@/lib/captura-sessao";
 import { dadosDanfeDeTextoPdf } from "@/lib/pdf-texto";
 import type { Listas } from "@/lib/viagens";
 
@@ -86,6 +87,8 @@ function CampoRevisao({ rotulo, campo, observacao, children }: { rotulo: string;
 /** Captura, OCR e revisão de uma DANFE. Reutilizado no Cadastro, em Notas e na aba de códigos. */
 export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento", descricao, somenteCodigo = false, rotuloAplicar = "Aplicar aos campos", aoFechar }: Props) {
   const extrair = useServerFn(extrairDanfe);
+  /** Mesma sessão em todas as janelas da origem; não depende de window.opener. */
+  const sessaoId = captureSessionId();
   const entradaRef = useRef<HTMLInputElement>(null);
   const entradaCameraRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -110,6 +113,7 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
   const [processando, setProcessando] = useState(false);
   const [aplicando, setAplicando] = useState(false);
   const [erro, setErro] = useState("");
+  const [capturaSincronizada, setCapturaSincronizada] = useState("");
 
   useEffect(() => {
     montado.current = true;
@@ -175,7 +179,13 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
     } else toast.warning("Leitura concluída, mas nenhum campo foi reconhecido. Preencha manualmente.");
   };
 
-  const analisarCanvas = async (canvas: HTMLCanvasElement, origemEscolhida: OrigemImagem, textoExtra = "", imagens: string[] = []) => {
+  const analisarCanvas = async (
+    canvas: HTMLCanvasElement,
+    origemEscolhida: OrigemImagem,
+    textoExtra = "",
+    imagens: string[] = [],
+    opcoes: { compartilhar?: boolean; aviso?: string } = {},
+  ) => {
     iniciarLeitura(origemEscolhida);
     setTextoPdf(textoExtra);
     let temporizador: number | undefined;
@@ -183,6 +193,19 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
     try {
       const jpeg = canvasParaJpeg(canvas);
       const imagensEnvio = imagens.length ? imagens : [jpeg];
+      if (opcoes.compartilhar !== false) {
+        const publicada = publicarCaptura({
+          operacaoId: novaOperacaoId(),
+          imagem: imagensEnvio[0] ?? jpeg,
+          origem: origemEscolhida,
+          texto: textoExtra,
+          paginas: imagensEnvio,
+          aviso: opcoes.aviso,
+        });
+        setCapturaSincronizada(publicada.transmitido || publicada.armazenado
+          ? `Sessão ${publicada.sessaoId.slice(0, 8)}: captura enviada às demais janelas.`
+          : "Captura lida aqui; não foi possível sincronizar com outras janelas. Use Ctrl+V no painel principal.");
+      }
       setPaginasSalvas(imagensEnvio);
       const corte = recortarCodigoBarras(canvas);
       codigoDetectado = await lerCodigoBarras(corte, canvas);
@@ -273,6 +296,23 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
     }
   };
 
+  /** Recebe capturas de outra janela sem postMessage/opener; a referência é atualizada a cada render. */
+  const processarCapturaRemotaRef = useRef<(captura: CapturaCompartilhada) => Promise<void>>(async () => {});
+  useEffect(() => {
+    processarCapturaRemotaRef.current = async (captura) => {
+      const canvas = await urlParaCanvas(captura.imagem);
+      await analisarCanvas(canvas, captura.origem, captura.texto ?? "", captura.paginas ?? [], { compartilhar: false });
+      setCapturaSincronizada(`Sessão ${captura.sessaoId.slice(0, 8)}: captura recebida de outra janela.`);
+    };
+  });
+  useEffect(() => assinarCaptura((captura) => {
+    void processarCapturaRemotaRef.current(captura).catch((e) => {
+      const texto = mensagem(e);
+      setErro(texto);
+      toast.error(texto);
+    });
+  }), []);
+
   useEffect(() => {
     const colar = (evento: ClipboardEvent) => {
       const item = Array.from(evento.clipboardData?.items ?? []).find((x) => x.type.startsWith("image/"));
@@ -287,12 +327,41 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
 
   const capturar = async () => {
     try {
-      const canvas = await capturarTela();
-      await analisarCanvas(canvas, "tela");
+      const captura = await capturarTela();
+      /** Janela externa, aba do navegador ou tela inteira: o resultado é o mesmo canvas. */
+      await analisarCanvas(captura.canvas, "tela", "", [], { aviso: captura.aviso });
+      if (captura.aviso) toast.info(captura.aviso);
     } catch (e) {
       const texto = mensagem(e);
       setErro(texto);
       toast.error(texto);
+    }
+  };
+
+  /** Alternativa à captura direta quando o sistema bloqueia a janela de outro programa. */
+  const colarImagem = async () => {
+    try {
+      if (!navigator.clipboard?.read) {
+        toast.info("Leitura automática indisponível. Copie o print e pressione Ctrl+V ou use Enviar arquivo.");
+        return;
+      }
+      const itens = await navigator.clipboard.read();
+      for (const item of itens) {
+        const tipo = item.types.find((nome) => nome.startsWith("image/"));
+        if (!tipo) continue;
+        const blob = await item.getType(tipo);
+        const extensao = tipo === "image/png" ? "png" : tipo === "image/webp" ? "webp" : "jpg";
+        await processarArquivo(new File([blob], `print-capturado.${extensao}`, { type: tipo }), "area de transferência");
+        return;
+      }
+      toast.info("A área de transferência não contém imagem. Copie o print e pressione Ctrl+V.");
+    } catch (e) {
+      const texto = mensagem(e);
+      if (/permission|denied|not allowed|negad/i.test(texto)) {
+        toast.info("O navegador negou a leitura da área de transferência. Pressione Ctrl+V ou use Enviar arquivo.");
+      } else {
+        toast.info("Não foi possível ler a área de transferência automaticamente. Pressione Ctrl+V ou use Enviar arquivo.");
+      }
     }
   };
 
@@ -408,11 +477,12 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
             <ScanLine className="h-5 w-5 text-primary" aria-hidden="true" />
             <div>
               <p className="font-display text-sm font-black uppercase text-primary">{titulo}</p>
-              <p className="text-[11px] text-muted-foreground">{descricao ?? "Envie, cole (Ctrl+V), capture a janela ou informe o XML da nota. JPG, PNG, WEBP, PDF e XML."}</p>
+              <p className="text-[11px] text-muted-foreground">{descricao ?? "Envie, cole (Ctrl+V), capture a janela de outro programa ou informe o XML da nota. JPG, PNG, WEBP, PDF e XML."}</p>
             </div>
           </div>
           {aoFechar && <Button size="icon" variant="ghost" className="h-8 w-8" title="Fechar leitura" aria-label="Fechar leitura" onClick={aoFechar}><X className="h-4 w-4" /></Button>}
         </div>
+        {capturaSincronizada && <p className="text-[11px] font-medium text-muted-foreground" role="status" aria-live="polite">{capturaSincronizada}</p>}
 
         <div className="flex flex-wrap gap-2">
           <input ref={entradaRef} type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf,application/xml,text/xml,.xml" className="hidden" disabled={processando}
@@ -425,8 +495,8 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
             onChange={(evento) => { const arquivo = evento.target.files?.[0]; evento.target.value = ""; if (arquivo) void processarArquivo(arquivo, "câmera"); }} />
           <Button type="button" size="sm" variant="outline" disabled={processando || cameraAberta} onClick={() => void abrirCamera()}><Camera className="h-4 w-4" />Usar câmera</Button>
           <Button type="button" size="sm" variant="outline" disabled={processando} onClick={() => entradaRef.current?.click()}><Upload className="h-4 w-4" />Enviar arquivo</Button>
-          <Button type="button" size="sm" variant="outline" disabled={processando} onClick={() => toast.info("Pressione Ctrl+V com a imagem copiada ou use Enviar arquivo.")}><ClipboardPaste className="h-4 w-4" />Colar imagem</Button>
-          <Button type="button" size="sm" variant="outline" disabled={processando} title="Escolha a janela com a nota visível" onClick={() => void capturar()}><MonitorUp className="h-4 w-4" />Capturar janela/tela</Button>
+          <Button type="button" size="sm" variant="outline" disabled={processando} onClick={() => void colarImagem()} title="Lê a imagem da área de transferência; se o navegador negar, use Ctrl+V"><ClipboardPaste className="h-4 w-4" />Colar imagem</Button>
+          <Button type="button" size="sm" variant="outline" disabled={processando} title={`Escolha a janela com a nota visível · sessão ${sessaoId.slice(0, 8)}`} onClick={() => void capturar()}><MonitorUp className="h-4 w-4" />Capturar janela/tela</Button>
           {imagem && <Button type="button" size="sm" variant="ghost" disabled={processando} onClick={() => void reprocessar()}><RefreshCw className="h-4 w-4" />Reprocessar</Button>}
         </div>
 

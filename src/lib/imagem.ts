@@ -211,14 +211,99 @@ function quadroVazio(canvas: HTMLCanvasElement): boolean {
   return true;
 }
 
-export async function capturarTela(): Promise<HTMLCanvasElement> {
-  if (!navigator.mediaDevices?.getDisplayMedia) {
-    throw new Error("Captura de tela indisponível neste navegador. Use Enviar arquivo ou salve a DANFE em PDF pela impressão.");
+export type ResultadoCapturaTela = {
+  canvas: HTMLCanvasElement;
+  /** "window" (janela de outro programa), "browser" (aba) ou "monitor" (tela inteira). */
+  superficie: string;
+  aviso: string;
+};
+
+/** Erro já traduzido para o usuário; não deve ser reembrulhado pelo catch genérico. */
+class ErroCaptura extends Error {
+  constructor(mensagem: string) {
+    super(mensagem);
+    this.name = "ErroCaptura";
   }
+}
+
+/** Pede explicitamente uma janela, sem prender a captura à aba atual. */
+export function restricoesCapturaJanela(): DisplayMediaStreamOptions {
+  return {
+    audio: false,
+    video: {
+      displaySurface: "window",
+      preferCurrentTab: false,
+      width: { ideal: 1920 },
+      height: { ideal: 1080 },
+      frameRate: { ideal: 10 },
+    } as MediaTrackConstraints & { preferCurrentTab?: boolean },
+  };
+}
+
+function erroCaptura(erro: unknown): Error {
+  if (erro instanceof ErroCaptura) return erro;
+  const nome = erro instanceof DOMException ? erro.name : "";
+  const texto = erro instanceof Error ? erro.message : "";
+  if (nome === "NotAllowedError" || /permission|denied|not allowed/i.test(texto)) {
+    return new ErroCaptura("Permissão de captura negada. Permita compartilhar janelas no navegador ou use Ctrl+V / Enviar arquivo.");
+  }
+  if (nome === "AbortError" || /cancel|abort/i.test(texto)) {
+    return new ErroCaptura("Captura cancelada. Você pode enviar o arquivo, colar a imagem ou imprimir a DANFE em PDF.");
+  }
+  if (nome === "NotFoundError" || /no window|not found/i.test(texto)) {
+    return new ErroCaptura("Nenhuma janela foi oferecida pelo navegador. Abra a nota em uma janela visível ou use Ctrl+V / Enviar arquivo.");
+  }
+  return new ErroCaptura(texto || "Não foi possível iniciar a captura da janela.");
+}
+
+async function pedirStream(): Promise<MediaStream> {
+  const media = navigator.mediaDevices;
+  if (!media?.getDisplayMedia) {
+    throw new ErroCaptura("Captura de tela indisponível neste navegador. Use Enviar arquivo ou salve a DANFE em PDF pela impressão.");
+  }
+  try {
+    return await media.getDisplayMedia(restricoesCapturaJanela());
+  } catch (erro) {
+    const texto = erro instanceof Error ? erro.message : "";
+    /** Navegador que não entende as restrições ainda pode capturar com as opções básicas. */
+    if (erro instanceof TypeError || /constraint|not supported|unsupported|overconstrained/i.test(texto)) {
+      return await media.getDisplayMedia({ video: true, audio: false });
+    }
+    throw erro;
+  }
+}
+
+function esperarMetadados(video: HTMLVideoElement, encerrado: Promise<never>): Promise<void> {
+  if (video.readyState >= HTMLMediaElement.HAVE_METADATA && video.videoWidth) return Promise.resolve();
+  return Promise.race([
+    new Promise<void>((resolve, reject) => {
+      const temporizador = window.setTimeout(() => {
+        video.removeEventListener("loadedmetadata", pronto);
+        video.removeEventListener("error", falha);
+        reject(new ErroCaptura("A janela escolhida não respondeu. Verifique se ela está aberta, visível e não minimizada; se persistir, use Ctrl+V."));
+      }, 15000);
+      const pronto = () => { window.clearTimeout(temporizador); video.removeEventListener("error", falha); resolve(); };
+      const falha = () => { window.clearTimeout(temporizador); video.removeEventListener("loadedmetadata", pronto); reject(new ErroCaptura("O navegador não conseguiu ler o vídeo dessa janela. Tente outra janela ou use Ctrl+V.")); };
+      video.addEventListener("loadedmetadata", pronto, { once: true });
+      video.addEventListener("error", falha, { once: true });
+    }),
+    encerrado,
+  ]);
+}
+
+export async function capturarTela(): Promise<ResultadoCapturaTela> {
   let stream: MediaStream | null = null;
   let video: HTMLVideoElement | null = null;
   try {
-    stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+    stream = await pedirStream();
+    const faixa = stream.getVideoTracks()[0];
+    if (!faixa || faixa.readyState !== "live" || !stream.getVideoTracks().length) {
+      throw new ErroCaptura("O navegador entregou um fluxo vazio. Escolha uma janela com a nota visível ou use Ctrl+V / Enviar arquivo.");
+    }
+    const encerrado = new Promise<never>((_, rejeitar) => {
+      faixa.addEventListener("ended", () => rejeitar(new ErroCaptura("A janela escolhida foi fechada ou minimizada durante a captura. Tente novamente ou use Ctrl+V.")), { once: true });
+    });
+
     video = document.createElement("video");
     video.muted = true;
     video.playsInline = true;
@@ -228,19 +313,13 @@ export async function capturarTela(): Promise<HTMLCanvasElement> {
     video.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1";
     document.body.appendChild(video);
 
-    /** Não depende de requestVideoFrameCallback: em janela ele pode nunca disparar. */
-    if (!video.videoWidth) {
-      await new Promise<void>((resolve, reject) => {
-        const destino = video!;
-        const temporizador = window.setTimeout(() => {
-          destino.removeEventListener("loadedmetadata", pronto);
-          reject(new Error("A janela escolhida não respondeu. Verifique se ela está visível e tente novamente."));
-        }, 15000);
-        const pronto = () => { window.clearTimeout(temporizador); resolve(); };
-        destino.addEventListener("loadedmetadata", pronto, { once: true });
-      });
+    /** A ordem importa em janela externa: metadata -> play() -> primeiro quadro. */
+    await esperarMetadados(video, encerrado);
+    try {
+      await video.play();
+    } catch {
+      throw new ErroCaptura("A prévia da janela não pôde ser iniciada. Clique novamente em Capturar janela/tela ou use Ctrl+V.");
     }
-    await video.play().catch(() => undefined);
 
     const canvas = document.createElement("canvas");
     const ctx = context2d(canvas);
@@ -250,19 +329,26 @@ export async function capturarTela(): Promise<HTMLCanvasElement> {
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
         ctx.drawImage(video, 0, 0);
-        if (!quadroVazio(canvas)) return canvas;
+        if (!quadroVazio(canvas)) {
+          const superficie = String(faixa.getSettings().displaySurface ?? "");
+          const aviso = superficie && superficie !== "window"
+            ? superficie === "browser"
+              ? "Você capturou uma aba. Para ler outro programa, escolha a janela dele na próxima captura."
+              : "Você capturou a tela inteira. Para ler outro programa, escolha a janela dele na próxima captura."
+            : "";
+          return { canvas, superficie, aviso };
+        }
       }
       await new Promise((resolve) => window.setTimeout(resolve, 200));
     }
-    throw new Error("Não recebi a imagem da janela escolhida. Deixe a nota visível e tente novamente; se persistir, use Enviar arquivo ou Ctrl+V.");
+    throw new ErroCaptura("Não recebi a imagem da janela escolhida. Ela pode estar minimizada, em outra área de trabalho ou protegida; use Ctrl+V / Enviar arquivo se persistir.");
   } catch (erro) {
-    const mensagem = erro instanceof Error ? erro.message : "";
-    if (/NotAllowed|denied|cancel|abort|permission/i.test(mensagem)) {
-      throw new Error("Captura cancelada. Você pode enviar o arquivo, colar a imagem ou imprimir a DANFE em PDF.");
-    }
-    throw erro;
+    throw erroCaptura(erro);
   } finally {
-    if (video?.parentNode) video.parentNode.removeChild(video);
+    if (video) {
+      video.srcObject = null;
+      if (video.parentNode) video.parentNode.removeChild(video);
+    }
     stream?.getTracks().forEach((faixa) => faixa.stop());
   }
 }
