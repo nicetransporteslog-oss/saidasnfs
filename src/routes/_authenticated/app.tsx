@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel, unificarNomesNuvem } from "@/lib/viagens-db";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Route as RouteIcon, Scale, Printer, Download, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle } from "lucide-react";
+import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Route as RouteIcon, Scale, Printer, Download, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle, ScanLine } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CampoData, ListaSuspensa, LocalPicker, Upload } from "@/components/campos";
 import { Ajudante, LocalEntrega, Motorista, PlacaVeiculo } from "@/components/Identificacao";
-import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferencaViagem, kgComSinal, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, abastecimentoAcumulado, pesoProdutoMesVeiculo, pesoProdutoLocal, veiculosMaisViagens, normalizarLista, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, situacoesNota, aplicarSituacoesNota, semNumeroNF, type Listas, type Viagem, type NF, type Abastecimento } from "@/lib/viagens";
+import { LeitorDanfe, type ResultadoLeitura } from "@/components/LeitorDanfe";
+import { CodigosBarras } from "@/components/CodigosBarras";
+import { adicionarCodigo, atualizarCodigo, carregarCodigos, removerCodigo, salvarCodigos } from "@/lib/codigos-barras";
+import { chaveResumida, mapearDanfeParaNota, primeiraPalavra, soDigitos } from "@/lib/danfe";
+import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferencaViagem, kgComSinal, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, abastecimentoAcumulado, pesoProdutoMesVeiculo, pesoProdutoLocal, veiculosMaisViagens, normalizarLista, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, situacoesNota, aplicarSituacoesNota, semNumeroNF, type Listas, type Viagem, type NF, type Abastecimento, type CodigoBarras, type TipoDocumento } from "@/lib/viagens";
 
 /** Módulos pesados carregados sob demanda: gráficos, fichas e logs não travam o primeiro render. */
 const DashboardExpedicao = lazy(() => import("@/components/DashboardExpedicao"));
@@ -82,6 +86,13 @@ const descreverEdicao = (antes: Viagem, depois: Viagem) => {
   const notasDepois = depois.nfs.map((n) => n.nf).filter(Boolean).join(", ");
   if (notasAntes !== notasDepois) partes.push(`Notas: ${notasAntes || "—"} → ${notasDepois || "—"}`);
   return partes.length ? partes.join(" | ") : `Dados gerais de ${depois.veiculo || "viagem"}`;
+};
+/** O código lido pelo ZXing tem prioridade; a visão só entra quando não há leitura local. */
+const codigoBarrasDaLeitura = (resultado: ResultadoLeitura) => soDigitos(resultado.codigo) || soDigitos(resultado.dados.codigoBarras.valor);
+const itemCodigoBarras = (resultado: ResultadoLeitura, nf: string, origem: string): CodigoBarras | null => {
+  const codigo = codigoBarrasDaLeitura(resultado);
+  if (!codigo || !resultado.recorte) return null;
+  return { id: crypto.randomUUID(), codigo, imagem: resultado.recorte, criadoEm: new Date().toISOString(), nf: soDigitos(nf), origem };
 };
 
 function CaminhaoAtego2425({
@@ -250,6 +261,8 @@ function CartaoViagemPainel({ v }: { v: Viagem }) {
 function App() {
   const [vs, setVs] = useState<Viagem[]>([]);
   const [tab, setTab] = useState("dash");
+  /** Uma leitura de orçamento troca o rótulo da aba de Notas para Orçamentos. */
+  const [modoOrcamentoAtivo, setModoOrcamentoAtivo] = useState(false);
   const [indicadorPronto, setIndicadorPronto] = useState(false);
   const navTabsRef = useRef<HTMLDivElement>(null);
   const primeiraMedicaoNav = useRef(true);
@@ -262,6 +275,7 @@ function App() {
   const [abastecimentosLimpos, setAbastecimentosLimpos] = useState<string[]>(carregarAbastecimentosLimpos);
   const [ultimoCadastroId, setUltimoCadastroId] = useState<string>(carregarUltimoCadastro);
   const [backupEmAndamento, setBackupEmAndamento] = useState(false);
+  const [codigosAvulsos, setCodigosAvulsos] = useState<CodigoBarras[]>(carregarCodigos);
   const chamarBackupGoogle = useServerFn(backupGoogleSheets);
   const nav = useNavigate(); const qc = useQueryClient();
   const erro = (e: unknown) => toast.error("Não foi possível salvar: " + (e instanceof Error ? e.message : "erro"));
@@ -304,7 +318,7 @@ function App() {
     const observer = new ResizeObserver(() => mover(false));
     observer.observe(lista);
     return () => observer.disconnect();
-  }, [tab]);
+  }, [tab, modoOrcamentoAtivo]);
   const aplicarListas = (l0: Listas, registrar = true) => {
     const l = comPadroes(l0);
     const antes = listasRef.current;
@@ -357,6 +371,74 @@ function App() {
   };
   /** Ignores registros antigos da aba de programação, que foi removida. */
   const viagens = useMemo(() => vs.filter((v) => !v.ehProgramacao), [vs]);
+  /** Biblioteca da aba de códigos: leituras avulsas + recortes salvos nas viagens, sem repetir chaves. */
+  const codigosSalvos = useMemo(() => {
+    const todos = [
+      ...codigosAvulsos,
+      ...viagens.flatMap((v) => v.codigosBarras ?? []),
+    ];
+    return todos.filter((item, i) => todos.findIndex((outro) => soDigitos(outro.codigo) === soDigitos(item.codigo)) === i);
+  }, [viagens, codigosAvulsos]);
+  const mudarCodigosAvulsos = (mudanca: (anteriores: CodigoBarras[]) => CodigoBarras[]) => {
+    setCodigosAvulsos((anteriores) => {
+      const proximos = mudanca(anteriores);
+      salvarCodigos(proximos);
+      return proximos;
+    });
+  };
+  const salvarCodigoAvulso = (resultado: ResultadoLeitura) => {
+    const item = itemCodigoBarras(resultado, resultado.dados.numeroNota.valor, "Código de Barras");
+    if (!item) { toast.error("Nenhum código foi lido. Reprocesse o recorte ou digite a chave."); return; }
+    mudarCodigosAvulsos((anteriores) => adicionarCodigo(anteriores, item));
+    toast.success("Código e recorte salvos");
+  };
+  const atualizarCodigoSalvo = (id: string, patch: Partial<CodigoBarras>) => {
+    if (codigosAvulsos.some((c) => c.id === id)) {
+      mudarCodigosAvulsos((anteriores) => atualizarCodigo(anteriores, id, patch));
+      return;
+    }
+    const v = viagens.find((x) => x.codigosBarras?.some((c) => c.id === id));
+    if (!v) return;
+    const nova: Viagem = { ...v, codigosBarras: atualizarCodigo(v.codigosBarras ?? [], id, patch) };
+    void gravarViagem(nova).then(() => setVs((p) => atualizarViagens(p, nova))).catch(erro);
+  };
+  const removerCodigoSalvo = (id: string) => {
+    if (codigosAvulsos.some((c) => c.id === id)) {
+      mudarCodigosAvulsos((anteriores) => removerCodigo(anteriores, id));
+      return;
+    }
+    const v = viagens.find((x) => x.codigosBarras?.some((c) => c.id === id));
+    if (!v) return;
+    const nova: Viagem = { ...v, codigosBarras: removerCodigo(v.codigosBarras ?? [], id) };
+    void gravarViagem(nova).then(() => setVs((p) => atualizarViagens(p, nova))).catch(erro);
+  };
+  /** Grava o resultado da leitura na nota e guarda o recorte junto da viagem. */
+  const atualizarOcrNota = async (v: Viagem, n: NF, resultado: ResultadoLeitura) => {
+    const codigo = codigoBarrasDaLeitura(resultado);
+    if (resultado.tipoDocumento === "ORÇAMENTO" && !codigo) {
+      toast.info("Orçamento sem código de barras. Abra o Cadastro para salvar os campos lidos.");
+      return;
+    }
+    setModoOrcamentoAtivo(resultado.tipoDocumento === "ORÇAMENTO");
+    const agora = new Date().toISOString();
+    let codigos = v.codigosBarras ?? [];
+    const item = itemCodigoBarras(resultado, n.nf, "Notas");
+    if (item) codigos = adicionarCodigo(codigos, item);
+    const nova: Viagem = {
+      ...v,
+      codigosBarras: codigos,
+      nfs: v.nfs.map((x) => (x === n ? {
+        ...x,
+        tipoDocumento: resultado.tipoDocumento,
+        ocr: { status: codigo ? "lido" : "sem-codigo", codigo, imagem: resultado.recorte, atualizadoEm: agora },
+      } : x)),
+    };
+    try {
+      await gravarViagem(nova);
+      setVs((p) => atualizarViagens(p, nova));
+      void registrarLog("Leu código da DANFE", `NF ${n.nf || "—"} · ${codigo ? chaveResumida(codigo) : "sem código"}`);
+    } catch (e) { erro(e); }
+  };
   /** Ao salvar no Cadastro, esvazia o card de combustível: os abastecimentos atuais viram "conferidos". */
   const limparCardAbastecimento = (salva: Viagem, anterior?: Viagem | null) => {
     const chaves = new Set<string>();
@@ -427,19 +509,21 @@ function App() {
         <div className="hazard" />
       </header>
       <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); recarregarDados(); }} className="mx-auto w-full max-w-[1920px] px-3 pt-4 sm:px-5 lg:px-8">
-        <TabsList ref={navTabsRef} data-pronto={indicadorPronto ? "true" : "false"} className="app-nav fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-3 rounded-none border-t-2 border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:grid-cols-6 md:rounded-xl md:border-2 md:p-1.5 md:shadow-sm">
+        <TabsList ref={navTabsRef} data-pronto={indicadorPronto ? "true" : "false"} className="app-nav fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-3 rounded-none border-t-2 border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:grid-cols-7 md:rounded-xl md:border-2 md:p-1.5 md:shadow-sm">
           <span aria-hidden="true" className="app-nav-indicador" />
           <TabsTrigger value="dash" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><LayoutDashboard className="h-4 w-4" />Painel</TabsTrigger>
-          <TabsTrigger value="notas" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ListChecks className="h-4 w-4" />Notas</TabsTrigger>
+          <TabsTrigger value="notas" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ListChecks className="h-4 w-4" />{modoOrcamentoAtivo ? "Orçamentos" : "Notas"}</TabsTrigger>
           <TabsTrigger value="novo" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Plus className="h-4 w-4" />Cadastro</TabsTrigger>
           <TabsTrigger value="lista" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ClipboardList className="h-4 w-4" />Registros</TabsTrigger>
           <TabsTrigger value="listas" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Users className="h-4 w-4" />Listas</TabsTrigger>
           <TabsTrigger value="logs" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ScrollText className="h-4 w-4" />Logs</TabsTrigger>
+          <TabsTrigger value="codigos" title="Código de Barras" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-1 md:text-xs lg:gap-2 lg:text-sm"><ScanLine className="h-4 w-4" /><span className="md:hidden">Cód. Barras</span><span className="hidden md:inline">Código de Barras</span></TabsTrigger>
         </TabsList>
         <TabsContent value="dash"><Suspense fallback={<Carregando />}><Dashboard vs={viagens} listas={listas} motoristas={listas.motorista} locaisViagem={listas.localViagem} abastecimentosLimpos={abastecimentosLimpos} admin={admin} backupEmAndamento={backupEmAndamento} onBackup={enviarBackup} /></Suspense></TabsContent>
-        <TabsContent value="notas"><Notas vs={viagens} listas={listas} onAlterarSituacao={alterarSituacao} onAdicionarSituacao={adicionarSituacao} onAdicionarLista={adicionarNaLista} diasComCadastro={viagens.map((v) => v.data)} /></TabsContent>
+        <TabsContent value="notas"><Notas vs={viagens} listas={listas} modoOrcamento={modoOrcamentoAtivo} onAlterarSituacao={alterarSituacao} onAdicionarSituacao={adicionarSituacao} onAdicionarLista={adicionarNaLista} onAtualizarOcr={atualizarOcrNota} diasComCadastro={viagens.map((v) => v.data)} /></TabsContent>
         <TabsContent value="novo"><Cadastro key={editando?.id ?? "nova"} listas={listas} inicial={editando} diasComCadastro={viagens.map((v) => v.data)} onCancel={() => { setEditando(null); setTab("lista"); }}
           onAdicionarLista={adicionarNaLista}
+          onModoDocumento={(tipo) => setModoOrcamentoAtivo(tipo === "ORÇAMENTO")}
           onSave={async (v) => {
           try {
             await gravarViagem(v); setVs((p) => atualizarViagens(p, v)); sincronizarListasComViagem(v); limparCardAbastecimento(v, editando);
@@ -461,6 +545,15 @@ function App() {
         </TabsContent>
         <TabsContent value="listas"><GerenciarListas listas={listas} onChange={mudarListas} /></TabsContent>
         <TabsContent value="logs"><Suspense fallback={<Carregando />}><Logs ativo={tab === "logs"} /></Suspense></TabsContent>
+        <TabsContent value="codigos">
+          <CodigosBarras
+            codigos={codigosSalvos}
+            listas={listas}
+            onSalvar={salvarCodigoAvulso}
+            onAtualizar={atualizarCodigoSalvo}
+            onRemover={removerCodigoSalvo}
+          />
+        </TabsContent>
       </Tabs>
     </div>
   );
@@ -617,7 +710,7 @@ const comAbastecimentos = (v: Viagem, itens: Abastecimento[]): Viagem => {
   };
 };
 
-function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasComCadastro }: { onSave: (v: Viagem) => Promise<void>; listas: Listas; inicial: Viagem | null; onCancel: () => void; onAdicionarLista: (chave: keyof Listas, valor: string) => void; diasComCadastro: string[] }) {
+function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, onModoDocumento, diasComCadastro }: { onSave: (v: Viagem) => Promise<void>; listas: Listas; inicial: Viagem | null; onCancel: () => void; onAdicionarLista: (chave: keyof Listas, valor: string) => void; onModoDocumento: (tipo: TipoDocumento) => void; diasComCadastro: string[] }) {
   const hoje = new Date().toISOString().slice(0, 10);
   const vazio = (ultima?: NF): Omit<Viagem, "id"> => ({ data: hoje, produto: "PERFIL", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagemLonga: false, nfs: [notaComUltimos(ultima)], fotosCarga: [], romaneio: [], cte: [], mdfE: [], litrosCombustivel: 0, valorAbastecido: 0, kmAbastecido: 0, localAbastecimento: "", formaPagamento: "", pesoEstabelecido: 0, qtdeEstabelecida: 0, abastecimentos: [abastecimentoVazio()] });
   const [f, setF] = useState<Omit<Viagem, "id">>(() => {
@@ -627,10 +720,14 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
       : vazio(ultimaInicial);
   });
   const [salvando, setSalvando] = useState(false);
+  const [leitorAberto, setLeitorAberto] = useState(false);
   const notasRef = useRef<HTMLDivElement>(null);
   const notaFormRef = useRef<HTMLDivElement>(null);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }));
-  const setNf = (i: number, k: keyof NF, v: string | number | boolean) => setF((p) => ({ ...p, nfs: p.nfs.map((n, j) => (j === i ? { ...n, [k]: v } : n)) }));
+  const setNf = (i: number, k: keyof NF, v: string | number | boolean) => {
+    setF((p) => ({ ...p, nfs: p.nfs.map((n, j) => (j === i ? { ...n, [k]: v } : n)) }));
+    if (k === "tipoDocumento" && (v === "NOTA" || v === "ORÇAMENTO")) onModoDocumento(v);
+  };
   /** Garante que todo valor novo digitado nas suspensas entre na lista mestra e apareça na próxima vez. */
   const adicionarNaLista = (chave: keyof Listas) => (valor: string) => {
     const v = (valor || "").trim();
@@ -849,10 +946,59 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, diasCom
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-display text-sm font-black uppercase text-primary">Notas e orçamentos <span className="ml-1">({adicionadas.length})</span></h3>
               <div className="flex items-center gap-2">
+                <Button className="h-9 flex items-center gap-1.5" variant="outline" onClick={() => setLeitorAberto(true)} title="Ler DANFE ou orçamento e preencher o documento"><ScanLine className="h-4 w-4" />Ler documento</Button>
                 <Button className="h-9 flex items-center gap-1.5" variant="ghost" onClick={limparNotaAtual} title="Limpar dados da nota atual"><BrushCleaning className="h-4 w-4" />Limpar dados</Button>
                 <Button className="h-9 flex items-center gap-1.5 bg-black text-white font-bold hover:bg-black hover:text-white" variant="outline" onClick={adicionarNota}><Plus className="h-4 w-4" />Adicionar</Button>
               </div>
             </div>
+            {leitorAberto && (
+              <LeitorDanfe
+                listas={listas}
+                rotuloAplicar="Preencher documento"
+                aoFechar={() => setLeitorAberto(false)}
+                onAplicar={(resultado) => {
+                  const nota = mapearDanfeParaNota(resultado.dados, listas.local);
+                  const codigo = codigoBarrasDaLeitura(resultado);
+                  const tipoDocumento = resultado.tipoDocumento;
+                  const orcamentoSemCodigo = tipoDocumento === "ORÇAMENTO" && !codigo;
+                  setF((anterior) => {
+                    const i = anterior.nfs.length - 1;
+                    const atual = anterior.nfs[i] ?? nfVazia();
+                    const preenchida: NF = {
+                      ...atual,
+                      tipoDocumento,
+                      nf: nota.nf || atual.nf,
+                      qtde: nota.qtde || atual.qtde,
+                      peso: nota.peso || atual.peso,
+                      local: nota.local || atual.local,
+                      faturadaPor: nota.faturadaPor || atual.faturadaPor || "",
+                      ocr: orcamentoSemCodigo
+                        ? { status: "orcamento", atualizadoEm: new Date().toISOString() }
+                        : {
+                          status: codigo ? "lido" : "sem-codigo",
+                          codigo,
+                          imagem: resultado.recorte,
+                          atualizadoEm: new Date().toISOString(),
+                        },
+                    };
+                    const item = itemCodigoBarras(resultado, nota.nf || atual.nf, "Cadastro");
+                    return {
+                      ...anterior,
+                      nfs: anterior.nfs.map((n, j) => (j === i ? preenchida : n)),
+                      ...(item ? { codigosBarras: adicionarCodigo(anterior.codigosBarras ?? [], item) } : {}),
+                    };
+                  });
+                  onModoDocumento(tipoDocumento);
+                  const localNovo = primeiraPalavra(nota.local);
+                  if (localNovo && !listas.local.some((opcao) => primeiraPalavra(opcao).toLocaleUpperCase("pt-BR") === localNovo.toLocaleUpperCase("pt-BR"))) adicionarNaLista("local")(localNovo);
+                  setLeitorAberto(false);
+                  toast.success(tipoDocumento === "ORÇAMENTO"
+                    ? "Campos do orçamento preenchidos. Confira antes de adicionar."
+                    : "Campos da nota preenchidos. Confira antes de adicionar.");
+                  requestAnimationFrame(() => notaFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+                }}
+              />
+            )}
             <div ref={notaFormRef} className="space-y-2 rounded-lg border-2 border-primary/50 bg-card/40 p-3">
               <p className="text-xs font-black uppercase tracking-wide text-primary">A ser adicionada</p>
               {renderNota(notaAtual, indiceAtual, true)}
@@ -967,17 +1113,19 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
 }
 
 /** Todas as notas inseridas, com pesquisa no topo e situação editável na última coluna. */
-function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao, onAdicionarLista, diasComCadastro }: {
-  vs: Viagem[]; listas: Listas;
+function Notas({ vs, listas, modoOrcamento, onAlterarSituacao, onAdicionarSituacao, onAdicionarLista, onAtualizarOcr, diasComCadastro }: {
+  vs: Viagem[]; listas: Listas; modoOrcamento: boolean;
   onAlterarSituacao: (v: Viagem, n: NF, sit: string[]) => void;
   onAdicionarSituacao: (s: string) => void;
   onAdicionarLista: (chave: keyof Listas, valor: string) => void;
+  onAtualizarOcr: (v: Viagem, n: NF, resultado: ResultadoLeitura) => void | Promise<void>;
   diasComCadastro: string[];
 }) {
   const [nota, setNota] = useState("");
   const [veic, setVeic] = useState("");
   const [mes, setMes] = useState("todos");
   const [data, setData] = useState("");
+  const [lendoNota, setLendoNota] = useState("");
   const meses = useMemo(() => [...new Set(vs.map((v) => v.data.slice(0, 7)))].sort().reverse(), [vs]);
   const sugestoesNotas = useMemo(() => ordenarAlfabetico([...new Set(vs.flatMap((v) => v.nfs.map((n) => n.nf)).filter(Boolean))]), [vs]);
   const sugestoesVeiculos = useMemo(() => ordenarAlfabetico([...new Set([...vs.map((v) => formatarPlaca(v.veiculo)), ...listas.veiculo].filter(Boolean))]), [vs, listas.veiculo]);
@@ -990,17 +1138,18 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao, onAdicionar
   const total = useMemo(() => linhas.reduce((s, { n }) => contaNf(n)
     ? { peso: s.peso + (Number(n.peso) || 0), qtde: s.qtde + (Number(n.qtde) || 0) }
     : s, { peso: 0, qtde: 0 }), [linhas]);
+  const linhaLendo = vs.flatMap((v) => v.nfs.map((n) => ({ v, n }))).find(({ v, n }) => `${v.id}|${n.id}` === lendoNota);
   const cab = "px-1.5 py-1 text-center text-xs font-bold uppercase tracking-wide text-muted-foreground";
   const cel = "px-1.5 py-1 text-center align-middle text-xs";
   const clienteFonte = (s: string) => s.length > 40 ? "clamp(9px,calc(0.5vw + 6px),10px)" : s.length > 24 ? "clamp(10px,calc(0.6vw + 6px),11px)" : "clamp(11px,calc(0.7vw + 7px),12px)";
   return (
     <div className="space-y-3">
       <Card className="cartao-azul">
-        <div className="cartao-azul-cabecalho"><p className="font-display text-sm font-black uppercase tracking-wide">Pesquisa de notas</p><span className="text-xs opacity-80">Número da nota · Veículo · Mês · Data</span></div>
+        <div className="cartao-azul-cabecalho"><p className="font-display text-sm font-black uppercase tracking-wide">Pesquisa de {modoOrcamento ? "orçamentos" : "notas"}</p><span className="text-xs opacity-80">Número do documento · Veículo · Mês · Data</span></div>
         <CardContent className="cartao-azul-corpo grid grid-cols-2 gap-3 md:grid-cols-5">
-          <div className="space-y-1"><Label>Número da nota</Label>
-            <ListaSuspensa ariaLabel="Número da nota" valor={nota} opcoes={sugestoesNotas} aoMudar={setNota}
-              placeholder="Pesquisar nota..." rotuloBusca="Pesquisar nota..." permitirNovo rotuloNovo="Número da nota" mensagemSucesso="Pesquisa aplicada" />
+          <div className="space-y-1"><Label>Número do documento</Label>
+            <ListaSuspensa ariaLabel="Número do documento" valor={nota} opcoes={sugestoesNotas} aoMudar={setNota}
+              placeholder="Pesquisar documento..." rotuloBusca="Pesquisar documento..." permitirNovo rotuloNovo="Número do documento" mensagemSucesso="Pesquisa aplicada" />
           </div>
           <div className="space-y-1"><Label>Veículo</Label>
             <ListaSuspensa ariaLabel="Veículo das notas" valor={veic} opcoes={sugestoesVeiculos} aoMudar={setVeic}
@@ -1017,14 +1166,14 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao, onAdicionar
       </Card>
       <Card className="cartao-azul">
         <CardHeader className="cartao-azul-cabecalho">
-          <CardTitle className="font-display uppercase">Notas inseridas <span className="ml-1 text-sm">({linhas.length})</span></CardTitle>
+          <CardTitle className="font-display uppercase">{modoOrcamento ? "Orçamentos" : "Notas"} inseridos <span className="ml-1 text-sm">({linhas.length})</span></CardTitle>
           <div className="flex flex-wrap items-center gap-3">
             <span className="rounded-md border bg-muted px-2 py-0.5 text-xs font-bold">Qtde. total nas notas: {total.qtde}</span>
             <span className="text-sm font-black">{kg(total.peso)}</span>
           </div>
         </CardHeader>
         <CardContent className="cartao-azul-corpo lista-cartoes overflow-x-auto">
-          <table className="tabela-notas w-full min-w-[700px] table-fixed text-[11px] leading-tight">
+          <table className="tabela-notas w-full min-w-[820px] table-fixed text-[11px] leading-tight">
             <colgroup>
               <col style={{ width: 78 }} />
               <col style={{ width: 104 }} />
@@ -1035,6 +1184,7 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao, onAdicionar
               <col style={{ width: 72 }} />
               <col style={{ width: 46 }} />
               <col style={{ width: 140 }} />
+              <col style={{ width: 110 }} />
             </colgroup>
             <thead className="text-left">
               <tr>
@@ -1047,6 +1197,7 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao, onAdicionar
                 <th className={cab}>Peso</th>
                 <th className={cab}>Tipo</th>
                 <th className={cab}>Situação</th>
+                <th className={cab}>Leitura</th>
               </tr>
             </thead>
             <tbody>
@@ -1079,6 +1230,18 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao, onAdicionar
                       placeholder="Pendente" rotuloBusca="Pesquisar situação..." rotuloNovo="Nova situação"
                       permitirNovo multiplo mensagemSucesso="Adicionado com sucesso" />
                   </td>
+                  <td className={cel} data-label="Leitura">
+                    <div className="flex flex-wrap items-center justify-center gap-1">
+                      {n.ocr?.status === "lido" && <span className="ocr-badge ocr-badge-ok" title={n.ocr.codigo}>{chaveResumida(n.ocr.codigo)}</span>}
+                      {n.ocr?.status === "sem-codigo" && <span className="ocr-badge ocr-badge-aviso">Sem código</span>}
+                      {n.ocr?.status === "orcamento" && <span className="ocr-badge ocr-badge-orcamento">Orçamento lido</span>}
+                      {n.ocr?.status === "erro" && <span className="ocr-badge ocr-badge-aviso" title={n.ocr.detalhes}>Erro</span>}
+                      {(!n.ocr || n.ocr.status === "nao-lido") && <span className="ocr-badge ocr-badge-pendente">Não lida</span>}
+                      <Button size="icon" variant="ghost" className="h-7 w-7" title={n.ocr?.codigo ? "Reler código da DANFE" : "Ler código da DANFE"}
+                        aria-label={`Ler código da nota ${n.nf || "sem número"}`}
+                        onClick={() => setLendoNota(`${v.id}|${n.id}`)}><ScanLine className="h-3.5 w-3.5" /></Button>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -1087,13 +1250,34 @@ function Notas({ vs, listas, onAlterarSituacao, onAdicionarSituacao, onAdicionar
                 <td colSpan={5} className="py-2 text-center">Total</td>
                 <td className="text-center" data-label="Qtde total">{total.qtde}</td>
                 <td className="text-center" data-label="Peso total">{kg(total.peso)}</td>
-                <td colSpan={2} />
+                <td colSpan={3} />
               </tr>
             </tfoot>
           </table>
           {linhas.length === 0 && <p className="py-8 text-center text-muted-foreground">Nenhuma nota encontrada.</p>}
         </CardContent>
       </Card>
+      {linhaLendo && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 p-3 sm:p-6" role="dialog" aria-modal="true"
+          aria-label={`Leitura da nota ${linhaLendo.n.nf || "sem número"}`} onClick={() => setLendoNota("")}>
+          <div className="mx-auto max-w-5xl" onClick={(e) => e.stopPropagation()}>
+            <LeitorDanfe
+              listas={listas}
+              somenteCodigo
+              titulo={`${linhaLendo.n.tipoDocumento === "ORÇAMENTO" ? "Orçamento" : "Nota"} ${linhaLendo.n.nf || "sem número"}`}
+              descricao={linhaLendo.n.tipoDocumento === "ORÇAMENTO"
+                ? "Leia o orçamento para conferir os campos; sem código de barras, use o Cadastro para salvar."
+                : "Leia a DANFE para guardar a chave e o recorte desta nota. Ctrl+V, arquivo, PDF ou captura de tela."}
+              rotuloAplicar="Salvar leitura"
+              aoFechar={() => setLendoNota("")}
+              onAplicar={async (resultado) => {
+                await onAtualizarOcr(linhaLendo.v, linhaLendo.n, resultado);
+                setLendoNota("");
+              }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

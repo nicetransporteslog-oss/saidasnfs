@@ -479,6 +479,99 @@ div.cartao-azul-corpo button.cartao-selecionado {
 div.cartao-azul-corpo button.cartao-selecionado:hover { background: var(--neon-blue) !important; }
 div.cartao-azul-corpo button.cartao-selecionado > span:last-child { color: oklch(0.18 0 0) !important; }
 
+/* Leitura de DANFE: destaque amarelo para campos incertos e estados do OCR. */
+.ocr-campo-atencao {
+  border-left: 3px solid oklch(0.86 0.17 95);
+  border-radius: 0.35rem;
+  background-color: oklch(0.96 0.08 95 / 0.14);
+  padding-left: 0.5rem;
+}
+.ocr-confianca {
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  padding: 0 0.4rem;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  color: var(--muted-foreground);
+}
+.ocr-confianca-baixa {
+  border-color: oklch(0.86 0.17 95);
+  background-color: oklch(0.86 0.17 95 / 0.18);
+  color: oklch(0.93 0.16 95);
+}
+.tema-claro .ocr-confianca-baixa { color: oklch(0.42 0.12 95); }
+.ocr-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  padding: 0.1rem 0.35rem;
+  font-family: ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.ocr-badge-ok { border-color: oklch(0.68 0.16 150); background-color: oklch(0.68 0.16 150 / 0.16); color: oklch(0.78 0.16 150); }
+.ocr-badge-pendente { border-color: oklch(0.86 0.17 95); background-color: oklch(0.86 0.17 95 / 0.22); color: oklch(0.93 0.16 95); }
+.ocr-badge-aviso { border-color: oklch(0.72 0.17 55); background-color: oklch(0.72 0.17 55 / 0.16); color: oklch(0.8 0.16 55); }
+.ocr-badge-orcamento { border-color: oklch(0.68 0.15 235); background-color: oklch(0.68 0.15 235 / 0.16); color: oklch(0.8 0.14 235); }
+.tema-claro .ocr-badge-ok { color: oklch(0.42 0.12 150); }
+.tema-claro .ocr-badge-pendente { color: oklch(0.42 0.12 95); }
+.tema-claro .ocr-badge-aviso { color: oklch(0.48 0.15 55); }
+.tema-claro .ocr-badge-orcamento { color: oklch(0.42 0.13 235); }
+.ocr-modo {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  border: 2px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.7rem;
+  font-size: 12px;
+  animation: ocr-entrar 180ms ease-out both;
+}
+.ocr-modo-orcamento { border-color: oklch(0.68 0.15 235); background-color: oklch(0.68 0.15 235 / 0.14); color: oklch(0.82 0.13 235); }
+.ocr-modo-nota { border-color: var(--primary); background-color: var(--primary); color: var(--primary-foreground); }
+.tema-claro .ocr-modo-orcamento { color: oklch(0.38 0.12 235); }
+.ocr-preview {
+  width: 100%;
+  max-height: 180px;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: oklch(1 0 0);
+  object-fit: contain;
+  padding: 0.25rem;
+}
+.ocr-processando,
+.ocr-erro {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 12px;
+  font-weight: 700;
+  animation: ocr-entrar 180ms ease-out both;
+}
+.ocr-processando { border-color: var(--primary); background-color: var(--primary); color: var(--primary-foreground); }
+.ocr-erro { border-color: oklch(0.72 0.17 55); background-color: oklch(0.72 0.17 55 / 0.12); color: oklch(0.83 0.15 55); }
+.tema-claro .ocr-erro { color: oklch(0.48 0.15 55); }
+.ocr-sugestao {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: 1px solid var(--primary);
+  border-radius: 9999px;
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  padding: 0.15rem 0.5rem;
+  font-size: 11px;
+  font-weight: 800;
+}
+@keyframes ocr-entrar { from { opacity: 0; transform: translateY(4px); } }
+
 /* Navegação: a pílula desliza entre as abas; o conteúdo entra com fade curto. */
 :root {
   --tab-dur: 260ms;
@@ -535,7 +628,10 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
 @media (prefers-reduced-motion: reduce) {
   .app-nav-indicador,
   .app-nav [role="tab"],
-  [role="tabpanel"] { transition: none !important; animation: none !important; }
+  [role="tabpanel"],
+  .ocr-processando,
+  .ocr-erro,
+  .ocr-modo { transition: none !important; animation: none !important; }
 }
 
 @media print {

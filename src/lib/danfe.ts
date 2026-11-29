@@ -1,0 +1,226 @@
+/** Helpers puros da leitura de DANFE: normalização, confiança e correspondência de local. */
+
+export type CampoConfianca<T = string> = { valor: T; confianca: number };
+
+/** Tipo de documento aceito pelo Cadastro; o OCR também usa estes valores. */
+export type TipoDocumentoOcr = "NOTA" | "ORÇAMENTO";
+
+export type DadosDanfe = {
+  tipoDocumento: CampoConfianca<TipoDocumentoOcr>;
+  faturadoPor: CampoConfianca<string>;
+  numeroNota: CampoConfianca<string>;
+  localEntrega: CampoConfianca<string>;
+  quantidade: CampoConfianca<number>;
+  pesoBruto: CampoConfianca<number>;
+  codigoBarras: CampoConfianca<string>;
+};
+
+export type TipoCorrespondenciaLocal = "exata" | "aproximada" | "nova";
+export type LocalSugerido = { valor: string; tipo: TipoCorrespondenciaLocal; sugestoes: string[] };
+
+export type NotaDaDanfe = {
+  tipoDocumento: TipoDocumentoOcr;
+  nf: string;
+  qtde: number;
+  peso: number;
+  local: string;
+  faturadaPor: string;
+  codigoBarras: string;
+  correspondenciaLocal: TipoCorrespondenciaLocal;
+  sugestoesLocal: string[];
+  camposBaixaConfianca: (keyof DadosDanfe)[];
+};
+
+export const LIMIAR_BAIXA_CONFIANCA = 0.7;
+
+export const normalizarTexto = (valor: unknown): string =>
+  String(valor ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLocaleUpperCase("pt-BR");
+
+/** Primeira palavra com letras, ignorando pontuação e prefixos numéricos (ex.: "00513 METAPERFIL"). */
+export const primeiraPalavra = (valor: unknown): string =>
+  String(valor ?? "").trim().split(/[\s,;:()[\]/\-–—]+/).find((parte) => /\p{L}/u.test(parte)) ?? "";
+
+export const soDigitos = (valor: unknown): string => String(valor ?? "").replace(/\D/g, "");
+
+export const eChaveNfe = (valor: unknown): boolean => soDigitos(valor).length === 44;
+
+export const chaveResumida = (valor: unknown): string => {
+  const digitos = soDigitos(valor);
+  return digitos.length > 12 ? `NF ${digitos.slice(-12)}` : digitos || "—";
+};
+
+/** Reconhece o tipo mesmo quando o modelo devolve "orçamento", "orcamento", "NF-e" etc. */
+export function normalizarTipoDocumento(valor: unknown): TipoDocumentoOcr | "" {
+  const texto = normalizarTexto(valor);
+  if (!texto) return "";
+  if (/ORCAMENTO|PROPOSTA|PEDIDO/.test(texto)) return "ORÇAMENTO";
+  if (/DANFE|NFE|NOTA FISCAL|NOTA/.test(texto)) return "NOTA";
+  return "";
+}
+
+/**
+ * Sem código de barras o documento é orçamento; um cabeçalho de orçamento prevalece
+ * mesmo que o modelo tenha lido uma chave por engano.
+ */
+export function detectarTipoDocumento(
+  dados: Pick<DadosDanfe, "tipoDocumento" | "codigoBarras">,
+  codigoLocal = "",
+): TipoDocumentoOcr {
+  const declarado = normalizarTipoDocumento(dados.tipoDocumento?.valor);
+  if (declarado === "ORÇAMENTO") return "ORÇAMENTO";
+  const codigo = soDigitos(codigoLocal) || soDigitos(dados.codigoBarras?.valor);
+  return codigo.length >= 8 ? "NOTA" : "ORÇAMENTO";
+}
+
+/** Converte números brasileiros e Americanos para float: 7.768,07 -> 7768.07; 1.234 -> 1234. */
+export function numeroBr(valor: unknown): number {
+  const bruto = String(valor ?? "").trim();
+  const texto = bruto.replace(/[^\d.,]/g, "");
+  if (!/\d/.test(texto)) return 0;
+  const virgula = texto.lastIndexOf(",");
+  const ponto = texto.lastIndexOf(".");
+  if (virgula > ponto) return Number(texto.replace(/\./g, "").replace(",", ".")) || 0;
+  if (ponto > virgula) {
+    const partes = texto.split(".");
+    const decimais = partes[partes.length - 1] ?? "";
+    if (partes.length > 2 || decimais.length === 3) return Number(texto.replace(/\./g, "")) || 0;
+    return Number(texto) || 0;
+  }
+  return Number(texto.replace(/\./g, "")) || 0;
+}
+
+function distanciaLevenshtein(a: string, b: string): number {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  let anterior = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const atual = [i];
+    for (let j = 1; j <= b.length; j++) {
+      atual[j] = Math.min(
+        (atual[j - 1] ?? 0) + 1,
+        (anterior[j] ?? 0) + 1,
+        (anterior[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+    }
+    anterior = atual;
+  }
+  return anterior[b.length] ?? 0;
+}
+
+/**
+ * Compara a primeira palavra do texto lido com a primeira palavra de cada opção.
+ * Assim "SÃO PAULO - SP" encontra "SAO PAULO" sem depender de acento ou caixa.
+ */
+export function sugerirLocal(texto: unknown, opcoes: string[] = []): LocalSugerido {
+  const primeira = primeiraPalavra(texto);
+  const alvo = normalizarTexto(primeira);
+  if (!alvo) return { valor: "", tipo: "nova", sugestoes: [] };
+
+  const primeiroDaOpcao = (opcao: string) => normalizarTexto(primeiraPalavra(opcao));
+  const exata = opcoes.find((opcao) => primeiroDaOpcao(opcao) === alvo);
+  if (exata) return { valor: exata, tipo: "exata", sugestoes: [exata] };
+
+  const ordenadas = opcoes
+    .map((opcao) => ({ opcao, distancia: distanciaLevenshtein(alvo, primeiroDaOpcao(opcao)) }))
+    .filter((x) => x.opcao.trim())
+    .sort((a, b) => a.distancia - b.distancia || a.opcao.localeCompare(b.opcao, "pt-BR"));
+  const limite = Math.max(2, Math.ceil(alvo.length / 3));
+  const sugestoes = ordenadas.filter((x) => x.distancia <= limite).slice(0, 3).map((x) => x.opcao);
+  return {
+    valor: sugestoes[0] ?? primeira.toLocaleUpperCase("pt-BR"),
+    tipo: sugestoes.length ? "aproximada" : "nova",
+    sugestoes,
+  };
+}
+
+const confiancaValidada = (valor: unknown, preenchido: boolean): number => {
+  const numero = Number(valor);
+  if (!Number.isFinite(numero)) return preenchido ? 0.5 : 0;
+  return Math.min(1, Math.max(0, numero));
+};
+
+function campoTexto(valor: unknown): CampoConfianca<string> {
+  if (valor && typeof valor === "object") {
+    const obj = valor as Record<string, unknown>;
+    const texto = String(obj["valor"] ?? "").trim();
+    return { valor: texto, confianca: confiancaValidada(obj["confianca"], !!texto) };
+  }
+  const texto = String(valor ?? "").trim();
+  return { valor: texto, confianca: confiancaValidada(undefined, !!texto) };
+}
+
+function campoTipo(valor: unknown): CampoConfianca<TipoDocumentoOcr> {
+  const campo = campoTexto(valor);
+  const tipo = normalizarTipoDocumento(campo.valor);
+  return { valor: tipo || "NOTA", confianca: tipo ? campo.confianca : 0 };
+}
+
+function campoNumero(valor: unknown): CampoConfianca<number> {
+  if (valor && typeof valor === "object") {
+    const obj = valor as Record<string, unknown>;
+    const numero = numeroBr(obj["valor"]);
+    return { valor: numero, confianca: confiancaValidada(obj["confianca"], numero > 0) };
+  }
+  const numero = numeroBr(valor);
+  return { valor: numero, confianca: confiancaValidada(undefined, numero > 0) };
+}
+
+/** Aceita tanto as chaves em inglês do prompt quanto nomes em português, sem quebrar em JSON parcial. */
+const obter = (obj: Record<string, unknown>, ...chaves: string[]): unknown => {
+  for (const chave of chaves) if (obj[chave] !== undefined && obj[chave] !== null) return obj[chave];
+  return undefined;
+};
+
+/** Transforma a resposta do modelo em um objeto tipado, com confiança sempre entre 0 e 1. */
+export function normalizarRespostaDanfe(resposta: unknown): DadosDanfe {
+  const obj = resposta && typeof resposta === "object" ? (resposta as Record<string, unknown>) : {};
+  return {
+    tipoDocumento: campoTipo(obter(obj, "tipoDocumento", "tipo_documento", "tipo", "documento")),
+    faturadoPor: campoTexto(obter(obj, "faturadoPor", "faturado_por", "Faturado por")),
+    numeroNota: campoTexto(obter(obj, "numeroNota", "numero_nota", "numeroOrcamento", "numero_orcamento", "Número da nota", "Numero da nota", "Número", "Numero", "numero")),
+    localEntrega: campoTexto(obter(obj, "localEntrega", "local_entrega", "Local de entrega", "razaoSocial", "Razão social", "Razao social", "local", "Local")),
+    quantidade: campoNumero(obter(obj, "quantidade", "qtdeVolumes", "qtde_volumes", "Quantidade", "Qtde. de Volumes", "Qtde de Volumes")),
+    pesoBruto: campoNumero(obter(obj, "pesoBruto", "peso_bruto", "pesoBrutoVolume", "peso_bruto_volume", "Peso bruto", "Peso Bruto Volume")),
+    codigoBarras: campoTexto(obter(obj, "codigoBarras", "codigo_barras", "Código de barras", "Codigo de barras")),
+  };
+}
+
+export const eBaixaConfianca = (campo: CampoConfianca<unknown>): boolean => campo.confianca < LIMIAR_BAIXA_CONFIANCA;
+
+export function camposBaixaConfianca(dados: DadosDanfe): (keyof DadosDanfe)[] {
+  /** O tipo tem aviso próprio no leitor; ele não entra na lista de campos amarelos. */
+  return (Object.keys(dados) as (keyof DadosDanfe)[]).filter((chave) => chave !== "tipoDocumento" && eBaixaConfianca(dados[chave]));
+}
+
+/** Converte os campos lidos nos valores usados pelo Cadastro, já com a sugestão de local aplicada. */
+export function mapearDanfeParaNota(dados: DadosDanfe, opcoesLocal: string[] = []): NotaDaDanfe {
+  const local = sugerirLocal(dados.localEntrega.valor, opcoesLocal);
+  return {
+    tipoDocumento: detectarTipoDocumento(dados),
+    nf: dados.numeroNota.valor.trim(),
+    qtde: dados.quantidade.valor,
+    peso: dados.pesoBruto.valor,
+    local: local.valor,
+    faturadaPor: normalizarTexto(dados.faturadoPor.valor),
+    codigoBarras: soDigitos(dados.codigoBarras.valor),
+    correspondenciaLocal: local.tipo,
+    sugestoesLocal: local.sugestoes,
+    camposBaixaConfianca: camposBaixaConfianca(dados),
+  };
+}
+
+/** Recorte superior direito da DANFE, onde fica o código de barras/chave de acesso. */
+export function regiaoCodigoBarras(largura: number, altura: number) {
+  return {
+    x: Math.floor(largura * 0.52),
+    y: Math.floor(altura * 0.02),
+    largura: Math.max(1, Math.floor(largura * 0.46)),
+    altura: Math.max(1, Math.floor(altura * 0.42)),
+  };
+}

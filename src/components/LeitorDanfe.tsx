@@ -1,0 +1,374 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { Camera, Check, CircleAlert, ClipboardPaste, Copy, Download, FileText, LoaderCircle, MonitorUp, RefreshCw, ScanLine, Upload, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { InputComSugestoes } from "@/components/campos";
+import { Label } from "@/components/ui/label";
+import { extrairDanfe } from "@/lib/ler-danfe.functions";
+import { baixarDataUrl, arquivoParaCanvas, canvasParaJpeg, capturarTela, copiarTexto, lerCodigoBarras, recortarCodigoBarras, urlParaCanvas, type OrigemImagem } from "@/lib/imagem";
+import { chaveResumida, detectarTipoDocumento, eBaixaConfianca, soDigitos, sugerirLocal, type CampoConfianca, type DadosDanfe, type LocalSugerido, type TipoDocumentoOcr } from "@/lib/danfe";
+import type { Listas } from "@/lib/viagens";
+
+export type ResultadoLeitura = {
+  dados: DadosDanfe;
+  tipoDocumento: TipoDocumentoOcr;
+  imagem: string;
+  recorte: string;
+  codigo: string;
+  origem: OrigemImagem;
+};
+
+type Props = {
+  listas: Listas;
+  onAplicar: (resultado: ResultadoLeitura) => void | Promise<void>;
+  titulo?: string;
+  descricao?: string;
+  somenteCodigo?: boolean;
+  rotuloAplicar?: string;
+  aoFechar?: () => void;
+};
+
+function clonarDados(dados: DadosDanfe): DadosDanfe {
+  return {
+    tipoDocumento: { ...dados.tipoDocumento },
+    faturadoPor: { ...dados.faturadoPor },
+    numeroNota: { ...dados.numeroNota },
+    localEntrega: { ...dados.localEntrega },
+    quantidade: { ...dados.quantidade },
+    pesoBruto: { ...dados.pesoBruto },
+    codigoBarras: { ...dados.codigoBarras },
+  };
+}
+
+const mensagem = (erro: unknown) => (erro instanceof Error ? erro.message : "Não foi possível concluir a leitura.");
+
+function CampoRevisao({ rotulo, campo, observacao, children }: { rotulo: string; campo: CampoConfianca<unknown>; observacao?: string | undefined; children: ReactNode }) {
+  const atencao = eBaixaConfianca(campo);
+  return (
+    <div className={`space-y-1 ${atencao ? "ocr-campo-atencao" : ""}`}>
+      <div className="flex items-center justify-between gap-2">
+        <Label>{rotulo}</Label>
+        <span className={`ocr-confianca ${atencao ? "ocr-confianca-baixa" : ""}`} title="Confiança da leitura">
+          {campo.valor ? `${Math.round(campo.confianca * 100)}%` : "—"}
+        </span>
+      </div>
+      {children}
+      {(atencao || observacao) && (
+        <p className="text-[11px] font-semibold text-amber-300">
+          {observacao ?? "Confira este campo antes de salvar."}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Captura, OCR e revisão de uma DANFE. Reutilizado no Cadastro, em Notas e na aba de códigos. */
+export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento", descricao, somenteCodigo = false, rotuloAplicar = "Aplicar aos campos", aoFechar }: Props) {
+  const extrair = useServerFn(extrairDanfe);
+  const entradaRef = useRef<HTMLInputElement>(null);
+  const montado = useRef(true);
+  const [imagem, setImagem] = useState("");
+  const [recorte, setRecorte] = useState("");
+  const [origem, setOrigem] = useState<OrigemImagem>("imagem");
+  const [codigoLocal, setCodigoLocal] = useState("");
+  const [dados, setDados] = useState<DadosDanfe | null>(null);
+  const [revisao, setRevisao] = useState<DadosDanfe | null>(null);
+  const [modoDocumento, setModoDocumento] = useState<TipoDocumentoOcr>("NOTA");
+  const [modoAutoDetectado, setModoAutoDetectado] = useState(false);
+  const [sugestaoLocal, setSugestaoLocal] = useState<LocalSugerido | null>(null);
+  const [processando, setProcessando] = useState(false);
+  const [aplicando, setAplicando] = useState(false);
+  const [erro, setErro] = useState("");
+
+  useEffect(() => {
+    montado.current = true;
+    return () => { montado.current = false; };
+  }, []);
+
+  const analisarCanvas = async (canvas: HTMLCanvasElement, origemEscolhida: OrigemImagem, manterImagens = false) => {
+    setProcessando(true);
+    setErro("");
+    setDados(null);
+    setRevisao(null);
+    setSugestaoLocal(null);
+    setCodigoLocal("");
+    setModoDocumento("NOTA");
+    setModoAutoDetectado(false);
+    let temporizador: number | undefined;
+    try {
+      const jpeg = canvasParaJpeg(canvas);
+      const corte = recortarCodigoBarras(canvas);
+      const codigoDetectado = await lerCodigoBarras(corte, canvas);
+      if (!manterImagens) {
+        setImagem(jpeg);
+        setRecorte(corte.toDataURL("image/jpeg", 0.92));
+        setOrigem(origemEscolhida);
+      }
+      setCodigoLocal(codigoDetectado);
+
+      const limite = new Promise<never>((_, rejeitar) => {
+        temporizador = window.setTimeout(() => rejeitar(new Error("A leitura demorou demais. Tente novamente com uma imagem menor.")), 65_000);
+      });
+      const resposta = await Promise.race([extrair({ data: { imagem: jpeg } }), limite]);
+      const normalizado = clonarDados(resposta);
+      if (codigoDetectado && (!normalizado.codigoBarras.valor || normalizado.codigoBarras.confianca < 0.85)) {
+        normalizado.codigoBarras = { valor: codigoDetectado, confianca: 1 };
+      }
+      const codigoLido = soDigitos(normalizado.codigoBarras.valor);
+      const tipoDetectado = detectarTipoDocumento(normalizado, codigoDetectado || codigoLido);
+      /** Em orçamento sem leitura local, uma chave inventada pela visão não vira código salvo. */
+      if (tipoDetectado === "ORÇAMENTO" && !codigoDetectado) normalizado.codigoBarras = { valor: "", confianca: 0 };
+      const codigoFinal = soDigitos(normalizado.codigoBarras.valor) || codigoDetectado;
+      if (codigoFinal) setCodigoLocal(codigoFinal);
+      normalizado.tipoDocumento = { valor: tipoDetectado, confianca: 1 };
+
+      setDados(normalizado);
+      setRevisao(clonarDados(normalizado));
+      setModoDocumento(tipoDetectado);
+      setModoAutoDetectado(true);
+      setSugestaoLocal(sugerirLocal(normalizado.localEntrega.valor, listas.local));
+      if (tipoDetectado === "ORÇAMENTO") toast.success("Orçamento lido. Confira os campos antes de salvar.");
+      else if (normalizado.numeroNota.valor || codigoFinal) toast.success("DANFE lida. Confira os campos antes de salvar.");
+      else toast.warning("Leitura concluída, mas nenhum campo foi reconhecido. Preencha manualmente.");
+    } catch (e) {
+      const texto = mensagem(e);
+      setErro(texto);
+      toast.error(texto);
+    } finally {
+      if (temporizador !== undefined) window.clearTimeout(temporizador);
+      if (montado.current) setProcessando(false);
+    }
+  };
+
+  const processarArquivo = async (arquivo: File, origemEscolhida: OrigemImagem) => {
+    try {
+      const processada = await arquivoParaCanvas(arquivo, origemEscolhida);
+      await analisarCanvas(processada.canvas, processada.origem);
+    } catch (e) {
+      const texto = mensagem(e);
+      setErro(texto);
+      toast.error(texto);
+    }
+  };
+
+  useEffect(() => {
+    const colar = (evento: ClipboardEvent) => {
+      const item = Array.from(evento.clipboardData?.items ?? []).find((x) => x.type.startsWith("image/"));
+      const arquivo = item?.getAsFile();
+      if (!arquivo) return;
+      evento.preventDefault();
+      void processarArquivo(arquivo, "area de transferência");
+    };
+    document.addEventListener("paste", colar);
+    return () => document.removeEventListener("paste", colar);
+  }, [listas.local]);
+
+  const capturar = async () => {
+    try {
+      const canvas = await capturarTela();
+      await analisarCanvas(canvas, "tela");
+    } catch (e) {
+      const texto = mensagem(e);
+      setErro(texto);
+      toast.error(texto);
+    }
+  };
+
+  const reprocessar = async () => {
+    if (!imagem) return;
+    try {
+      const canvas = await urlParaCanvas(imagem);
+      await analisarCanvas(canvas, origem, true);
+    } catch (e) {
+      const texto = mensagem(e);
+      setErro(texto);
+      toast.error(texto);
+    }
+  };
+
+  const mudarTexto = (chave: "faturadoPor" | "numeroNota" | "localEntrega" | "codigoBarras", valor: string) =>
+    setRevisao((anterior) => (anterior ? { ...anterior, [chave]: { valor, confianca: 1 } } : anterior));
+
+  const mudarNumero = (chave: "quantidade" | "pesoBruto", valor: string) =>
+    setRevisao((anterior) => (anterior ? { ...anterior, [chave]: { valor: Number(valor) || 0, confianca: 1 } } : anterior));
+
+  const mudarModo = (tipo: TipoDocumentoOcr) => {
+    setModoDocumento(tipo);
+    setModoAutoDetectado(false);
+    setRevisao((anterior) => (anterior ? { ...anterior, tipoDocumento: { valor: tipo, confianca: 1 } } : anterior));
+  };
+
+  const copiarCodigo = async () => {
+    const codigo = soDigitos(revisao?.codigoBarras.valor ?? "") || codigoLocal;
+    if (!codigo) { toast.error("Não há código lido para copiar."); return; }
+    try { await copiarTexto(codigo); toast.success("Código copiado"); }
+    catch { toast.error("Não foi possível copiar o código."); }
+  };
+
+  const aplicar = async () => {
+    if (!revisao) return;
+    const codigo = soDigitos(revisao.codigoBarras.valor) || codigoLocal;
+    if (somenteCodigo && modoDocumento === "ORÇAMENTO" && !codigo) {
+      toast.error("Orçamento sem código de barras. Use o Cadastro para salvar os campos lidos.");
+      return;
+    }
+    setAplicando(true);
+    try {
+      await onAplicar({
+        dados: clonarDados(revisao),
+        tipoDocumento: modoDocumento,
+        imagem,
+        recorte,
+        codigo,
+        origem,
+      });
+    } finally {
+      if (montado.current) setAplicando(false);
+    }
+  };
+
+  const codigoAtual = soDigitos(revisao?.codigoBarras.valor ?? "") || codigoLocal;
+  const semCodigoOrcamento = modoDocumento === "ORÇAMENTO" && !codigoAtual;
+  const observacaoLocal = sugestaoLocal?.tipo === "nova" ? "Local sem correspondência nas listas. Escolha, digite ou adicione um novo." : undefined;
+
+  return (
+    <Card className="ocr-leitor border-2 border-primary/40 bg-card/60">
+      <CardContent className="space-y-3 p-3">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <ScanLine className="h-5 w-5 text-primary" aria-hidden="true" />
+            <div>
+              <p className="font-display text-sm font-black uppercase text-primary">{titulo}</p>
+              <p className="text-[11px] text-muted-foreground">{descricao ?? "Envie, cole (Ctrl+V) ou capture a tela da DANFE ou do orçamento. JPG, PNG, WEBP e PDF."}</p>
+            </div>
+          </div>
+          {aoFechar && <Button size="icon" variant="ghost" className="h-8 w-8" title="Fechar leitura" aria-label="Fechar leitura" onClick={aoFechar}><X className="h-4 w-4" /></Button>}
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <input ref={entradaRef} type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf" className="hidden" disabled={processando}
+            onChange={(evento) => { const arquivo = evento.target.files?.[0]; evento.target.value = ""; if (arquivo) void processarArquivo(arquivo, arquivo.type === "application/pdf" ? "pdf" : "imagem"); }} />
+          <Button type="button" size="sm" variant="outline" disabled={processando} onClick={() => entradaRef.current?.click()}><Upload className="h-4 w-4" />Enviar arquivo</Button>
+          <Button type="button" size="sm" variant="outline" disabled={processando} onClick={() => toast.info("Pressione Ctrl+V com a imagem copiada ou use Enviar arquivo.")}><ClipboardPaste className="h-4 w-4" />Colar imagem</Button>
+          <Button type="button" size="sm" variant="outline" disabled={processando} onClick={() => void capturar()}><MonitorUp className="h-4 w-4" />Capturar tela</Button>
+          {imagem && <Button type="button" size="sm" variant="ghost" disabled={processando} onClick={() => void reprocessar()}><RefreshCw className="h-4 w-4" />Reprocessar</Button>}
+        </div>
+
+        {processando && (
+          <div className="ocr-processando" role="status" aria-live="polite">
+            <LoaderCircle className="h-4 w-4 animate-spin" /> Lendo o documento e procurando código de barras...
+          </div>
+        )}
+        {erro && !processando && (
+          <div className="ocr-erro" role="alert"><CircleAlert className="h-4 w-4 shrink-0" /><span>{erro}</span></div>
+        )}
+
+        {dados && revisao && (
+          <div className="space-y-2">
+            <div className={`ocr-modo ${modoDocumento === "ORÇAMENTO" ? "ocr-modo-orcamento" : "ocr-modo-nota"}`} role="status" aria-live="polite">
+              {modoDocumento === "ORÇAMENTO" ? <FileText className="h-4 w-4 shrink-0" /> : <ScanLine className="h-4 w-4 shrink-0" />}
+              <div>
+                <p className="font-black">
+                  {modoDocumento === "ORÇAMENTO"
+                    ? modoAutoDetectado ? "Modo Orçamento detectado automaticamente" : "Modo Orçamento selecionado manualmente"
+                    : modoAutoDetectado ? "Modo Nota Fiscal detectado automaticamente" : "Modo Nota Fiscal selecionado manualmente"}
+                </p>
+                <p className="text-[11px] font-medium opacity-90">
+                  {modoDocumento === "ORÇAMENTO"
+                    ? codigoAtual ? "Há código lido; a chave também pode ser salva. Os campos seguem como orçamento." : "Sem código de barras: os campos vão para Orçamentos, sem enviar à biblioteca de códigos."
+                    : "DANFE/NF-e: número, local, quantidade, peso e chave de acesso."}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-black uppercase text-muted-foreground">Tipo do documento</span>
+              <div className="inline-flex overflow-hidden rounded-md border-2">
+                {(["NOTA", "ORÇAMENTO"] as const).map((tipo) => (
+                  <Button key={tipo} type="button" size="sm" variant="ghost" aria-pressed={modoDocumento === tipo}
+                    className={`rounded-none px-3 text-xs font-black ${modoDocumento === tipo ? "bg-primary text-primary-foreground" : ""}`}
+                    onClick={() => mudarModo(tipo)}>
+                    {tipo === "NOTA" ? "Nota fiscal" : "Orçamento"}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {imagem && (
+          <div className={`grid gap-3 ${semCodigoOrcamento ? "md:grid-cols-1" : "md:grid-cols-2"}`}>
+            <div className="space-y-1">
+              <p className="text-[11px] font-black uppercase text-muted-foreground">Prévia do documento · {origem}</p>
+              <img src={imagem} alt="Prévia do documento enviado" className="ocr-preview" />
+            </div>
+            {!semCodigoOrcamento && (
+              <div className="space-y-1">
+                <p className="text-[11px] font-black uppercase text-muted-foreground">Código de barras (recorte superior)</p>
+                {recorte ? <img src={recorte} alt="Recorte do código de barras" className="ocr-preview" /> : <div className="ocr-preview grid place-items-center text-xs text-muted-foreground">Sem recorte</div>}
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="ocr-badge ocr-badge-ok" title={codigoAtual}>{codigoAtual ? chaveResumida(codigoAtual) : "Código não lido"}</span>
+                  <Button type="button" size="sm" variant="ghost" disabled={!codigoAtual} onClick={() => void copiarCodigo()}><Copy className="h-3.5 w-3.5" />Copiar</Button>
+                  {recorte && <Button type="button" size="sm" variant="ghost" onClick={() => baixarDataUrl(recorte, `codigo-barras-${codigoAtual || "documento"}.jpg`)}><Download className="h-3.5 w-3.5" />Baixar recorte</Button>}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {dados && revisao && (
+          <div className={`grid gap-3 ${somenteCodigo ? "sm:grid-cols-1" : "sm:grid-cols-2 xl:grid-cols-3"}`}>
+            {!somenteCodigo && (
+              <>
+                <CampoRevisao rotulo="Faturado por" campo={revisao.faturadoPor}>
+                  <InputComSugestoes sugestoes={listas.faturadaPor} value={revisao.faturadoPor.valor} onChange={(e) => mudarTexto("faturadoPor", e.target.value.toLocaleUpperCase("pt-BR"))} placeholder="Faturado por" />
+                </CampoRevisao>
+                <CampoRevisao rotulo={modoDocumento === "ORÇAMENTO" ? "Número do orçamento" : "Número da nota"} campo={revisao.numeroNota}>
+                  <Input value={revisao.numeroNota.valor} onChange={(e) => mudarTexto("numeroNota", e.target.value)} placeholder={modoDocumento === "ORÇAMENTO" ? "Ex.: 5" : "Número da NF"} />
+                </CampoRevisao>
+                <CampoRevisao rotulo={modoDocumento === "ORÇAMENTO" ? "Qtde. de volumes" : "Quantidade"} campo={revisao.quantidade}>
+                  <Input type="number" inputMode="decimal" value={revisao.quantidade.valor || ""} onChange={(e) => mudarNumero("quantidade", e.target.value)} placeholder="0" />
+                </CampoRevisao>
+                <CampoRevisao rotulo={modoDocumento === "ORÇAMENTO" ? "Peso bruto volume (kg)" : "Peso bruto (kg)"} campo={revisao.pesoBruto}>
+                  <Input type="number" inputMode="decimal" value={revisao.pesoBruto.valor || ""} onChange={(e) => mudarNumero("pesoBruto", e.target.value)} placeholder="0,00" />
+                </CampoRevisao>
+                <CampoRevisao rotulo="Local de entrega" campo={revisao.localEntrega} observacao={observacaoLocal}>
+                  <InputComSugestoes sugestoes={listas.local} value={revisao.localEntrega.valor} onChange={(e) => mudarTexto("localEntrega", e.target.value.toLocaleUpperCase("pt-BR"))} placeholder="Local de entrega" />
+                </CampoRevisao>
+              </>
+            )}
+            <CampoRevisao rotulo="Código de barras / chave de acesso" campo={revisao.codigoBarras}
+              observacao={semCodigoOrcamento ? "Opcional em orçamento; preencha apenas se houver código visível." : undefined}>
+              <Input value={revisao.codigoBarras.valor} onChange={(e) => mudarTexto("codigoBarras", soDigitos(e.target.value))} placeholder="Somente dígitos" inputMode="numeric" />
+            </CampoRevisao>
+            {!somenteCodigo && sugestaoLocal && sugestaoLocal.sugestoes.length > 0 && revisao.localEntrega.valor !== sugestaoLocal.valor && (
+              <div className="sm:col-span-2 xl:col-span-3">
+                <p className="text-[11px] font-bold text-muted-foreground">Local mais próximo das listas:</p>
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {sugestaoLocal.sugestoes.map((opcao) => (
+                    <button key={opcao} type="button" className="ocr-sugestao" onClick={() => mudarTexto("localEntrega", opcao)}><Check className="h-3 w-3" />{opcao}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {revisao && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-primary/20 pt-3">
+            <Button type="button" disabled={aplicando || processando} onClick={() => void aplicar()}>
+              {aplicando ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+              {rotuloAplicar}
+            </Button>
+            <span className="text-[11px] text-muted-foreground">Todos os campos podem ser editados antes de salvar.</span>
+          </div>
+        )}
+        {!dados && !processando && !imagem && (
+          <p className="flex items-center gap-2 text-[11px] text-muted-foreground"><Camera className="h-3.5 w-3.5" />Se a captura de tela não funcionar, imprimir/salvar a DANFE ou o orçamento em PDF também funciona.</p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

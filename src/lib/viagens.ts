@@ -5,7 +5,10 @@ import { PLACAS_PADRAO } from "./placas-padrao";
 export { formatarPlaca, placaCanonica } from "./placas";
 
 export type TipoDocumento = "NOTA" | "ORÇAMENTO";
-export type NF = { id?: string; nf: string; qtde: number; peso: number; cliente: string; local: string; tipo: string; conferida: boolean; assinada?: string; concluida?: boolean; parcial?: boolean; situacoes?: string[]; tipoDocumento?: TipoDocumento; faturadaPor?: string; obs?: string };
+export type StatusOcr = "nao-lido" | "lido" | "sem-codigo" | "orcamento" | "erro";
+export type LeituraOcr = { status: StatusOcr; codigo?: string; imagem?: string; atualizadoEm?: string; detalhes?: string };
+export type CodigoBarras = { id: string; codigo: string; imagem: string; criadoEm: string; atualizadoEm?: string; nf?: string; origem?: string };
+export type NF = { id?: string; nf: string; qtde: number; peso: number; cliente: string; local: string; tipo: string; conferida: boolean; assinada?: string; concluida?: boolean; parcial?: boolean; situacoes?: string[]; tipoDocumento?: TipoDocumento; faturadaPor?: string; obs?: string; ocr?: LeituraOcr };
 export type ComentarioViagem = { id: string; texto: string; criadoEm: string };
 /** Abastecimento da viagem — mantido em lista para permitir mais de um registro. */
 export type Abastecimento = { id?: string; litros: number; valor: number; km: number; local: string; formaPagamento: string; comprovante?: string[] };
@@ -19,6 +22,8 @@ export type Viagem = {
   paletes: number; perfil: string; entrada: number; saida: number;
   celular: boolean; cartao: boolean; rastreado: boolean; viagemLonga?: boolean; viagem?: boolean; nfAcompanhar?: string; nfs: NF[]; obs?: string; faturadaPor?: string; comentarios?: ComentarioViagem[]; fotosCarga?: string[]; romaneio?: string[]; cte?: string[]; mdfE?: string[];
   litrosCombustivel?: number; valorAbastecido?: number; kmAbastecido?: number; localAbastecimento?: string; formaPagamento?: string; pesoEstabelecido?: number; qtdeEstabelecida?: number; abastecimentos?: Abastecimento[];
+  /** Recortes e chaves lidos por OCR; viajam no próprio JSON da viagem, sem migração de banco. */
+  codigosBarras?: CodigoBarras[];
   /** Registro exclusivo da programação de entregas — não aparece no Painel nem em Registros. */
   ehProgramacao?: boolean; programacao?: ProgramacaoLinha[];
 };
