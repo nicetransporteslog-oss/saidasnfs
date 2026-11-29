@@ -193,7 +193,8 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
       const limite = new Promise<never>((_, rejeitar) => {
         temporizador = window.setTimeout(() => rejeitar(new Error("A leitura demorou demais. Tente novamente com uma imagem menor.")), 65_000);
       });
-      const resposta = await Promise.race([extrair({ data: { imagens: imagensEnvio, texto: textoExtra, formato: textoExtra ? "pdf" : "imagem" } }), limite]);
+      const formato = origemEscolhida === "pdf" ? "pdf" : "imagem";
+      const resposta = await Promise.race([extrair({ data: { imagens: imagensEnvio, texto: textoExtra, formato } }), limite]);
       setResumo(resposta.resumo);
       finalizarLeitura(completarComTextoPdf(resposta.dados, textoExtra), codigoDetectado, origemEscolhida);
     } catch (e) {

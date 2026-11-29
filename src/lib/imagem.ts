@@ -49,7 +49,11 @@ async function pdfParaCanvas(arquivo: File): Promise<{ canvas: HTMLCanvasElement
   const pdfjs = await import("pdfjs-dist");
   pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
   const bytes = new Uint8Array(await arquivo.arrayBuffer());
-  const documento = await pdfjs.getDocument({ data: bytes }).promise;
+  const documento = await pdfjs.getDocument({
+    data: bytes,
+    /** DANFE escaneada costuma usar JBIG2; sem estes decodificadores a página renderiza em branco. */
+    wasmUrl: new URL("pdfjs/", document.baseURI).href,
+  }).promise;
   try {
     const paginasTexto: string[] = [];
     const paginas: string[] = [];
@@ -59,7 +63,9 @@ async function pdfParaCanvas(arquivo: File): Promise<{ canvas: HTMLCanvasElement
     for (let numero = 1; numero <= documento.numPages; numero++) {
       const pagina = await documento.getPage(numero);
       const conteudo = await pagina.getTextContent();
-      paginasTexto.push(`Página ${numero}: ${conteudo.items.map((item) => ("str" in item ? item.str : "")).join(" ")}`);
+      const textoPagina = conteudo.items.map((item) => ("str" in item ? item.str : "")).join(" ").trim();
+      /** PDF escaneado não tem texto selecionável; não enviamos apenas o rótulo da página. */
+      if (textoPagina) paginasTexto.push(`Página ${numero}: ${textoPagina}`);
       if (numero > limiteImagens) continue;
       const viewport = pagina.getViewport({ scale: numero === 1 ? 3 : 2 });
       const paginaCanvas = document.createElement("canvas");
