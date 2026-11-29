@@ -152,33 +152,6 @@ export async function lerCodigoBarras(recorte: HTMLCanvasElement, completa?: HTM
   return "";
 }
 
-type VideoComQuadro = HTMLVideoElement & { requestVideoFrameCallback?: (callback: () => void) => number };
-
-/** Espera metadados, reprodução e um quadro realmente decodificado antes de desenhar. */
-function aguardarQuadro(video: HTMLVideoElement): Promise<void> {
-  return new Promise((resolve, reject) => {
-    let concluido = false;
-    const temporizador = window.setTimeout(() => falhar(new Error("A captura de tela demorou para iniciar. Tente novamente.")), 12000);
-    const limpar = () => window.clearTimeout(temporizador);
-    const concluir = () => { if (!concluido) { concluido = true; limpar(); resolve(); } };
-    const falhar = (erro: Error) => { if (!concluido) { concluido = true; limpar(); reject(erro); } };
-
-    const iniciar = () => {
-      void video.play().then(() => {
-        const comQuadro = video as VideoComQuadro;
-        if (typeof comQuadro.requestVideoFrameCallback === "function") {
-          comQuadro.requestVideoFrameCallback(() => window.setTimeout(concluir, 150));
-        } else {
-          requestAnimationFrame(() => requestAnimationFrame(() => window.setTimeout(concluir, 150)));
-        }
-      }).catch(() => falhar(new Error("Não foi possível iniciar a captura de tela.")));
-    };
-
-    if (video.readyState >= 2 && video.videoWidth) iniciar();
-    else video.addEventListener("loadedmetadata", iniciar, { once: true });
-  });
-}
-
 /** Detecta quadro preto/transparente, comum ao capturar uma janela antes do primeiro desenho. */
 function quadroVazio(canvas: HTMLCanvasElement): boolean {
   const mini = document.createElement("canvas");
@@ -207,22 +180,36 @@ export async function capturarTela(): Promise<HTMLCanvasElement> {
     video.autoplay = true;
     video.srcObject = stream;
     /** Alguns navegadores só entregam quadros se o elemento estiver no documento. */
-    video.style.cssText = "position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0;pointer-events:none";
+    video.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1";
     document.body.appendChild(video);
 
-    await aguardarQuadro(video);
-    if (!video.videoWidth || !video.videoHeight) throw new Error("Não foi possível capturar a tela. Tente enviar o arquivo.");
+    /** Não depende de requestVideoFrameCallback: em janela ele pode nunca disparar. */
+    if (!video.videoWidth) {
+      await new Promise<void>((resolve, reject) => {
+        const destino = video!;
+        const temporizador = window.setTimeout(() => {
+          destino.removeEventListener("loadedmetadata", pronto);
+          reject(new Error("A janela escolhida não respondeu. Verifique se ela está visível e tente novamente."));
+        }, 15000);
+        const pronto = () => { window.clearTimeout(temporizador); resolve(); };
+        destino.addEventListener("loadedmetadata", pronto, { once: true });
+      });
+    }
+    await video.play().catch(() => undefined);
 
     const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
     const ctx = context2d(canvas);
-    for (let tentativa = 0; tentativa < 3; tentativa++) {
-      ctx.drawImage(video, 0, 0);
-      if (!quadroVazio(canvas)) return canvas;
-      await new Promise((resolve) => window.setTimeout(resolve, 300));
+    const limite = Date.now() + 30000;
+    while (Date.now() < limite) {
+      if (video.videoWidth && video.videoHeight) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        ctx.drawImage(video, 0, 0);
+        if (!quadroVazio(canvas)) return canvas;
+      }
+      await new Promise((resolve) => window.setTimeout(resolve, 200));
     }
-    throw new Error("A janela capturada veio em branco. Deixe a nota visível na janela escolhida e tente novamente.");
+    throw new Error("Não recebi a imagem da janela escolhida. Deixe a nota visível e tente novamente; se persistir, use Enviar arquivo ou Ctrl+V.");
   } catch (erro) {
     const mensagem = erro instanceof Error ? erro.message : "";
     if (/NotAllowed|denied|cancel|abort|permission/i.test(mensagem)) {
