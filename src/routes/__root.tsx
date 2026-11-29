@@ -10,7 +10,8 @@ import {
 } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
-import { useEffect, type ReactNode } from "react";
+import SplashCursor from "@/components/SplashCursor";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -134,8 +135,40 @@ function RootComponent() {
     return () => data.subscription.unsubscribe();
   }, [router, queryClient]);
 
+  // O SplashCursor é um efeito WebGL: só em mouse, e nunca para quem pediu menos movimento.
+  const [splashAtivo, setSplashAtivo] = useState(false);
+  const [temaClaro, setTemaClaro] = useState(false);
+  useEffect(() => {
+    const semMovimento = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const comMouse = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const atualizar = () => {
+      setSplashAtivo(!semMovimento.matches && comMouse.matches);
+      setTemaClaro(document.documentElement.classList.contains("tema-claro"));
+    };
+    atualizar();
+    const observador = new MutationObserver(atualizar);
+    observador.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    semMovimento.addEventListener("change", atualizar);
+    comMouse.addEventListener("change", atualizar);
+    return () => {
+      observador.disconnect();
+      semMovimento.removeEventListener("change", atualizar);
+      comMouse.removeEventListener("change", atualizar);
+    };
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
+      {splashAtivo && (
+        <SplashCursor
+          theme={temaClaro ? "light" : "dark"}
+          colors={["#00e5ff", "#f72585", "#ff8a3d"]}
+          rainbow={false}
+          quality="medium"
+          glow={0.35}
+          style={{}}
+        />
+      )}
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <Toaster />

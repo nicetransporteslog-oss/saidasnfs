@@ -250,6 +250,9 @@ function CartaoViagemPainel({ v }: { v: Viagem }) {
 function App() {
   const [vs, setVs] = useState<Viagem[]>([]);
   const [tab, setTab] = useState("dash");
+  const [indicadorPronto, setIndicadorPronto] = useState(false);
+  const navTabsRef = useRef<HTMLDivElement>(null);
+  const primeiraMedicaoNav = useRef(true);
   const [editando, setEditando] = useState<Viagem | null>(null);
   const [listas, setListas] = useState<Listas>(listasPadrao);
   const listasRef = useRef(listas);
@@ -280,6 +283,28 @@ function App() {
     document.documentElement.classList.toggle("tema-claro", modoClaro);
     localStorage.setItem("nc-tema", modoClaro ? "claro" : "escuro");
   }, [modoClaro]);
+  /** Mede a aba ativa para deslizar a pílula; em layout/recarga ela salta sem animar. */
+  useEffect(() => {
+    const lista = navTabsRef.current;
+    if (!lista) return;
+    const mover = (animar: boolean) => {
+      const ativo = lista.querySelector<HTMLElement>("[role='tab'][data-state='active']");
+      if (!ativo) return;
+      lista.style.setProperty("--tab-x", `${ativo.offsetLeft}px`);
+      lista.style.setProperty("--tab-w", `${ativo.offsetWidth}px`);
+      if (!animar) {
+        lista.classList.add("app-nav-sem-transicao");
+        void lista.offsetWidth;
+        requestAnimationFrame(() => lista.classList.remove("app-nav-sem-transicao"));
+      }
+    };
+    mover(!primeiraMedicaoNav.current);
+    primeiraMedicaoNav.current = false;
+    setIndicadorPronto(true);
+    const observer = new ResizeObserver(() => mover(false));
+    observer.observe(lista);
+    return () => observer.disconnect();
+  }, [tab]);
   const aplicarListas = (l0: Listas, registrar = true) => {
     const l = comPadroes(l0);
     const antes = listasRef.current;
@@ -402,7 +427,8 @@ function App() {
         <div className="hazard" />
       </header>
       <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); recarregarDados(); }} className="mx-auto w-full max-w-[1920px] px-3 pt-4 sm:px-5 lg:px-8">
-        <TabsList className="app-nav fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-3 rounded-none border-t-2 border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:grid-cols-6 md:rounded-xl md:border-2 md:p-1.5 md:shadow-sm">
+        <TabsList ref={navTabsRef} data-pronto={indicadorPronto ? "true" : "false"} className="app-nav fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-3 rounded-none border-t-2 border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:grid-cols-6 md:rounded-xl md:border-2 md:p-1.5 md:shadow-sm">
+          <span aria-hidden="true" className="app-nav-indicador" />
           <TabsTrigger value="dash" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><LayoutDashboard className="h-4 w-4" />Painel</TabsTrigger>
           <TabsTrigger value="notas" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ListChecks className="h-4 w-4" />Notas</TabsTrigger>
           <TabsTrigger value="novo" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Plus className="h-4 w-4" />Cadastro</TabsTrigger>
