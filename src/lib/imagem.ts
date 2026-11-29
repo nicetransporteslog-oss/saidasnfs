@@ -152,37 +152,85 @@ export async function lerCodigoBarras(recorte: HTMLCanvasElement, completa?: HTM
   return "";
 }
 
+type VideoComQuadro = HTMLVideoElement & { requestVideoFrameCallback?: (callback: () => void) => number };
+
+/** Espera metadados, reprodução e um quadro realmente decodificado antes de desenhar. */
+function aguardarQuadro(video: HTMLVideoElement): Promise<void> {
+  return new Promise((resolve, reject) => {
+    let concluido = false;
+    const temporizador = window.setTimeout(() => falhar(new Error("A captura de tela demorou para iniciar. Tente novamente.")), 12000);
+    const limpar = () => window.clearTimeout(temporizador);
+    const concluir = () => { if (!concluido) { concluido = true; limpar(); resolve(); } };
+    const falhar = (erro: Error) => { if (!concluido) { concluido = true; limpar(); reject(erro); } };
+
+    const iniciar = () => {
+      void video.play().then(() => {
+        const comQuadro = video as VideoComQuadro;
+        if (typeof comQuadro.requestVideoFrameCallback === "function") {
+          comQuadro.requestVideoFrameCallback(() => window.setTimeout(concluir, 150));
+        } else {
+          requestAnimationFrame(() => requestAnimationFrame(() => window.setTimeout(concluir, 150)));
+        }
+      }).catch(() => falhar(new Error("Não foi possível iniciar a captura de tela.")));
+    };
+
+    if (video.readyState >= 2 && video.videoWidth) iniciar();
+    else video.addEventListener("loadedmetadata", iniciar, { once: true });
+  });
+}
+
+/** Detecta quadro preto/transparente, comum ao capturar uma janela antes do primeiro desenho. */
+function quadroVazio(canvas: HTMLCanvasElement): boolean {
+  const mini = document.createElement("canvas");
+  mini.width = 32;
+  mini.height = 32;
+  const ctx = context2d(mini);
+  ctx.drawImage(canvas, 0, 0, mini.width, mini.height);
+  const dados = ctx.getImageData(0, 0, mini.width, mini.height).data;
+  for (let i = 0; i < dados.length; i += 4) {
+    if ((dados[i + 3] ?? 0) > 0 && ((dados[i] ?? 0) > 12 || (dados[i + 1] ?? 0) > 12 || (dados[i + 2] ?? 0) > 12)) return false;
+  }
+  return true;
+}
+
 export async function capturarTela(): Promise<HTMLCanvasElement> {
   if (!navigator.mediaDevices?.getDisplayMedia) {
     throw new Error("Captura de tela indisponível neste navegador. Use Enviar arquivo ou salve a DANFE em PDF pela impressão.");
   }
   let stream: MediaStream | null = null;
+  let video: HTMLVideoElement | null = null;
   try {
-    stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 1 }, audio: false });
-    const video = document.createElement("video");
+    stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+    video = document.createElement("video");
     video.muted = true;
     video.playsInline = true;
     video.autoplay = true;
     video.srcObject = stream;
-    await new Promise<void>((resolve, reject) => {
-      const pronto = () => resolve();
-      video.addEventListener("loadedmetadata", pronto, { once: true });
-      void video.play().then(pronto).catch(reject);
-      window.setTimeout(() => reject(new Error("A captura de tela demorou para iniciar. Tente novamente.")), 8000);
-    });
+    /** Alguns navegadores só entregam quadros se o elemento estiver no documento. */
+    video.style.cssText = "position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0;pointer-events:none";
+    document.body.appendChild(video);
+
+    await aguardarQuadro(video);
     if (!video.videoWidth || !video.videoHeight) throw new Error("Não foi possível capturar a tela. Tente enviar o arquivo.");
+
     const canvas = document.createElement("canvas");
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
-    context2d(canvas).drawImage(video, 0, 0);
-    return canvas;
+    const ctx = context2d(canvas);
+    for (let tentativa = 0; tentativa < 3; tentativa++) {
+      ctx.drawImage(video, 0, 0);
+      if (!quadroVazio(canvas)) return canvas;
+      await new Promise((resolve) => window.setTimeout(resolve, 300));
+    }
+    throw new Error("A janela capturada veio em branco. Deixe a nota visível na janela escolhida e tente novamente.");
   } catch (erro) {
     const mensagem = erro instanceof Error ? erro.message : "";
-    if (/NotAllowed|denied|cancel/i.test(mensagem)) {
+    if (/NotAllowed|denied|cancel|abort|permission/i.test(mensagem)) {
       throw new Error("Captura cancelada. Você pode enviar o arquivo, colar a imagem ou imprimir a DANFE em PDF.");
     }
     throw erro;
   } finally {
+    if (video?.parentNode) video.parentNode.removeChild(video);
     stream?.getTracks().forEach((faixa) => faixa.stop());
   }
 }

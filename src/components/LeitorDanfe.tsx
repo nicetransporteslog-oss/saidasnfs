@@ -329,7 +329,7 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
           <Button type="button" size="sm" variant="outline" disabled={processando || cameraAberta} onClick={() => void abrirCamera()}><Camera className="h-4 w-4" />Usar câmera</Button>
           <Button type="button" size="sm" variant="outline" disabled={processando} onClick={() => entradaRef.current?.click()}><Upload className="h-4 w-4" />Enviar arquivo</Button>
           <Button type="button" size="sm" variant="outline" disabled={processando} onClick={() => toast.info("Pressione Ctrl+V com a imagem copiada ou use Enviar arquivo.")}><ClipboardPaste className="h-4 w-4" />Colar imagem</Button>
-          <Button type="button" size="sm" variant="outline" disabled={processando} onClick={() => void capturar()}><MonitorUp className="h-4 w-4" />Capturar tela</Button>
+          <Button type="button" size="sm" variant="outline" disabled={processando} title="Escolha a janela com a nota visível" onClick={() => void capturar()}><MonitorUp className="h-4 w-4" />Capturar janela/tela</Button>
           {imagem && <Button type="button" size="sm" variant="ghost" disabled={processando} onClick={() => void reprocessar()}><RefreshCw className="h-4 w-4" />Reprocessar</Button>}
         </div>
 
@@ -467,7 +467,7 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
           </div>
         )}
         {!dados && !processando && !imagem && (
-          <p className="flex items-center gap-2 text-[11px] text-muted-foreground"><Camera className="h-3.5 w-3.5" />No celular, use Usar câmera. Também funcionam arquivo, Ctrl+V, captura de tela e PDF.</p>
+          <p className="flex items-center gap-2 text-[11px] text-muted-foreground"><Camera className="h-3.5 w-3.5" />No celular, use Usar câmera. No computador, Capturar janela/tela pede para escolher a janela com a nota. Também funcionam arquivo, Ctrl+V e PDF.</p>
         )}
       </CardContent>
     </Card>
