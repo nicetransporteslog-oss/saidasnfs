@@ -50,6 +50,12 @@ describe("correspondência do local de entrega", () => {
     expect(r.tipo).toBe("aproximada");
     expect(r.sugestoes[0]).toBe("SAO PAULO");
   });
+  it("encontra a razão social da suspensa após erro de leitura parecido", () => {
+    expect(sugerirLocal("HR Metais", ["MR METAIS LTDA", "HRF FUNDI ÃO ALUMINIO"])).toMatchObject({
+      valor: "MR METAIS LTDA",
+      tipo: "aproximada",
+    });
+  });
   it("mantém as duas primeiras palavras como novo valor quando não há sugestão", () => {
     expect(sugerirLocal("CURITIBA PR", opcoes)).toMatchObject({ valor: "CURITIBA PR", tipo: "nova" });
   });

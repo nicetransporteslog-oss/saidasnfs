@@ -85,6 +85,7 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
   const [modoDocumento, setModoDocumento] = useState<TipoDocumentoOcr>("NOTA");
   const [modoAutoDetectado, setModoAutoDetectado] = useState(false);
   const [sugestaoLocal, setSugestaoLocal] = useState<LocalSugerido | null>(null);
+  const [textoLocalLido, setTextoLocalLido] = useState("");
   const [processando, setProcessando] = useState(false);
   const [aplicando, setAplicando] = useState(false);
   const [erro, setErro] = useState("");
@@ -143,11 +144,18 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
       if (codigoFinal) setCodigoLocal(codigoFinal);
       normalizado.tipoDocumento = { valor: tipoDetectado, confianca: 1 };
 
+      /** A razão social lida é procurada na suspensa; o local encontrado passa a ser o valor do campo. */
+      const textoLocal = normalizado.localEntrega.valor;
+      const localEncontrado = sugerirLocal(textoLocal, listas.local);
+      setTextoLocalLido(textoLocal);
+      setSugestaoLocal(localEncontrado);
+      if (localEncontrado.tipo !== "nova" && localEncontrado.valor) {
+        normalizado.localEntrega = { ...normalizado.localEntrega, valor: localEncontrado.valor };
+      }
       setDados(normalizado);
       setRevisao(clonarDados(normalizado));
       setModoDocumento(tipoDetectado);
       setModoAutoDetectado(true);
-      setSugestaoLocal(sugerirLocal(normalizado.localEntrega.valor, listas.local));
       if (tipoDetectado === "ORÇAMENTO") toast.success("Orçamento lido. Confira os campos antes de salvar.");
       else if (normalizado.numeroNota.valor || codigoFinal) toast.success("DANFE lida. Confira os campos antes de salvar.");
       else toast.warning("Leitura concluída, mas nenhum campo foi reconhecido. Preencha manualmente.");
@@ -289,11 +297,15 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
 
   const codigoAtual = soDigitos(revisao?.codigoBarras.valor ?? "") || codigoLocal;
   const semCodigoOrcamento = modoDocumento === "ORÇAMENTO" && !codigoAtual;
-  const observacaoLocal = sugestaoLocal?.tipo === "nova"
-    ? "Sem correspondência exata ou aproximada na lista. Escolha, digite ou adicione um novo."
-    : sugestaoLocal?.tipo === "aproximada"
-      ? `Local aproximado encontrado: ${sugestaoLocal.valor}. Confirme na suspensa antes de salvar.`
-      : undefined;
+  const localDaListaAplicado = !!sugestaoLocal && sugestaoLocal.tipo !== "nova" && !!textoLocalLido
+    && textoLocalLido.toLocaleUpperCase("pt-BR") !== sugestaoLocal.valor.toLocaleUpperCase("pt-BR");
+  const observacaoLocal = !textoLocalLido
+    ? undefined
+    : localDaListaAplicado
+      ? `Lido na nota: ${textoLocalLido}. Local encontrado na suspensa: ${sugestaoLocal?.valor}. Confira antes de salvar.`
+      : sugestaoLocal?.tipo === "nova"
+        ? "Sem correspondência na lista. O texto lido foi mantido; escolha, digite ou adicione um novo local."
+        : undefined;
 
   return (
     <Card className="ocr-leitor border-2 border-primary/40 bg-card/60">
@@ -403,6 +415,11 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
                 </CampoRevisao>
                 <CampoRevisao rotulo="Local de entrega" campo={revisao.localEntrega} observacao={observacaoLocal}>
                   <InputComSugestoes sugestoes={listas.local} value={revisao.localEntrega.valor} onChange={(e) => mudarTexto("localEntrega", e.target.value.toLocaleUpperCase("pt-BR"))} placeholder="Local de entrega" />
+                  {localDaListaAplicado && (
+                    <button type="button" className="ocr-sugestao mt-1" onClick={() => mudarTexto("localEntrega", textoLocalLido)}>
+                      Usar texto lido: {textoLocalLido}
+                    </button>
+                  )}
                 </CampoRevisao>
               </>
             )}
