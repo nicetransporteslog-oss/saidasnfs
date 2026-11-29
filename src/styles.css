@@ -707,23 +707,78 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
   border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 12px; padding: 16px 16px 14px;
   position: relative; overflow: hidden;
   box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.75);
-  animation: kpi-entrar var(--kpi-dur) var(--kpi-ease) backwards;
-  animation-delay: calc(var(--kpi-indice, 0) * 45ms);
-  transition: transform 160ms var(--kpi-ease), box-shadow 160ms var(--kpi-ease);
+  animation: kpi-entrar 620ms var(--kpi-ease) backwards;
+  animation-delay: calc(var(--kpi-indice, 0) * 70ms);
+  animation-play-state: paused;
+  transition: transform 220ms var(--kpi-ease), box-shadow 220ms var(--kpi-ease), border-color 220ms var(--kpi-ease);
 }
-.dash-kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: currentColor; opacity: 0.7; }
+/* Barra de destaque: cresce de cima para baixo quando o card aparece. */
+.dash-kpi::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: currentColor; opacity: 0.7;
+  transform: scaleY(0); transform-origin: top center;
+  animation: kpi-barra 520ms var(--kpi-ease) forwards;
+  animation-delay: calc(var(--kpi-indice, 0) * 70ms + 140ms);
+  animation-play-state: paused;
+  transition: width 200ms var(--kpi-ease), opacity 200ms var(--kpi-ease);
+}
+/* Brilho que varre o card uma vez na entrada e outra no mouse por cima. */
+.dash-kpi::after {
+  content: ""; position: absolute; inset: -20% -60%; pointer-events: none;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.42) 50%, transparent 62%);
+  transform: translateX(-70%);
+  animation: kpi-varrer 900ms var(--kpi-ease) backwards;
+  animation-delay: calc(var(--kpi-indice, 0) * 70ms + 200ms);
+  animation-play-state: paused;
+}
+/* Tudo acima só roda quando o card entra na tela (classe dada pelo React). */
+.dash-kpi.is-visivel { animation-play-state: running; }
+.dash-kpi.is-visivel::before, .dash-kpi.is-visivel::after { animation-play-state: running; }
+.dash-kpi.is-visivel .dash-kpi-rodape,
+.dash-kpi.is-visivel .dash-kpi-rotulo svg,
+.dash-kpi.is-visivel .dash-combustivel-detalhes > div { animation-play-state: running; }
+@keyframes kpi-entrar {
+  from { opacity: 0; transform: translateY(16px) scale(0.965); filter: blur(5px); }
+}
+@keyframes kpi-barra { from { transform: scaleY(0); } }
+@keyframes kpi-varrer { to { transform: translateX(70%); } }
+@keyframes kpi-varrer-passada { from { transform: translateX(-70%); } to { transform: translateX(70%); } }
 .dash-kpis-vertical { display: grid; grid-template-columns: 1fr; gap: 14px; align-content: start; }
 .dash-kpi-rotulo { display: flex; align-items: center; gap: 6px; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.8px; color: inherit; opacity: 0.85; font-weight: 700; margin: 0; }
-.dash-kpi-rotulo svg { flex: 0 0 auto; }
-.dash-kpi-valor { font-size: 24px; font-weight: 900; margin: 8px 0 0; letter-spacing: -0.3px; font-variant-numeric: tabular-nums; color: inherit; }
+.dash-kpi-rotulo svg {
+  flex: 0 0 auto;
+  animation: kpi-icone 4.5s ease-in-out infinite;
+  animation-delay: calc(var(--kpi-indice, 0) * 420ms);
+  animation-play-state: paused;
+}
+@keyframes kpi-icone {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-2px) rotate(-4deg); }
+}
+.dash-kpi-valor {
+  font-size: 24px; font-weight: 900; margin: 8px 0 0; letter-spacing: -0.3px;
+  font-variant-numeric: tabular-nums; color: inherit;
+  transform-origin: left center; transition: transform 220ms var(--kpi-ease);
+}
 .dash-kpi-valor-texto { font-size: 20px; overflow-wrap: anywhere; }
 .dash-kpi-valor > span:not(.dash-kpi-numero):not(.sr-only) { font-size: 12px; color: inherit; opacity: 0.9; font-weight: 600; margin-left: 4px; }
-.dash-kpi-rodape { font-size: 11px; color: inherit; opacity: 0.85; margin: 6px 0 0; font-weight: 600; }
-@keyframes kpi-entrar {
-  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+.dash-kpi-rodape {
+  font-size: 11px; color: inherit; opacity: 0.85; margin: 6px 0 0; font-weight: 600;
+  animation: kpi-rodape 520ms var(--kpi-ease) backwards;
+  animation-delay: calc(var(--kpi-indice, 0) * 70ms + 320ms);
+  animation-play-state: paused;
 }
+@keyframes kpi-rodape { from { opacity: 0; transform: translateY(6px); } }
 @media (hover: hover) and (pointer: fine) {
-  .dash-kpi:hover { transform: translateY(-2px); box-shadow: 0 16px 30px -14px rgba(0, 0, 0, 0.85); }
+  .dash-kpi:hover {
+    transform: translateY(-4px) scale(1.02);
+    border-color: rgba(255, 255, 255, 0.6);
+    box-shadow: 0 22px 44px -20px rgba(0, 0, 0, 0.9),
+      0 10px 34px -16px color-mix(in oklab, var(--kpi-cor, currentColor) 75%, transparent);
+  }
+  .dash-kpi:hover::before { width: 6px; opacity: 1; }
+  .dash-kpi:hover::after { animation: kpi-varrer-passada 850ms var(--kpi-ease); animation-play-state: running; }
+  .dash-kpi:hover .dash-kpi-valor { transform: scale(1.03); }
 }
 
 /* Troca de dígitos: só os caracteres que mudaram ganham as duas camadas. */
@@ -749,8 +804,14 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dash-kpi { animation-name: kpi-entrar-suave; animation-delay: 0ms; transition: none; }
+  .dash-kpi, .dash-kpi::before, .dash-kpi::after, .dash-kpi-rodape,
+  .dash-kpi-rotulo svg, .dash-combustivel-detalhes > div, .dash-kpi-valor {
+    animation: none !important; transition: none !important;
+  }
+  .dash-kpi { transform: none; opacity: 1; filter: none; }
+  .dash-kpi::before { transform: none; }
   .dash-kpi:hover { transform: none; }
+  .dash-kpi:hover .dash-kpi-valor { transform: none; }
   .dash-kpi-numero.is-animando .dash-kpi-numero-novo { animation-name: kpi-digito-suave; }
   .dash-kpi-numero.is-animando .dash-kpi-numero-antigo { display: none; }
 }
@@ -766,7 +827,18 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
 }
 .dash-combustivel-destaque { min-width: 0; }
 .dash-combustivel-detalhes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 14px; }
-.dash-combustivel-detalhes > div { min-width: 0; border-left: 2px solid rgba(0, 0, 0, 0.28); padding-left: 10px; }
+.dash-combustivel-detalhes > div {
+  min-width: 0; border-left: 2px solid rgba(0, 0, 0, 0.28); padding-left: 10px;
+  animation: kpi-detalhe 480ms var(--kpi-ease) backwards;
+  animation-play-state: paused;
+}
+.dash-combustivel-detalhes > div:nth-child(1) { animation-delay: 380ms; }
+.dash-combustivel-detalhes > div:nth-child(2) { animation-delay: 460ms; }
+.dash-combustivel-detalhes > div:nth-child(3) { animation-delay: 540ms; }
+.dash-combustivel-detalhes > div:nth-child(4) { animation-delay: 620ms; }
+.dash-combustivel-detalhes > div:nth-child(5) { animation-delay: 700ms; }
+.dash-combustivel-detalhes > div:nth-child(6) { animation-delay: 780ms; }
+@keyframes kpi-detalhe { from { opacity: 0; transform: translateX(-8px); } }
 .dash-combustivel-detalhes span { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.78; font-weight: 700; }
 .dash-combustivel-detalhes strong { display: block; font-size: clamp(12px, calc(0.5vw + 10px), 15px); font-weight: 900; margin-top: 2px; overflow-wrap: anywhere; }
 .dash-grade { display: grid; gap: 16px; margin-bottom: 16px; }

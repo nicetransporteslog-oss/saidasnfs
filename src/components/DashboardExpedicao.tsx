@@ -47,13 +47,67 @@ const dica = { contentStyle: { background: "#141a22", border: "1px solid #26303c
 
 /** Duração da troca de dígitos; mantida em sincronia com --kpi-dur em styles.css. */
 const KPI_TROCA_MS = 260;
+/** Duração da contagem inicial dos números, do zero até o valor final. */
+const KPI_CONTA_MS = 1150;
 /** useLayoutEffect evita mostrar o valor antigo antes de montar as duas camadas da troca. */
 const usarEfeitoAntesDaPintura = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+/** Quem pediu menos movimento não vê contagem nem animações longas. */
+const semMovimento = () =>
+  typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/** Marca o bloco como visível quando ele entra na tela, com reserva de segurança. */
+function usarRevelar<T extends HTMLElement>() {
+  const ref = useRef<T | null>(null);
+  const [visivel, setVisivel] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === "undefined") { setVisivel(true); return; }
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        if (entradas.some((e) => e.isIntersecting)) { setVisivel(true); observador.disconnect(); }
+      },
+      { threshold: 0.2, rootMargin: "0px 0px -30px 0px" },
+    );
+    observador.observe(el);
+    const reserva = window.setTimeout(() => setVisivel(true), 900);
+    return () => { observador.disconnect(); window.clearTimeout(reserva); };
+  }, []);
+  return { ref, visivel };
+}
+
+/** Sobe de 0 até o valor final uma única vez, quando o card aparece na tela. */
+function usarContagem(numero: number | undefined, ativar: boolean, formatar: ((n: number) => string) | undefined) {
+  const [progresso, setProgresso] = useState(0);
+  const jaContou = useRef(false);
+  const formatarRef = useRef(formatar);
+  formatarRef.current = formatar;
+
+  useEffect(() => {
+    if (jaContou.current || !ativar || numero === undefined || !formatarRef.current) return;
+    jaContou.current = true;
+    if (semMovimento()) { setProgresso(1); return; }
+    let quadro = 0;
+    const inicio = performance.now();
+    const passo = (agora: number) => {
+      const t = Math.min((agora - inicio) / KPI_CONTA_MS, 1);
+      setProgresso(1 - Math.pow(1 - t, 3));
+      if (t < 1) quadro = requestAnimationFrame(passo);
+    };
+    quadro = requestAnimationFrame(passo);
+    return () => cancelAnimationFrame(quadro);
+  }, [ativar, numero]);
+
+  return progresso;
+}
 
 type EstadoNumeroKpi = { atual: string; anterior: string | null; direcao: 1 | -1; sequencia: number };
 
 /** Troca suave de dígitos no estilo "number subtle change" da transitions.dev. */
-function NumeroKpi({ valor, numero, texto = false }: { valor: string; numero?: number; texto?: boolean }) {
+function NumeroKpi({ valor, numero, texto = false, contar = false, formatar }: {
+  valor: string; numero?: number; texto?: boolean; contar?: boolean; formatar?: (n: number) => string;
+}) {
   const [estado, setEstado] = useState<EstadoNumeroKpi>(() => ({ atual: valor, anterior: null, direcao: 1, sequencia: 0 }));
   const numeroAnterior = useRef(numero);
 
@@ -77,6 +131,15 @@ function NumeroKpi({ valor, numero, texto = false }: { valor: string; numero?: n
   }, [estado.anterior, estado.sequencia]);
 
   const { atual, anterior, direcao, sequencia } = estado;
+  const progresso = usarContagem(numero, contar && !texto, formatar);
+  if (contar && !texto && numero !== undefined && formatar && progresso < 1) {
+    return (
+      <>
+        <span className="dash-kpi-numero" aria-hidden="true">{formatar(numero * progresso)}</span>
+        <span className="sr-only">{valor}</span>
+      </>
+    );
+  }
   const animando = anterior !== null;
   const partes = texto ? [atual] : [...atual];
   const mesmaLargura = anterior !== null && anterior.length === atual.length;
@@ -329,6 +392,12 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
   const veiculoCombustivelTop = dados.abastecimentoVeiculos[0];
   const motoristaCombustivelTop = combustivel.motoristaTop;
 
+  /** Cada bloco de cards anima quando entra na tela; a contagem espera os dados chegarem. */
+  const temDados = viagens.length > 0;
+  const blocoKpis = usarRevelar<HTMLDivElement>();
+  const blocoCombustivel = usarRevelar<HTMLDivElement>();
+  const blocoVerticais = usarRevelar<HTMLDivElement>();
+
   return (
     <div className="dash-exp">
       <header className="dash-exp-topbar">
@@ -343,30 +412,31 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
       </header>
 
       <div className="dash-exp-corpo">
-        <div className="dash-kpis">
+        <div className="dash-kpis" ref={blocoKpis.ref}>
           {[
-            { Icone: Scale, rotulo: "Peso Total Transportado", valor: fmt(dados.totalPeso), numero: dados.totalPeso, unidade: "kg", rodape: `${fmt(dados.totalPeso / 1000, 1)} toneladas no período` },
-            { Icone: FileText, rotulo: "Notas Fiscais", valor: fmt(dados.totalNfs), numero: dados.totalNfs, unidade: "NFs", rodape: `${fmt(dados.totalQtde)} volumes movimentados` },
-            { Icone: Truck, rotulo: "Entregas Realizadas", valor: fmt(viagens.length), numero: viagens.length, unidade: "entregas", rodape: `${fmtKg(dados.totalPeso / Math.max(viagens.length, 1))} em média por entrega` },
-            { Icone: UserRound, rotulo: "Motoristas Ativos", valor: fmt(dados.motoristas), numero: dados.motoristas, unidade: "", rodape: `${dados.veiculos} veículos em operação${dados.motoristasComoAjudante ? ` · ${dados.motoristasComoAjudante} motorista(s) também como ajudante` : ""}` },
-            { Icone: MapPin, rotulo: "Clientes Atendidos", valor: fmt(dados.clientesAtendidos), numero: dados.clientesAtendidos, unidade: "", rodape: "locais distintos com peso computado" },
-            { Icone: Route, rotulo: "Viagens Longas", valor: fmt(dados.viagensLongas.length), numero: dados.viagensLongas.length, unidade: "", rodape: `${fmtKg(dados.viagensLongas.reduce((s, v) => s + pesoViagem(v), 0))} · só locais da lista` },
+            { Icone: Scale, rotulo: "Peso Total Transportado", valor: fmt(dados.totalPeso), numero: dados.totalPeso, unidade: "kg", rodape: `${fmt(dados.totalPeso / 1000, 1)} toneladas no período`, formatar: (n: number) => fmt(n) },
+            { Icone: FileText, rotulo: "Notas Fiscais", valor: fmt(dados.totalNfs), numero: dados.totalNfs, unidade: "NFs", rodape: `${fmt(dados.totalQtde)} volumes movimentados`, formatar: (n: number) => fmt(n) },
+            { Icone: Truck, rotulo: "Entregas Realizadas", valor: fmt(viagens.length), numero: viagens.length, unidade: "entregas", rodape: `${fmtKg(dados.totalPeso / Math.max(viagens.length, 1))} em média por entrega`, formatar: (n: number) => fmt(n) },
+            { Icone: UserRound, rotulo: "Motoristas Ativos", valor: fmt(dados.motoristas), numero: dados.motoristas, unidade: "", rodape: `${dados.veiculos} veículos em operação${dados.motoristasComoAjudante ? ` · ${dados.motoristasComoAjudante} motorista(s) também como ajudante` : ""}`, formatar: (n: number) => fmt(n) },
+            { Icone: MapPin, rotulo: "Clientes Atendidos", valor: fmt(dados.clientesAtendidos), numero: dados.clientesAtendidos, unidade: "", rodape: "locais distintos com peso computado", formatar: (n: number) => fmt(n) },
+            { Icone: Route, rotulo: "Viagens Longas", valor: fmt(dados.viagensLongas.length), numero: dados.viagensLongas.length, unidade: "", rodape: `${fmtKg(dados.viagensLongas.reduce((s, v) => s + pesoViagem(v), 0))} · só locais da lista`, formatar: (n: number) => fmt(n) },
           ].map((k, i) => {
             const Icone = k.Icone;
+            const tema = TEMAS_KPI[i] ?? TEMA_PADRAO;
             return (
-              <div key={k.rotulo} className="dash-kpi" style={{ background: (TEMAS_KPI[i] ?? TEMA_PADRAO).fundo, color: (TEMAS_KPI[i] ?? TEMA_PADRAO).texto, "--kpi-indice": i } as CSSProperties}>
+              <div key={k.rotulo} className={`dash-kpi${blocoKpis.visivel ? " is-visivel" : ""}`} style={{ background: tema.fundo, color: tema.texto, "--kpi-indice": i, "--kpi-cor": tema.fundo } as CSSProperties}>
                 <p className="dash-kpi-rotulo"><Icone size={13} aria-hidden="true" /> {k.rotulo}</p>
-                <p className="dash-kpi-valor"><NumeroKpi valor={k.valor} numero={k.numero} /><span>{k.unidade}</span></p>
+                <p className="dash-kpi-valor"><NumeroKpi valor={k.valor} numero={k.numero} contar={blocoKpis.visivel && temDados} formatar={k.formatar} /><span>{k.unidade}</span></p>
                 <p className="dash-kpi-rodape">{k.rodape}</p>
               </div>
             );
           })}
         </div>
 
-        <div className="dash-kpi dash-kpi-combustivel" style={{ background: "linear-gradient(110deg, #ff7b00, #ffb703)", color: "#160a00", "--kpi-indice": 6 } as CSSProperties}>
+        <div className={`dash-kpi dash-kpi-combustivel${blocoCombustivel.visivel ? " is-visivel" : ""}`} ref={blocoCombustivel.ref} style={{ background: "linear-gradient(110deg, #ff7b00, #ffb703)", color: "#160a00", "--kpi-indice": 0, "--kpi-cor": "#ff7b00" } as CSSProperties}>
           <div className="dash-combustivel-destaque">
             <p className="dash-kpi-rotulo"><Fuel size={14} aria-hidden="true" /> Combustível — todas as informações</p>
-            <p className="dash-kpi-valor"><NumeroKpi valor={fmt(combustivel.litros, 2)} numero={combustivel.litros} /><span>L</span></p>
+            <p className="dash-kpi-valor"><NumeroKpi valor={fmt(combustivel.litros, 2)} numero={combustivel.litros} contar={blocoCombustivel.visivel && temDados} formatar={(n) => fmt(n, 2)} /><span>L</span></p>
             <p className="dash-kpi-rodape">{fmt(combustivel.valor, 2)} reais · {fmt(combustivel.abastecimentos)} abastecimento(s)</p>
           </div>
           <div className="dash-combustivel-detalhes">
@@ -406,13 +476,13 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
             </div>
           </Painel>
 
-          <div className="dash-kpis-vertical">
-            <div className="dash-kpi" style={{ background: TEMA_VEICULO.fundo, color: TEMA_VEICULO.texto, "--kpi-indice": 7 } as CSSProperties}>
+          <div className="dash-kpis-vertical" ref={blocoVerticais.ref}>
+            <div className={`dash-kpi${blocoVerticais.visivel ? " is-visivel" : ""}`} style={{ background: TEMA_VEICULO.fundo, color: TEMA_VEICULO.texto, "--kpi-indice": 0, "--kpi-cor": TEMA_VEICULO.fundo } as CSSProperties}>
               <p className="dash-kpi-rotulo"><Truck size={13} aria-hidden="true" /> Veículo com mais viagens</p>
               <p className="dash-kpi-valor"><NumeroKpi valor={dados.veiculoTop?.veiculo ?? "—"} texto /></p>
               <p className="dash-kpi-rodape">{fmt(dados.veiculoTop?.viagens ?? 0)} viagem(ns) · {fmtKg(dados.veiculoTop?.peso ?? 0)} em NFs</p>
             </div>
-            <div className="dash-kpi" style={{ background: TEMA_MOTORISTA.fundo, color: TEMA_MOTORISTA.texto, "--kpi-indice": 8 } as CSSProperties}>
+            <div className={`dash-kpi${blocoVerticais.visivel ? " is-visivel" : ""}`} style={{ background: TEMA_MOTORISTA.fundo, color: TEMA_MOTORISTA.texto, "--kpi-indice": 1, "--kpi-cor": TEMA_MOTORISTA.fundo } as CSSProperties}>
               <p className="dash-kpi-rotulo"><UserRound size={13} aria-hidden="true" /> Motorista com mais viagens</p>
               <p className="dash-kpi-valor dash-kpi-valor-texto"><NumeroKpi valor={dados.motoristaTop?.motorista ?? "—"} texto /></p>
               <p className="dash-kpi-rodape">{fmt(dados.motoristaTop?.viagens ?? 0)} viagem(ns) · {fmtKg(dados.motoristaTop?.peso ?? 0)} em NFs</p>
