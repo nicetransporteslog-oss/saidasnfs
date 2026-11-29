@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   camposBaixaConfianca,
   chaveResumida,
+  correspondeRazaoSocial,
   detectarTipoDocumento,
   eChaveNfe,
   mapearDanfeParaNota,
@@ -138,6 +139,18 @@ describe("detecção de orçamento", () => {
       codigoBarras: { valor: "35240821123456789012345678901234567890123456789012", confianca: 0.4 },
     });
     expect(detectarTipoDocumento(dados)).toBe("ORÇAMENTO");
+  });
+});
+
+describe("busca de local pela razão social", () => {
+  it("encontra a nota pelo nome da suspensa, sem acento, caixa ou código numérico", () => {
+    expect(correspondeRazaoSocial("00513 METAPERFIL SERVIÇOS DE PINTURA LTDA", "METAPERFIL SERVICOS")).toBe(true);
+    expect(correspondeRazaoSocial("METAPERFIL SERVICOS", "metapérfil serviços")).toBe(true);
+  });
+  it("aceita razão social mais longa na busca e rejeita locais diferentes", () => {
+    expect(correspondeRazaoSocial("METAPERFIL SERVICOS", "METAPERFIL SERVICOS DE PINTURA")).toBe(true);
+    expect(correspondeRazaoSocial("OUTRA EMPRESA LTDA", "METAPERFIL SERVICOS")).toBe(false);
+    expect(correspondeRazaoSocial("", "METAPERFIL SERVICOS")).toBe(false);
   });
 });
 

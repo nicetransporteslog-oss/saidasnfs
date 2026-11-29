@@ -21,7 +21,7 @@ import { CampoData, ListaSuspensa, LocalPicker, Upload } from "@/components/camp
 import { Ajudante, LocalEntrega, Motorista, PlacaVeiculo } from "@/components/Identificacao";
 import { LeitorDanfe, type ResultadoLeitura } from "@/components/LeitorDanfe";
 import { adicionarCodigo } from "@/lib/codigos-barras";
-import { chaveResumida, mapearDanfeParaNota, primeirasPalavras, soDigitos } from "@/lib/danfe";
+import { chaveResumida, correspondeRazaoSocial, mapearDanfeParaNota, primeirasPalavras, soDigitos } from "@/lib/danfe";
 import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferencaViagem, kgComSinal, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, abastecimentoAcumulado, pesoProdutoMesVeiculo, pesoProdutoLocal, veiculosMaisViagens, normalizarLista, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, situacoesNota, aplicarSituacoesNota, semNumeroNF, type Listas, type Viagem, type NF, type Abastecimento, type CodigoBarras, type TipoDocumento } from "@/lib/viagens";
 
 /** Módulos pesados carregados sob demanda: gráficos, fichas e logs não travam o primeiro render. */
@@ -1070,18 +1070,25 @@ function Notas({ vs, listas, modoOrcamento, onAlterarSituacao, onAdicionarSituac
 }) {
   const [nota, setNota] = useState("");
   const [veic, setVeic] = useState("");
+  const [local, setLocal] = useState("");
   const [mes, setMes] = useState("todos");
   const [data, setData] = useState("");
   const [lendoNota, setLendoNota] = useState("");
   const meses = useMemo(() => [...new Set(vs.map((v) => v.data.slice(0, 7)))].sort().reverse(), [vs]);
   const sugestoesNotas = useMemo(() => ordenarAlfabetico([...new Set(vs.flatMap((v) => v.nfs.map((n) => n.nf)).filter(Boolean))]), [vs]);
   const sugestoesVeiculos = useMemo(() => ordenarAlfabetico([...new Set([...vs.map((v) => formatarPlaca(v.veiculo)), ...listas.veiculo].filter(Boolean))]), [vs, listas.veiculo]);
+  /** Suspensa de local de entrega: locais cadastrados + razões sociais já gravadas nas notas. */
+  const sugestoesLocal = useMemo(() => ordenarAlfabetico([...new Set([
+    ...listas.local,
+    ...vs.flatMap((v) => v.nfs.flatMap((n) => [n.cliente, n.local])),
+  ].filter(Boolean))]), [vs, listas.local]);
   const linhas = useMemo(() => vs.flatMap((v) => v.nfs.map((n) => ({ v, n })))
     .filter(({ v, n }) => (!nota.trim() || n.nf.toUpperCase().includes(nota.trim().toUpperCase()))
       && (!veic.trim() || v.veiculo.toUpperCase().includes(veic.trim().toUpperCase()))
+      && (!local.trim() || [n.cliente, n.local].some((campo) => correspondeRazaoSocial(campo, local)))
       && (mes === "todos" || v.data.startsWith(mes))
       && (!data || v.data === data))
-    .sort((a, b) => b.v.data.localeCompare(a.v.data)), [vs, nota, veic, mes, data]);
+    .sort((a, b) => b.v.data.localeCompare(a.v.data)), [vs, nota, veic, local, mes, data]);
   const total = useMemo(() => linhas.reduce((s, { n }) => contaNf(n)
     ? { peso: s.peso + (Number(n.peso) || 0), qtde: s.qtde + (Number(n.qtde) || 0) }
     : s, { peso: 0, qtde: 0 }), [linhas]);
@@ -1092,8 +1099,8 @@ function Notas({ vs, listas, modoOrcamento, onAlterarSituacao, onAdicionarSituac
   return (
     <div className="space-y-3">
       <Card className="cartao-azul">
-        <div className="cartao-azul-cabecalho"><p className="font-display text-sm font-black uppercase tracking-wide">Pesquisa de {modoOrcamento ? "orçamentos" : "notas"}</p><span className="text-xs opacity-80">Número do documento · Veículo · Mês · Data</span></div>
-        <CardContent className="cartao-azul-corpo grid grid-cols-2 gap-3 md:grid-cols-5">
+        <div className="cartao-azul-cabecalho"><p className="font-display text-sm font-black uppercase tracking-wide">Pesquisa de {modoOrcamento ? "orçamentos" : "notas"}</p><span className="text-xs opacity-80">Número do documento · Veículo · Local (razão social) · Mês · Data</span></div>
+        <CardContent className="cartao-azul-corpo grid grid-cols-2 gap-3 md:grid-cols-6">
           <div className="space-y-1"><Label>Número do documento</Label>
             <ListaSuspensa ariaLabel="Número do documento" valor={nota} opcoes={sugestoesNotas} aoMudar={setNota}
               placeholder="Pesquisar documento..." rotuloBusca="Pesquisar documento..." permitirNovo rotuloNovo="Número do documento" mensagemSucesso="Pesquisa aplicada" />
@@ -1103,12 +1110,17 @@ function Notas({ vs, listas, modoOrcamento, onAlterarSituacao, onAdicionarSituac
               placeholder="Pesquisar placa..." rotuloBusca="Pesquisar placa..." permitirNovo rotuloNovo="Nova placa" mensagemSucesso="Pesquisa aplicada"
               aoAdicionar={(v) => onAdicionarLista("veiculo", v)} renderizar={(o) => <PlacaVeiculo texto={o} compacta />} formatarNovo={formatarPlaca} />
           </div>
+          <div className="space-y-1"><Label>Local (razão social)</Label>
+            <ListaSuspensa ariaLabel="Local das notas" valor={local} opcoes={sugestoesLocal} aoMudar={setLocal}
+              placeholder="Pesquisar local..." rotuloBusca="Pesquisar local ou razão social..." permitirNovo rotuloNovo="Novo local" mensagemSucesso="Filtro aplicado"
+              aoAdicionar={(v) => onAdicionarLista("local", v)} />
+          </div>
           <div className="space-y-1"><Label>Mês</Label>
             <ListaSuspensa ariaLabel="Filtrar mês das notas" valor={mes === "todos" ? "" : fmtMes(mes)} opcoes={meses.map(fmtMes)}
               aoMudar={(v) => setMes(v ? mesDeRotulo(v) : "todos")} placeholder="Todos os meses" rotuloBusca="Pesquisar mês..." />
           </div>
           <div className="space-y-1"><Label>Data</Label><CampoData value={data} onChange={setData} diasComCadastro={diasComCadastro} /></div>
-          <Button variant="outline" className="h-10 self-end flex items-center gap-1.5" onClick={() => { setNota(""); setVeic(""); setMes("todos"); setData(""); }}><BrushCleaning className="h-4 w-4" />Limpar pesquisa</Button>
+          <Button variant="outline" className="h-10 self-end flex items-center gap-1.5" onClick={() => { setNota(""); setVeic(""); setLocal(""); setMes("todos"); setData(""); }}><BrushCleaning className="h-4 w-4" />Limpar pesquisa</Button>
         </CardContent>
       </Card>
       <Card className="cartao-azul">

@@ -154,6 +154,19 @@ export function sugerirLocal(texto: unknown, opcoes: string[] = []): LocalSugeri
   };
 }
 
+/**
+ * Compara a razão social gravada na nota com o local escolhido na suspensa de
+ * entrega. Usa as duas primeiras palavras, sem acento, caixa ou prefixo numérico,
+ * para que "00513 METAPERFIL SERVIÇOS DE PINTURA LTDA" encontre "METAPERFIL SERVICOS".
+ */
+export function correspondeRazaoSocial(razaoSocial: unknown, localSuspensa: unknown): boolean {
+  const chave = (valor: unknown) => normalizarTexto(primeirasPalavras(valor, 2).join(" "));
+  const alvo = chave(localSuspensa);
+  const origem = chave(razaoSocial);
+  if (!alvo || !origem) return false;
+  return origem === alvo || origem.startsWith(alvo) || alvo.startsWith(origem);
+}
+
 const confiancaValidada = (valor: unknown, preenchido: boolean): number => {
   const numero = Number(valor);
   if (!Number.isFinite(numero)) return preenchido ? 0.5 : 0;
