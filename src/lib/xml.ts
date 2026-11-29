@@ -53,6 +53,27 @@ function textoDentro(documento: Document, nomesPai: string[], nomesFilho: string
   return "";
 }
 
+/** XMLs simplificados podem deixar o <xNome> do local solto, fora de <dest>/<entrega>. */
+function xNomeForaDoEmitente(documento: Document): string {
+  const excluidos = alvos(["emit", "emitente", "faturadoPor", "transporta", "autXML", "infRespTec"]);
+  for (const elemento of elementos(documento)) {
+    if (nomeSimples(elemento.localName) !== "xnome") continue;
+    let pai: Element | null = elemento.parentElement;
+    let dentroDoEmitente = false;
+    while (pai) {
+      if (excluidos.includes(nomeSimples(pai.localName))) {
+        dentroDoEmitente = true;
+        break;
+      }
+      pai = pai.parentElement;
+    }
+    if (dentroDoEmitente) continue;
+    const texto = textoDe(elemento);
+    if (texto) return texto;
+  }
+  return "";
+}
+
 /** A chave da NF-e pode vir no atributo Id de <infNFe> (NFe...) ou em <chNFe>. */
 function atributoDe(documento: Document, nomeElemento: string, nomeAtributo: string): string {
   const elementoAlvo = nomeSimples(nomeElemento);
@@ -132,7 +153,8 @@ export function dadosDanfeDeXml(xml: string): DadosDanfe {
   const emitente = textoDentro(documento, ["emit", "emitente", "faturadoPor"], ["xNome", "razaoSocial", "nomeEmpresa", "nome", "faturadoPor"])
     || primeiroTexto(documento, "faturadoPor", "faturado_por", "emitente", "emitenteNome", "razaoSocialEmitente");
   const destinatario = textoDentro(documento, ["entrega", "localEntrega", "dest", "destinatario", "retirada", "cliente"], ["xNome", "razaoSocial", "nomeCliente", "localEntrega", "nome"])
-    || primeiroTexto(documento, "localEntrega", "local_entrega", "Local de entrega", "destinatario", "cliente", "razaoSocial", "Razao social");
+    || primeiroTexto(documento, "localEntrega", "local_entrega", "Local de entrega", "destinatario", "cliente", "razaoSocial", "Razao social")
+    || xNomeForaDoEmitente(documento);
   const razaoSocial = destinatario || emitente;
   /** Alguns sistemas escrevem "qV01" (zero e um) em vez de "qVol"; os dois são volumes. */
   const quantidade = somaNumeros(documento, "qVol", "qV01", "qtdeVolumes", "quantidadeVolumes", "quantidade", "qtde", "volumes");

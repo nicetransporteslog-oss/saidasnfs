@@ -138,6 +138,35 @@ describe("leitura de XML da NF-e", () => {
     expect(dados.faturadoPor.valor).toBe("AMG");
   });
 
+  it("extrai exatamente as tags informadas para número, local, peso, quantidade e emitente", () => {
+    const xml = `<nfeProc versao="4.00" xmlns="http://www.portalfiscal.inf.br/nfe"><NFe><infNFe versao="4.00" Id="NFe35260155372223000171550010000000291999999999">
+      <ide><nNF>29</nNF></ide>
+      <emit><CNPJ>55372223000171</CNPJ><xNome>QUALITY COLOR SERVICOS DE PINTURA EM METAIS LTDA</xNome></emit>
+      <dest><CNPJ>19754874666141</CNPJ><xNome>STYLO - ALUMINIOS LTDA</xNome></dest>
+      <transp><vol><qVol>59</qVol><pesoL>421.460</pesoL><pesoB>421.460</pesoB></vol></transp>
+    </infNFe></NFe></nfeProc>`;
+    expect(dadosDanfeDeXml(xml)).toMatchObject({
+      tipoDocumento: { valor: "NOTA" },
+      numeroNota: { valor: "29" },
+      faturadoPor: { valor: "QUALITY" },
+      localEntrega: { valor: "STYLO ALUMINIOS" },
+      quantidade: { valor: 59 },
+      pesoBruto: { valor: 421.46 },
+      codigoBarras: { valor: "35260155372223000171550010000000291999999999" },
+    });
+  });
+
+  it("usa o primeiro <xNome> fora de <emit> quando o local está em bloco customizado", () => {
+    const xml = `<nota><numero>29</numero>
+      <emit><CNPJ>55372223000171</CNPJ><xNome>QUALITY COLOR SERVICOS DE PINTURA EM METAIS LTDA</xNome></emit>
+      <blocoCustomizado><CNPJ>19754874666141</CNPJ><xNome>STYLO - ALUMINIOS LTDA</xNome></blocoCustomizado>
+      <qVol>59</qVol><pesoB>421.460</pesoB>
+    </nota>`;
+    const dados = dadosDanfeDeXml(xml);
+    expect(dados.faturadoPor.valor).toBe("QUALITY");
+    expect(dados.localEntrega.valor).toBe("STYLO ALUMINIOS");
+  });
+
   it("extrai o número da chave quando o XML traz só o protocolo", () => {
     const xml = `<nfeProc versao="4.00" xmlns="http://www.portalfiscal.inf.br/nfe"><protNFe versao="4.00"><infProt Id="ID131267247917503"><chNFe>31260111224676000347550010000375971144469406</chNFe><nProt>131267247917503</nProt><cStat>100</cStat></infProt></protNFe></nfeProc>`;
     expect(xmlSomenteProtocolo(xml)).toBe(true);
