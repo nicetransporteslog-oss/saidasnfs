@@ -20,10 +20,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { CampoData, ListaSuspensa, LocalPicker, Upload } from "@/components/campos";
 import { Ajudante, LocalEntrega, Motorista, PlacaVeiculo } from "@/components/Identificacao";
 import { LeitorDanfe, type ResultadoLeitura } from "@/components/LeitorDanfe";
-import { CodigosBarras } from "@/components/CodigosBarras";
-import { adicionarCodigo, atualizarCodigo, carregarCodigos, removerCodigo, salvarCodigos } from "@/lib/codigos-barras";
+import { adicionarCodigo } from "@/lib/codigos-barras";
 import { chaveResumida, mapearDanfeParaNota, primeirasPalavras, soDigitos } from "@/lib/danfe";
-import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferencaViagem, kgComSinal, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, abastecimentoAcumulado, pesoProdutoMesVeiculo, pesoProdutoLocal, veiculosMaisViagens, normalizarLista, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, situacoesNota, aplicarSituacoesNota, conferirNota, encontrarNotasPorNumero, semNumeroNF, type Listas, type Viagem, type NF, type Abastecimento, type CodigoBarras, type TipoDocumento } from "@/lib/viagens";
+import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferencaViagem, kgComSinal, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, abastecimentoAcumulado, pesoProdutoMesVeiculo, pesoProdutoLocal, veiculosMaisViagens, normalizarLista, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, situacoesNota, aplicarSituacoesNota, semNumeroNF, type Listas, type Viagem, type NF, type Abastecimento, type CodigoBarras, type TipoDocumento } from "@/lib/viagens";
 
 /** Módulos pesados carregados sob demanda: gráficos, fichas e logs não travam o primeiro render. */
 const DashboardExpedicao = lazy(() => import("@/components/DashboardExpedicao"));
@@ -275,7 +274,6 @@ function App() {
   const [abastecimentosLimpos, setAbastecimentosLimpos] = useState<string[]>(carregarAbastecimentosLimpos);
   const [ultimoCadastroId, setUltimoCadastroId] = useState<string>(carregarUltimoCadastro);
   const [backupEmAndamento, setBackupEmAndamento] = useState(false);
-  const [codigosAvulsos, setCodigosAvulsos] = useState<CodigoBarras[]>(carregarCodigos);
   const chamarBackupGoogle = useServerFn(backupGoogleSheets);
   const nav = useNavigate(); const qc = useQueryClient();
   const erro = (e: unknown) => toast.error("Não foi possível salvar: " + (e instanceof Error ? e.message : "erro"));
@@ -371,81 +369,6 @@ function App() {
   };
   /** Ignores registros antigos da aba de programação, que foi removida. */
   const viagens = useMemo(() => vs.filter((v) => !v.ehProgramacao), [vs]);
-  /** Biblioteca da aba de códigos: leituras avulsas + recortes salvos nas viagens, sem repetir chaves. */
-  const codigosSalvos = useMemo(() => {
-    const todos = [
-      ...codigosAvulsos,
-      ...viagens.flatMap((v) => v.codigosBarras ?? []),
-    ];
-    return todos.filter((item, i) => todos.findIndex((outro) => soDigitos(outro.codigo) === soDigitos(item.codigo)) === i);
-  }, [viagens, codigosAvulsos]);
-  const mudarCodigosAvulsos = (mudanca: (anteriores: CodigoBarras[]) => CodigoBarras[]) => {
-    setCodigosAvulsos((anteriores) => {
-      const proximos = mudanca(anteriores);
-      salvarCodigos(proximos);
-      return proximos;
-    });
-  };
-  /** Na aba de códigos, o número lido também localiza o registro e o marca como conferido em Notas. */
-  const salvarCodigoAvulso = async (resultado: ResultadoLeitura) => {
-    const numero = resultado.dados.numeroNota.valor;
-    const tipo = resultado.tipoDocumento;
-    setModoOrcamentoAtivo(tipo === "ORÇAMENTO");
-    const encontradas = encontrarNotasPorNumero(viagens, numero, tipo);
-    const item = itemCodigoBarras(resultado, numero, "Código de Barras");
-
-    if (!item && !encontradas.length) {
-      toast.error(tipo === "ORÇAMENTO"
-        ? "Nenhum orçamento com esse número foi encontrado nos registros."
-        : "Nenhum código foi lido e nenhuma nota com esse número foi encontrada.");
-      return;
-    }
-
-    if (item) mudarCodigosAvulsos((anteriores) => adicionarCodigo(anteriores, item));
-
-    if (encontradas.length) {
-      const grupos = new Map<Viagem, Set<NF>>();
-      for (const { viagem, nota } of encontradas) {
-        const notas = grupos.get(viagem) ?? new Set<NF>();
-        notas.add(nota);
-        grupos.set(viagem, notas);
-      }
-      const atualizadas: Viagem[] = [];
-      try {
-        for (const [viagem, notas] of grupos) {
-          const nova: Viagem = { ...viagem, nfs: viagem.nfs.map((n) => (notas.has(n) ? conferirNota(n) : n)) };
-          await gravarViagem(nova);
-          atualizadas.push(nova);
-        }
-        setVs((anteriores) => atualizadas.reduce((acc, v) => atualizarViagens(acc, v), anteriores));
-        void registrarLog("Conferiu documento pela leitura", `${tipo} ${numero || "sem número"} · ${encontradas.length} registro(s)`);
-      } catch (e) { erro(e); }
-    }
-
-    if (item && encontradas.length) toast.success(`Código salvo e ${encontradas.length} registro(s) marcado(s) como conferido(s) em Notas.`);
-    else if (item) toast.success("Código e recorte salvos");
-    else toast.success(`${encontradas.length} registro(s) marcado(s) como conferido(s) em Notas.`);
-  };
-  const atualizarCodigoSalvo = (id: string, patch: Partial<CodigoBarras>) => {
-    if (codigosAvulsos.some((c) => c.id === id)) {
-      mudarCodigosAvulsos((anteriores) => atualizarCodigo(anteriores, id, patch));
-      return;
-    }
-    const v = viagens.find((x) => x.codigosBarras?.some((c) => c.id === id));
-    if (!v) return;
-    const nova: Viagem = { ...v, codigosBarras: atualizarCodigo(v.codigosBarras ?? [], id, patch) };
-    void gravarViagem(nova).then(() => setVs((p) => atualizarViagens(p, nova))).catch(erro);
-  };
-  const removerCodigoSalvo = (id: string) => {
-    if (codigosAvulsos.some((c) => c.id === id)) {
-      mudarCodigosAvulsos((anteriores) => removerCodigo(anteriores, id));
-      return;
-    }
-    const v = viagens.find((x) => x.codigosBarras?.some((c) => c.id === id));
-    if (!v) return;
-    const nova: Viagem = { ...v, codigosBarras: removerCodigo(v.codigosBarras ?? [], id) };
-    void gravarViagem(nova).then(() => setVs((p) => atualizarViagens(p, nova))).catch(erro);
-  };
   /** Grava o resultado da leitura na nota e guarda o recorte junto da viagem. */
   const atualizarOcrNota = async (v: Viagem, n: NF, resultado: ResultadoLeitura) => {
     const codigo = codigoBarrasDaLeitura(resultado);
@@ -543,7 +466,7 @@ function App() {
         <div className="hazard" />
       </header>
       <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); recarregarDados(); }} className="mx-auto w-full max-w-[1920px] px-3 pt-4 sm:px-5 lg:px-8">
-        <TabsList ref={navTabsRef} data-pronto={indicadorPronto ? "true" : "false"} className="app-nav fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-3 rounded-none border-t-2 border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:grid-cols-7 md:rounded-xl md:border-2 md:p-1.5 md:shadow-sm">
+        <TabsList ref={navTabsRef} data-pronto={indicadorPronto ? "true" : "false"} className="app-nav fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-3 rounded-none border-t-2 border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:grid-cols-6 md:rounded-xl md:border-2 md:p-1.5 md:shadow-sm">
           <span aria-hidden="true" className="app-nav-indicador" />
           <TabsTrigger value="dash" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><LayoutDashboard className="h-4 w-4" />Painel</TabsTrigger>
           <TabsTrigger value="notas" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ListChecks className="h-4 w-4" />{modoOrcamentoAtivo ? "Orçamentos" : "Notas"}</TabsTrigger>
@@ -551,7 +474,6 @@ function App() {
           <TabsTrigger value="lista" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ClipboardList className="h-4 w-4" />Registros</TabsTrigger>
           <TabsTrigger value="listas" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><Users className="h-4 w-4" />Listas</TabsTrigger>
           <TabsTrigger value="logs" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-2 md:text-sm"><ScrollText className="h-4 w-4" />Logs</TabsTrigger>
-          <TabsTrigger value="codigos" title="Código de Barras" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-sky-300 data-[state=active]:bg-sky-300 data-[state=active]:text-slate-900 md:flex-row md:gap-1 md:text-xs lg:gap-2 lg:text-sm"><ScanLine className="h-4 w-4" /><span className="md:hidden">Cód. Barras</span><span className="hidden md:inline">Código de Barras</span></TabsTrigger>
         </TabsList>
         <TabsContent value="dash"><Suspense fallback={<Carregando />}><Dashboard vs={viagens} listas={listas} motoristas={listas.motorista} locaisViagem={listas.localViagem} abastecimentosLimpos={abastecimentosLimpos} admin={admin} backupEmAndamento={backupEmAndamento} onBackup={enviarBackup} /></Suspense></TabsContent>
         <TabsContent value="notas"><Notas vs={viagens} listas={listas} modoOrcamento={modoOrcamentoAtivo} onAlterarSituacao={alterarSituacao} onAdicionarSituacao={adicionarSituacao} onAdicionarLista={adicionarNaLista} onAtualizarOcr={atualizarOcrNota} diasComCadastro={viagens.map((v) => v.data)} /></TabsContent>
@@ -579,15 +501,6 @@ function App() {
         </TabsContent>
         <TabsContent value="listas"><GerenciarListas listas={listas} onChange={mudarListas} /></TabsContent>
         <TabsContent value="logs"><Suspense fallback={<Carregando />}><Logs ativo={tab === "logs"} /></Suspense></TabsContent>
-        <TabsContent value="codigos">
-          <CodigosBarras
-            codigos={codigosSalvos}
-            listas={listas}
-            onSalvar={salvarCodigoAvulso}
-            onAtualizar={atualizarCodigoSalvo}
-            onRemover={removerCodigoSalvo}
-          />
-        </TabsContent>
       </Tabs>
     </div>
   );
