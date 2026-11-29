@@ -38,11 +38,10 @@ function somaNumeros(documento: Document, nome: string): number {
   for (const no of Array.from(documento.getElementsByTagNameNS("*", nome))) {
     const texto = (no.textContent ?? "").trim().replace(/[^\d.,]/g, "");
     if (!texto) continue;
-    const virgula = texto.lastIndexOf(",");
-    const ponto = texto.lastIndexOf(".");
-    const valor = virgula > ponto
+    /** No XML oficial da NF-e o ponto é sempre decimal ("469.660"); a vírgula aparece só em XML feito à mão. */
+    const valor = texto.includes(",")
       ? Number(texto.replace(/\./g, "").replace(",", "."))
-      : Number(texto.replace(/\./g, ""));
+      : Number(texto);
     if (Number.isFinite(valor)) total += valor;
   }
   return total;

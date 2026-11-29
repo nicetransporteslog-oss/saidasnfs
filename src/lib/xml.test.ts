@@ -11,8 +11,8 @@ const xmlNfe = `<?xml version="1.0" encoding="UTF-8"?>
       <emit><xNome>MR METAIS LTDA</xNome></emit>
       <dest><xNome>HR METAIS COMERCIO E SERVICOS LTDA</xNome></dest>
       <transp>
-        <vol><qVol>8</qVol><pesoB>200,5</pesoB></vol>
-        <vol><qVol>4</qVol><pesoB>269,160</pesoB></vol>
+        <vol><qVol>8</qVol><pesoB>200.500</pesoB></vol>
+        <vol><qVol>4</qVol><pesoB>269.160</pesoB></vol>
       </transp>
     </infNFe>
   </NFe>
@@ -30,6 +30,11 @@ describe("leitura de XML da NF-e", () => {
       pesoBruto: { valor: 469.66 },
       codigoBarras: { valor: CHAVE },
     });
+  });
+
+  it("lê o peso com ponto decimal do XML oficial", () => {
+    const xml = xmlNfe.replace("<pesoB>200.500</pesoB>", "<pesoB>7768.070</pesoB>").replace(/<vol><qVol>4.*?<\/vol>/, "");
+    expect(dadosDanfeDeXml(xml).pesoBruto.valor).toBe(7768.07);
   });
 
   it("remove os zeros à esquerda do número da nota", () => {

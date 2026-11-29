@@ -222,6 +222,16 @@ const obter = (obj: Record<string, unknown>, ...chaves: string[]): unknown => {
   return undefined;
 };
 
+/** A DANFE imprime "000.002.906"; o Cadastro usa "2906". Mantém textos com letras como estão. */
+function numeroDocumentoLimpo(campo: CampoConfianca<string>): CampoConfianca<string> {
+  const valor = campo.valor.replace(/^\s*(?:n[º°o.]*|nf-?e?|or[çc]amento)\s*/i, "").trim();
+  if (/^[\d.\s/-]+$/.test(valor) && /\d/.test(valor)) {
+    const digitos = valor.replace(/\D/g, "");
+    return { ...campo, valor: String(Number(digitos)) };
+  }
+  return { ...campo, valor };
+}
+
 /** Transforma a resposta do modelo em um objeto tipado, com confiança sempre entre 0 e 1. */
 export function normalizarRespostaDanfe(resposta: unknown): DadosDanfe {
   const obj = resposta && typeof resposta === "object" ? (resposta as Record<string, unknown>) : {};
@@ -231,7 +241,7 @@ export function normalizarRespostaDanfe(resposta: unknown): DadosDanfe {
     tipoDocumento: campoTipo(obter(obj, "tipoDocumento", "tipo_documento", "tipo", "documento")),
     /** O texto vem do bloco do emitente; o Cadastro guarda somente a primeira palavra. */
     faturadoPor: { ...faturadoPor, valor: primeiraPalavra(faturadoPor.valor) },
-    numeroNota: campoTexto(obter(obj, "numeroNota", "numero_nota", "numeroOrcamento", "numero_orcamento", "Número da nota", "Numero da nota", "Número", "Numero", "numero")),
+    numeroNota: numeroDocumentoLimpo(campoTexto(obter(obj, "numeroNota", "numero_nota", "numeroOrcamento", "numero_orcamento", "Número da nota", "Numero da nota", "Número", "Numero", "numero"))),
     /** Para a suspensa, interessam apenas as duas primeiras palavras da razão social. */
     localEntrega: { ...localEntrega, valor: primeirasPalavras(localEntrega.valor, 2).join(" ") },
     quantidade: campoNumero(obter(obj, "quantidade", "qtdeVolumes", "qtde_volumes", "Quantidade", "Qtde. de Volumes", "Qtde de Volumes")),

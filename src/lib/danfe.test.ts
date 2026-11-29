@@ -110,6 +110,9 @@ describe("resposta da visão", () => {
       correspondenciaLocal: "exata",
     });
   });
+  it("limpa o número impresso na DANFE com pontos e zeros", () => {
+    expect(normalizarRespostaDanfe({ numeroNota: { valor: "000.002.906", confianca: 0.9 } }).numeroNota.valor).toBe("2906");
+  });
   it("destaca campos ausentes ou com baixa confiança", () => {
     const dados = normalizarRespostaDanfe({ numeroNota: "999", pesoBruto: { valor: "10", confianca: 0.4 } });
     expect(camposBaixaConfianca(dados)).toContain("pesoBruto");
