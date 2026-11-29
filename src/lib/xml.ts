@@ -1,50 +1,85 @@
-/** Leitura direta de XML de NF-e (e de orçamentos simples), sem envio ao gateway. */
-import { normalizarTexto, numeroBr, primeiraPalavra, primeirasPalavras, soDigitos, type DadosDanfe, type TipoDocumentoOcr } from "./danfe";
+/** Leitura direta de XML de NF-e (e de orçamentos simples), sem OCR e sem envio ao gateway. */
+import { normalizarTexto, primeiraPalavra, primeirasPalavras, soDigitos, type DadosDanfe, type TipoDocumentoOcr } from "./danfe";
 
 const TAMANHO_MAXIMO = 5 * 1024 * 1024;
 
+/** Caixa, acentos e pontuação não podem impedir o reconhecimento de uma tag. */
+function nomeSimples(valor: string): string {
+  return valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/gi, "").toLowerCase();
+}
+
+const alvos = (nomes: string[]) => nomes.map(nomeSimples);
+const elementos = (documento: Document) => Array.from(documento.getElementsByTagName("*"));
+const textoDe = (elemento: Element) => elemento.textContent?.trim() ?? "";
+
+/** Busca mantém a ordem dos nomes: o mais específico sempre vem primeiro. */
 function primeiroTexto(documento: Document, ...nomes: string[]): string {
-  for (const nome of nomes) {
-    const nos = Array.from(documento.getElementsByTagNameNS("*", nome));
-    for (const no of nos) {
-      const texto = no.textContent?.trim();
+  const todos = elementos(documento);
+  for (const nome of alvos(nomes)) {
+    for (const elemento of todos) {
+      if (nomeSimples(elemento.localName) === nome) {
+        const texto = textoDe(elemento);
+        if (texto) return texto;
+      }
+      for (const atributo of Array.from(elemento.attributes)) {
+        if (nomeSimples(atributo.localName) === nome && atributo.value.trim()) return atributo.value.trim();
+      }
+    }
+  }
+  return "";
+}
+
+/** Lê dentro do bloco do emitente/destinatário; aceita texto filho ou atributo. */
+function textoDentro(documento: Document, nomesPai: string[], nomesFilho: string[]): string {
+  const pais = alvos(nomesPai);
+  const filhos = alvos(nomesFilho);
+  for (const pai of elementos(documento)) {
+    if (!pais.includes(nomeSimples(pai.localName))) continue;
+    for (const atributo of Array.from(pai.attributes)) {
+      if (filhos.includes(nomeSimples(atributo.localName)) && atributo.value.trim()) return atributo.value.trim();
+    }
+    for (const filho of Array.from(pai.getElementsByTagName("*"))) {
+      if (!filhos.includes(nomeSimples(filho.localName))) continue;
+      const texto = textoDe(filho);
       if (texto) return texto;
+      for (const atributo of Array.from(filho.attributes)) {
+        if (filhos.includes(nomeSimples(atributo.localName)) && atributo.value.trim()) return atributo.value.trim();
+      }
     }
   }
   return "";
 }
 
-function textoDentro(documento: Document, nomePai: string, nomeFilho: string): string {
-  for (const pai of Array.from(documento.getElementsByTagNameNS("*", nomePai))) {
-    for (const filho of Array.from(pai.getElementsByTagNameNS("*", nomeFilho))) {
-      const texto = filho.textContent?.trim();
-      if (texto) return texto;
+/** A chave da NF-e pode vir no atributo Id de <infNFe> (NFe...) ou em <chNFe>. */
+function atributoDe(documento: Document, nomeElemento: string, nomeAtributo: string): string {
+  const elementoAlvo = nomeSimples(nomeElemento);
+  const atributoAlvo = nomeSimples(nomeAtributo);
+  for (const elemento of elementos(documento)) {
+    if (nomeSimples(elemento.localName) !== elementoAlvo) continue;
+    for (const atributo of Array.from(elemento.attributes)) {
+      if (nomeSimples(atributo.localName) === atributoAlvo && atributo.value.trim()) return atributo.value.trim();
     }
   }
   return "";
 }
 
-function atributoDoPrimeiro(documento: Document, nomeElemento: string, nomeAtributo: string): string {
-  for (const no of Array.from(documento.getElementsByTagNameNS("*", nomeElemento))) {
-    for (const atributo of Array.from(no.attributes)) {
-      if (atributo.localName === nomeAtributo) return atributo.value.trim();
+/** Soma apenas o primeiro grupo de tags encontrado, para não contar duas vezes. */
+function somaNumeros(documento: Document, ...nomes: string[]): number {
+  const todos = elementos(documento);
+  for (const nome of alvos(nomes)) {
+    const encontrados = todos.filter((elemento) => nomeSimples(elemento.localName) === nome);
+    if (!encontrados.length) continue;
+    let total = 0;
+    for (const elemento of encontrados) {
+      const texto = textoDe(elemento).replace(/[^\d.,]/g, "");
+      if (!texto) continue;
+      /** No XML oficial da NF-e o ponto é decimal ("469.660"); a vírgula aparece só em XML feito à mão. */
+      const valor = texto.includes(",") ? Number(texto.replace(/\./g, "").replace(",", ".")) : Number(texto);
+      if (Number.isFinite(valor)) total += valor;
     }
+    return total;
   }
-  return "";
-}
-
-function somaNumeros(documento: Document, nome: string): number {
-  let total = 0;
-  for (const no of Array.from(documento.getElementsByTagNameNS("*", nome))) {
-    const texto = (no.textContent ?? "").trim().replace(/[^\d.,]/g, "");
-    if (!texto) continue;
-    /** No XML oficial da NF-e o ponto é sempre decimal ("469.660"); a vírgula aparece só em XML feito à mão. */
-    const valor = texto.includes(",")
-      ? Number(texto.replace(/\./g, "").replace(",", "."))
-      : Number(texto);
-    if (Number.isFinite(valor)) total += valor;
-  }
-  return total;
+  return 0;
 }
 
 const campoTexto = (valor: string) => ({ valor, confianca: valor ? 1 : 0 });
@@ -65,20 +100,25 @@ export function dadosDanfeDeXml(xml: string): DadosDanfe {
     throw new Error("O arquivo XML não é válido. Confira se é o XML da nota.");
   }
 
-  const ehNfe = documento.getElementsByTagNameNS("*", "infNFe").length > 0;
-  const chave = soDigitos(primeiroTexto(documento, "chNFe") || atributoDoPrimeiro(documento, "infNFe", "Id"));
-  const numero = primeiroTexto(documento, "nNF", "numeroNota", "numeroOrcamento", "numero", "Número", "Numero");
-  const emitente = textoDentro(documento, "emit", "xNome") || primeiroTexto(documento, "faturadoPor", "faturado_por");
-  const destinatario = textoDentro(documento, "dest", "xNome")
-    || primeiroTexto(documento, "localEntrega", "local_entrega", "Local de entrega", "razaoSocial", "Razao social", "cliente");
+  const ehNfe = elementos(documento).some((elemento) => nomeSimples(elemento.localName) === "infnfe");
+  const chave = soDigitos(
+    primeiroTexto(documento, "chNFe", "chaveAcesso", "chave_de_acesso", "chave", "codigoBarras", "codigo_barras")
+      || atributoDe(documento, "infNFe", "Id")
+      || atributoDe(documento, "chNFe", "Id"),
+  );
+  const numero = primeiroTexto(documento, "nNF", "numeroNota", "numero_nota", "numeroOrcamento", "numero_orcamento", "numero", "Número", "Numero", "nroNota");
+  const emitente = textoDentro(documento, ["emit", "emitente", "faturadoPor"], ["xNome", "razaoSocial", "nomeEmpresa", "nome", "faturadoPor"])
+    || primeiroTexto(documento, "faturadoPor", "faturado_por", "emitente", "emitenteNome", "razaoSocialEmitente");
+  const destinatario = textoDentro(documento, ["dest", "destinatario", "entrega", "localEntrega", "cliente"], ["xNome", "razaoSocial", "nomeCliente", "localEntrega", "nome"])
+    || primeiroTexto(documento, "localEntrega", "local_entrega", "Local de entrega", "destinatario", "cliente", "razaoSocial", "Razao social");
   const razaoSocial = destinatario || emitente;
-  const quantidade = ehNfe ? somaNumeros(documento, "qVol") : numeroBr(primeiroTexto(documento, "qtdeVolumes", "quantidade", "qtde"));
-  const peso = ehNfe ? somaNumeros(documento, "pesoB") : numeroBr(primeiroTexto(documento, "pesoBruto", "peso_bruto"));
+  const quantidade = somaNumeros(documento, "qVol", "qtdeVolumes", "quantidadeVolumes", "quantidade", "qtde", "volumes");
+  const peso = somaNumeros(documento, "pesoB", "pesoBruto", "peso_bruto", "peso");
   const tipo: TipoDocumentoOcr = ehNfe || chave.length === 44 ? "NOTA" : "ORÇAMENTO";
 
-  const digitsNumero = numero.replace(/\D/g, "");
+  const digitosNumero = numero.replace(/\D/g, "");
   /** A DANFE mostra "000002906", mas o Cadastro usa "2906". */
-  const numeroNormalizado = /^\d+$/.test(digitsNumero) ? String(Number(digitsNumero)) : digitsNumero;
+  const numeroNormalizado = /^\d+$/.test(digitosNumero) ? String(Number(digitosNumero)) : digitosNumero;
   const dados: DadosDanfe = {
     tipoDocumento: { valor: tipo, confianca: 1 },
     faturadoPor: campoTexto(primeiraPalavra(emitente)),

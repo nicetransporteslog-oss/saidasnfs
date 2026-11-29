@@ -99,10 +99,17 @@ export async function arquivoParaTextoXml(arquivo: File): Promise<string> {
   if (aviso) throw new Error(aviso);
   if (!ehXml(arquivo)) throw new Error("Escolha um arquivo XML da nota.");
   const bytes = await arquivo.arrayBuffer();
+  const inicio = new Uint8Array(bytes.slice(0, 2));
+  /** Alguns sistemas exportam XML em UTF-16; o BOM define a ordem dos bytes. */
+  if (inicio[0] === 0xff && inicio[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
+  if (inicio[0] === 0xfe && inicio[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes);
   const cabecalho = new TextDecoder("iso-8859-1").decode(bytes.slice(0, 256));
   const declarado = /encoding\s*=\s*["']([\w-]+)["']/i.exec(cabecalho)?.[1]?.toLocaleLowerCase("pt-BR") ?? "utf-8";
   const codificacao = /^(utf-?8|iso-?8859-1|latin1|windows-1252)$/.test(declarado) ? declarado : "utf-8";
-  return new TextDecoder(codificacao === "latin1" ? "iso-8859-1" : codificacao).decode(bytes);
+  const texto = new TextDecoder(codificacao === "latin1" ? "iso-8859-1" : codificacao).decode(bytes);
+  /** Declaração errada é comum: se o UTF-8 gerou caracteres de substituição, tenta windows-1252. */
+  if (/^utf-?8$/.test(codificacao) && texto.includes("\uFFFD")) return new TextDecoder("windows-1252").decode(bytes);
+  return texto;
 }
 
 export async function urlParaCanvas(url: string): Promise<HTMLCanvasElement> {

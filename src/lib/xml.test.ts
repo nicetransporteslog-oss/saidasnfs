@@ -77,6 +77,43 @@ describe("leitura de XML da NF-e", () => {
     });
   });
 
+  it("lê XML simples com tags em caixa alta e nomes alternativos", () => {
+    const dados = dadosDanfeDeXml(`<?xml version="1.0"?>
+<NOTA>
+  <NUMERO>000000869</NUMERO>
+  <EMITENTE><RAZAOSOCIAL>CPA COMERCIO DE PERFIS DE ALUMINIO LTDA</RAZAOSOCIAL></EMITENTE>
+  <DESTINATARIO><RAZAOSOCIAL>LUXION ILUMINACAO INDUSTRIA E COMERCIO LTDA</RAZAOSOCIAL></DESTINATARIO>
+  <QTDEVOLUMES>37</QTDEVOLUMES>
+  <PESOBRUTO>683,27</PESOBRUTO>
+  <CHAVE>3526 1165 3830 7800 0188 5500 1000 0008 6914 0368 9184</CHAVE>
+</NOTA>`);
+    expect(dados).toMatchObject({
+      tipoDocumento: { valor: "NOTA" },
+      numeroNota: { valor: "869" },
+      faturadoPor: { valor: "CPA" },
+      localEntrega: { valor: "LUXION ILUMINACAO" },
+      quantidade: { valor: 37 },
+      pesoBruto: { valor: 683.27 },
+      codigoBarras: { valor: "35261165383078000188550010000008691403689184" },
+    });
+  });
+
+  it("lê razões sociais em atributos e não soma peso duplicado", () => {
+    const dados = dadosDanfeDeXml(`<orcamento numero="8" emitente="METAPERFIL SERVICOS LTDA" cliente="MR METAIS LTDA">
+  <quantidade>4</quantidade>
+  <pesoB>10.500</pesoB>
+  <pesoBruto>99.000</pesoBruto>
+</orcamento>`);
+    expect(dados).toMatchObject({
+      tipoDocumento: { valor: "ORÇAMENTO" },
+      numeroNota: { valor: "8" },
+      faturadoPor: { valor: "METAPERFIL" },
+      localEntrega: { valor: "MR METAIS" },
+      pesoBruto: { valor: 10.5 },
+      codigoBarras: { valor: "" },
+    });
+  });
+
   it("rejeita XML vazio, inválido e sem dados aproveitáveis", () => {
     expect(() => dadosDanfeDeXml("")).toThrow("vazio");
     expect(() => dadosDanfeDeXml("<nota><a></nota>")).toThrow("não é válido");

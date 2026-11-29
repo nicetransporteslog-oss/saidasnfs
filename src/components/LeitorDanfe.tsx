@@ -225,10 +225,16 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
     let temporizador: number | undefined;
     try {
       const conteudo = await arquivoParaTextoXml(arquivo);
-      let dados: DadosDanfe;
+      let dados: DadosDanfe | null = null;
       try {
-        dados = dadosDanfeDeXml(conteudo);
+        const local = dadosDanfeDeXml(conteudo);
+        /** Se ficou sem número/chave ou sem as duas razões sociais, o layout é outro: usa o parsing estruturado. */
+        const insuficiente = (!local.numeroNota.valor && !local.codigoBarras.valor) || (!local.faturadoPor.valor && !local.localEntrega.valor);
+        if (!insuficiente) dados = local;
       } catch {
+        /* o XML pode estar em outro layout; tenta o gateway abaixo */
+      }
+      if (!dados) {
         const limite = new Promise<never>((_, rejeitar) => {
           temporizador = window.setTimeout(() => rejeitar(new Error("A leitura do XML demorou demais.")), 65_000);
         });
