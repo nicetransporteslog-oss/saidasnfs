@@ -277,3 +277,22 @@ export const aplicarSituacoesNota = (n: NF, sit: string[]): NF => ({
   ...n, situacoes: normalizarLista(sit),
   conferida: sit.includes("CONFERIDA"), concluida: sit.includes("CONCLUIDA"), parcial: sit.includes("PARCIAL"),
 });
+
+export type NotaLocalizada = { viagem: Viagem; nota: NF };
+
+/** Número comparável de nota/orçamento: aceita "NF-0005", "5" e "005". */
+export const numeroDocumento = (valor: unknown): string =>
+  String(valor ?? "").replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+
+/** Localiza nota ou orçamento pelo número lido, respeitando o tipo detectado no OCR. */
+export const encontrarNotasPorNumero = (viagens: Viagem[], numero: unknown, tipo?: TipoDocumento): NotaLocalizada[] => {
+  const alvo = numeroDocumento(numero);
+  if (!alvo) return [];
+  return viagens.flatMap((viagem) => viagem.nfs
+    .filter((nota) => numeroDocumento(nota.nf) === alvo && (!tipo || (nota.tipoDocumento ?? "NOTA") === tipo))
+    .map((nota) => ({ viagem, nota })));
+};
+
+/** Marca a nota/orçamento como conferida na aba Notas, preservando as outras situações. */
+export const conferirNota = (nota: NF): NF =>
+  aplicarSituacoesNota(nota, [...situacoesNota(nota), "CONFERIDA"]);

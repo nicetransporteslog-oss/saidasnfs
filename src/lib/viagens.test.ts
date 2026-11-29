@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { pesoPorProduto, pesquisarNotas, pesoNotasPesquisa, atualizarViagens, pesoPorDia, pesoPorCaminhao, diferenca, pesoLiquido, pesoViagem, pesoPorMes, type Viagem } from "./viagens";
+import { pesoPorProduto, pesquisarNotas, pesoNotasPesquisa, atualizarViagens, pesoPorDia, pesoPorCaminhao, diferenca, pesoLiquido, pesoViagem, pesoPorMes, conferirNota, encontrarNotasPorNumero, type Viagem } from "./viagens";
 const v = (id: string, data: string, veiculo: string, pesos: number[]): Viagem => ({ id, data, veiculo, produto: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagem: false, nfAcompanhar: "", nfs: pesos.map((p, i) => ({ nf: String(i), qtde: 1, peso: p, cliente: "", local: "", tipo: "ENTREGA 1", conferida: false })) });
 const vs = [v("1", "2026-11-01", "AAA-1", [100, 50]), v("2", "2026-11-01", "bbb-2", [30]), v("3", "2026-11-02", "aaa-1", [20])];
 describe("pesos", () => {
@@ -45,6 +45,33 @@ describe("pesquisa, edição e produtos", () => {
     const resultado = atualizarViagens(vs, atualizada);
     expect(resultado).toHaveLength(3);
     expect(resultado.find((x) => x.id === "1")).toEqual(atualizada);
+  });
+});
+
+describe("conferência pelo número lido", () => {
+  const comDocumentos = (): Viagem[] => {
+    const base = v("docs", "2026-11-29", "AAA-1", [10, 20]);
+    return [{
+      ...base,
+      nfs: [
+        { ...base.nfs[0]!, nf: "NF-0005", tipoDocumento: "NOTA", situacoes: ["PARCIAL"], parcial: true },
+        { ...base.nfs[1]!, nf: "5", tipoDocumento: "ORÇAMENTO" },
+      ],
+    }];
+  };
+  it("encontra notas e orçamentos pelo número, com máscara e zeros à esquerda", () => {
+    expect(encontrarNotasPorNumero(comDocumentos(), "NF-5")).toHaveLength(2);
+    expect(encontrarNotasPorNumero(comDocumentos(), "005", "ORÇAMENTO")).toHaveLength(1);
+    expect(encontrarNotasPorNumero(comDocumentos(), "9")).toHaveLength(0);
+    expect(encontrarNotasPorNumero(comDocumentos(), "")).toHaveLength(0);
+  });
+  it("distingue nota de orçamento com o mesmo número", () => {
+    expect(encontrarNotasPorNumero(comDocumentos(), "5", "NOTA")[0]?.nota.tipoDocumento).toBe("NOTA");
+    expect(encontrarNotasPorNumero(comDocumentos(), "5", "ORÇAMENTO")[0]?.nota.tipoDocumento).toBe("ORÇAMENTO");
+  });
+  it("marca como conferida preservando as outras situações", () => {
+    const nota = comDocumentos()[0]!.nfs[0]!;
+    expect(conferirNota(nota)).toMatchObject({ conferida: true, parcial: true, situacoes: ["CONFERIDA", "PARCIAL"] });
   });
 });
 

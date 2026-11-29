@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { InputComSugestoes } from "@/components/campos";
 import { Label } from "@/components/ui/label";
 import { extrairDanfe } from "@/lib/ler-danfe.functions";
-import { baixarDataUrl, arquivoParaCanvas, canvasParaJpeg, capturarTela, copiarTexto, lerCodigoBarras, recortarCodigoBarras, urlParaCanvas, type OrigemImagem } from "@/lib/imagem";
+import { baixarDataUrl, arquivoParaCanvas, canvasParaJpeg, capturarTela, copiarTexto, lerCodigoBarras, recortarCodigoBarras, urlParaCanvas, videoParaCanvas, type OrigemImagem } from "@/lib/imagem";
 import { chaveResumida, detectarTipoDocumento, eBaixaConfianca, soDigitos, sugerirLocal, type CampoConfianca, type DadosDanfe, type LocalSugerido, type TipoDocumentoOcr } from "@/lib/danfe";
 import type { Listas } from "@/lib/viagens";
 
@@ -69,7 +69,13 @@ function CampoRevisao({ rotulo, campo, observacao, children }: { rotulo: string;
 export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento", descricao, somenteCodigo = false, rotuloAplicar = "Aplicar aos campos", aoFechar }: Props) {
   const extrair = useServerFn(extrairDanfe);
   const entradaRef = useRef<HTMLInputElement>(null);
+  const entradaCameraRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const cameraStreamRef = useRef<MediaStream | null>(null);
   const montado = useRef(true);
+  const [cameraAberta, setCameraAberta] = useState(false);
+  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+  const [cameraErro, setCameraErro] = useState("");
   const [imagem, setImagem] = useState("");
   const [recorte, setRecorte] = useState("");
   const [origem, setOrigem] = useState<OrigemImagem>("imagem");
@@ -85,8 +91,20 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
 
   useEffect(() => {
     montado.current = true;
-    return () => { montado.current = false; };
+    return () => {
+      montado.current = false;
+      cameraStreamRef.current?.getTracks().forEach((faixa) => faixa.stop());
+      cameraStreamRef.current = null;
+    };
   }, []);
+
+  useEffect(() => {
+    if (!cameraAberta || !cameraStream || !videoRef.current) return;
+    const video = videoRef.current;
+    video.srcObject = cameraStream;
+    void video.play().catch(() => setCameraErro("Toque na imagem da câmera para iniciar a prévia."));
+    return () => { video.srcObject = null; };
+  }, [cameraAberta, cameraStream]);
 
   const analisarCanvas = async (canvas: HTMLCanvasElement, origemEscolhida: OrigemImagem, manterImagens = false) => {
     setProcessando(true);
@@ -177,6 +195,49 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
     }
   };
 
+  const fecharCamera = () => {
+    cameraStreamRef.current?.getTracks().forEach((faixa) => faixa.stop());
+    cameraStreamRef.current = null;
+    setCameraStream(null);
+    setCameraAberta(false);
+    setCameraErro("");
+  };
+
+  const abrirCamera = async () => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      toast.info("Câmera ao vivo indisponível. Abrindo a câmera do aparelho para escolher a foto.");
+      entradaCameraRef.current?.click();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        audio: false,
+      });
+      cameraStreamRef.current = stream;
+      setCameraErro("");
+      setCameraStream(stream);
+      setCameraAberta(true);
+    } catch {
+      toast.info("Não foi possível abrir a câmera ao vivo. Escolha uma foto da câmera/galeria.");
+      entradaCameraRef.current?.click();
+    }
+  };
+
+  const capturarFoto = async () => {
+    try {
+      const video = videoRef.current;
+      if (!video) throw new Error("Câmera não iniciada. Tente novamente.");
+      const canvas = videoParaCanvas(video);
+      fecharCamera();
+      await analisarCanvas(canvas, "câmera");
+    } catch (e) {
+      const texto = mensagem(e);
+      setCameraErro(texto);
+      toast.error(texto);
+    }
+  };
+
   const reprocessar = async () => {
     if (!imagem) return;
     try {
@@ -211,10 +272,6 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
   const aplicar = async () => {
     if (!revisao) return;
     const codigo = soDigitos(revisao.codigoBarras.valor) || codigoLocal;
-    if (somenteCodigo && modoDocumento === "ORÇAMENTO" && !codigo) {
-      toast.error("Orçamento sem código de barras. Use o Cadastro para salvar os campos lidos.");
-      return;
-    }
     setAplicando(true);
     try {
       await onAplicar({
@@ -255,6 +312,9 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
         <div className="flex flex-wrap gap-2">
           <input ref={entradaRef} type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf" className="hidden" disabled={processando}
             onChange={(evento) => { const arquivo = evento.target.files?.[0]; evento.target.value = ""; if (arquivo) void processarArquivo(arquivo, arquivo.type === "application/pdf" ? "pdf" : "imagem"); }} />
+          <input ref={entradaCameraRef} type="file" accept="image/*" capture="environment" className="hidden" disabled={processando}
+            onChange={(evento) => { const arquivo = evento.target.files?.[0]; evento.target.value = ""; if (arquivo) void processarArquivo(arquivo, "câmera"); }} />
+          <Button type="button" size="sm" variant="outline" disabled={processando || cameraAberta} onClick={() => void abrirCamera()}><Camera className="h-4 w-4" />Usar câmera</Button>
           <Button type="button" size="sm" variant="outline" disabled={processando} onClick={() => entradaRef.current?.click()}><Upload className="h-4 w-4" />Enviar arquivo</Button>
           <Button type="button" size="sm" variant="outline" disabled={processando} onClick={() => toast.info("Pressione Ctrl+V com a imagem copiada ou use Enviar arquivo.")}><ClipboardPaste className="h-4 w-4" />Colar imagem</Button>
           <Button type="button" size="sm" variant="outline" disabled={processando} onClick={() => void capturar()}><MonitorUp className="h-4 w-4" />Capturar tela</Button>
@@ -325,13 +385,16 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
         {dados && revisao && (
           <div className={`grid gap-3 ${somenteCodigo ? "sm:grid-cols-1" : "sm:grid-cols-2 xl:grid-cols-3"}`}>
             {!somenteCodigo && (
+              <CampoRevisao rotulo="Faturado por" campo={revisao.faturadoPor} observacao="Primeira palavra do texto abaixo de Identificação do emitente.">
+                <InputComSugestoes sugestoes={listas.faturadaPor} value={revisao.faturadoPor.valor} onChange={(e) => mudarTexto("faturadoPor", e.target.value.toLocaleUpperCase("pt-BR"))} placeholder="Faturado por" />
+              </CampoRevisao>
+            )}
+            <CampoRevisao rotulo={modoDocumento === "ORÇAMENTO" ? "Número do orçamento" : "Número da nota"} campo={revisao.numeroNota}
+              observacao={somenteCodigo ? "Número usado para localizar e conferir o registro na aba Notas." : undefined}>
+              <Input value={revisao.numeroNota.valor} onChange={(e) => mudarTexto("numeroNota", e.target.value)} placeholder={modoDocumento === "ORÇAMENTO" ? "Ex.: 5" : "Número da NF"} />
+            </CampoRevisao>
+            {!somenteCodigo && (
               <>
-                <CampoRevisao rotulo="Faturado por" campo={revisao.faturadoPor} observacao="Primeira palavra do texto abaixo de Identificação do emitente.">
-                  <InputComSugestoes sugestoes={listas.faturadaPor} value={revisao.faturadoPor.valor} onChange={(e) => mudarTexto("faturadoPor", e.target.value.toLocaleUpperCase("pt-BR"))} placeholder="Faturado por" />
-                </CampoRevisao>
-                <CampoRevisao rotulo={modoDocumento === "ORÇAMENTO" ? "Número do orçamento" : "Número da nota"} campo={revisao.numeroNota}>
-                  <Input value={revisao.numeroNota.valor} onChange={(e) => mudarTexto("numeroNota", e.target.value)} placeholder={modoDocumento === "ORÇAMENTO" ? "Ex.: 5" : "Número da NF"} />
-                </CampoRevisao>
                 <CampoRevisao rotulo={modoDocumento === "ORÇAMENTO" ? "Qtde. de volumes" : "Quantidade"} campo={revisao.quantidade}>
                   <Input type="number" inputMode="decimal" value={revisao.quantidade.valor || ""} onChange={(e) => mudarNumero("quantidade", e.target.value)} placeholder="0" />
                 </CampoRevisao>
@@ -360,6 +423,23 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
           </div>
         )}
 
+        {cameraAberta && (
+          <div className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4" role="dialog" aria-label="Câmera para leitura do documento">
+            <div className="w-full max-w-2xl space-y-2 rounded-xl border-2 border-primary bg-card p-3 shadow-xl">
+              <div className="flex items-center justify-between gap-2">
+                <Label>Aponte a câmera para o documento</Label>
+                <Button size="sm" variant="ghost" onClick={fecharCamera}>Fechar</Button>
+              </div>
+              <video ref={videoRef} muted playsInline autoPlay className="max-h-[60vh] w-full rounded-md bg-black" onClick={() => void videoRef.current?.play()} />
+              {cameraErro && <p className="text-xs font-semibold text-amber-300" role="alert">{cameraErro}</p>}
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" disabled={processando} onClick={() => void capturarFoto()}><Camera className="h-4 w-4" />Capturar e ler</Button>
+                <Button type="button" variant="outline" disabled={processando} onClick={() => entradaCameraRef.current?.click()}><Upload className="h-4 w-4" />Escolher foto</Button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {revisao && (
           <div className="flex flex-wrap items-center gap-2 border-t border-primary/20 pt-3">
             <Button type="button" disabled={aplicando || processando} onClick={() => void aplicar()}>
@@ -370,7 +450,7 @@ export function LeitorDanfe({ listas, onAplicar, titulo = "Leitura de documento"
           </div>
         )}
         {!dados && !processando && !imagem && (
-          <p className="flex items-center gap-2 text-[11px] text-muted-foreground"><Camera className="h-3.5 w-3.5" />Se a captura de tela não funcionar, imprimir/salvar a DANFE ou o orçamento em PDF também funciona.</p>
+          <p className="flex items-center gap-2 text-[11px] text-muted-foreground"><Camera className="h-3.5 w-3.5" />No celular, use Usar câmera. Também funcionam arquivo, Ctrl+V, captura de tela e PDF.</p>
         )}
       </CardContent>
     </Card>

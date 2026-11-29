@@ -23,7 +23,7 @@ import { LeitorDanfe, type ResultadoLeitura } from "@/components/LeitorDanfe";
 import { CodigosBarras } from "@/components/CodigosBarras";
 import { adicionarCodigo, atualizarCodigo, carregarCodigos, removerCodigo, salvarCodigos } from "@/lib/codigos-barras";
 import { chaveResumida, mapearDanfeParaNota, primeirasPalavras, soDigitos } from "@/lib/danfe";
-import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferencaViagem, kgComSinal, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, abastecimentoAcumulado, pesoProdutoMesVeiculo, pesoProdutoLocal, veiculosMaisViagens, normalizarLista, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, situacoesNota, aplicarSituacoesNota, semNumeroNF, type Listas, type Viagem, type NF, type Abastecimento, type CodigoBarras, type TipoDocumento } from "@/lib/viagens";
+import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferencaViagem, kgComSinal, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, abastecimentoAcumulado, pesoProdutoMesVeiculo, pesoProdutoLocal, veiculosMaisViagens, normalizarLista, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, situacoesNota, aplicarSituacoesNota, conferirNota, encontrarNotasPorNumero, semNumeroNF, type Listas, type Viagem, type NF, type Abastecimento, type CodigoBarras, type TipoDocumento } from "@/lib/viagens";
 
 /** Módulos pesados carregados sob demanda: gráficos, fichas e logs não travam o primeiro render. */
 const DashboardExpedicao = lazy(() => import("@/components/DashboardExpedicao"));
@@ -386,11 +386,45 @@ function App() {
       return proximos;
     });
   };
-  const salvarCodigoAvulso = (resultado: ResultadoLeitura) => {
-    const item = itemCodigoBarras(resultado, resultado.dados.numeroNota.valor, "Código de Barras");
-    if (!item) { toast.error("Nenhum código foi lido. Reprocesse o recorte ou digite a chave."); return; }
-    mudarCodigosAvulsos((anteriores) => adicionarCodigo(anteriores, item));
-    toast.success("Código e recorte salvos");
+  /** Na aba de códigos, o número lido também localiza o registro e o marca como conferido em Notas. */
+  const salvarCodigoAvulso = async (resultado: ResultadoLeitura) => {
+    const numero = resultado.dados.numeroNota.valor;
+    const tipo = resultado.tipoDocumento;
+    setModoOrcamentoAtivo(tipo === "ORÇAMENTO");
+    const encontradas = encontrarNotasPorNumero(viagens, numero, tipo);
+    const item = itemCodigoBarras(resultado, numero, "Código de Barras");
+
+    if (!item && !encontradas.length) {
+      toast.error(tipo === "ORÇAMENTO"
+        ? "Nenhum orçamento com esse número foi encontrado nos registros."
+        : "Nenhum código foi lido e nenhuma nota com esse número foi encontrada.");
+      return;
+    }
+
+    if (item) mudarCodigosAvulsos((anteriores) => adicionarCodigo(anteriores, item));
+
+    if (encontradas.length) {
+      const grupos = new Map<Viagem, Set<NF>>();
+      for (const { viagem, nota } of encontradas) {
+        const notas = grupos.get(viagem) ?? new Set<NF>();
+        notas.add(nota);
+        grupos.set(viagem, notas);
+      }
+      const atualizadas: Viagem[] = [];
+      try {
+        for (const [viagem, notas] of grupos) {
+          const nova: Viagem = { ...viagem, nfs: viagem.nfs.map((n) => (notas.has(n) ? conferirNota(n) : n)) };
+          await gravarViagem(nova);
+          atualizadas.push(nova);
+        }
+        setVs((anteriores) => atualizadas.reduce((acc, v) => atualizarViagens(acc, v), anteriores));
+        void registrarLog("Conferiu documento pela leitura", `${tipo} ${numero || "sem número"} · ${encontradas.length} registro(s)`);
+      } catch (e) { erro(e); }
+    }
+
+    if (item && encontradas.length) toast.success(`Código salvo e ${encontradas.length} registro(s) marcado(s) como conferido(s) em Notas.`);
+    else if (item) toast.success("Código e recorte salvos");
+    else toast.success(`${encontradas.length} registro(s) marcado(s) como conferido(s) em Notas.`);
   };
   const atualizarCodigoSalvo = (id: string, patch: Partial<CodigoBarras>) => {
     if (codigosAvulsos.some((c) => c.id === id)) {

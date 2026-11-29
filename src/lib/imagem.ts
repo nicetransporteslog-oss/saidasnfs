@@ -6,7 +6,7 @@ const TAMANHO_MAXIMO = 22 * 1024 * 1024;
 const TIPOS_IMAGEM = ["image/jpeg", "image/png", "image/webp"];
 const LADO_MAXIMO = 1800;
 
-export type OrigemImagem = "imagem" | "pdf" | "tela" | "area de transferência";
+export type OrigemImagem = "imagem" | "pdf" | "tela" | "area de transferência" | "câmera";
 export type ImagemProcessada = { canvas: HTMLCanvasElement; origem: OrigemImagem };
 
 const ehPdf = (arquivo: File) => arquivo.type === "application/pdf" || /\.pdf$/i.test(arquivo.name);
@@ -95,6 +95,16 @@ export function canvasParaJpeg(canvas: HTMLCanvasElement, qualidade = 0.84): str
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(canvas, 0, 0, saida.width, saida.height);
   return saida.toDataURL("image/jpeg", qualidade);
+}
+
+/** Congela o quadro atual da câmera em um canvas para o mesmo fluxo de OCR. */
+export function videoParaCanvas(video: HTMLVideoElement): HTMLCanvasElement {
+  if (!video.videoWidth || !video.videoHeight) throw new Error("Aguarde a imagem da câmera antes de capturar.");
+  const canvas = document.createElement("canvas");
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  context2d(canvas).drawImage(video, 0, 0);
+  return canvas;
 }
 
 /** Recorta o topo direito, amplia e aumenta o contraste para facilitar a leitura do código. */

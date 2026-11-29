@@ -13,7 +13,7 @@ import type { CodigoBarras, Listas } from "@/lib/viagens";
 type Props = {
   codigos: CodigoBarras[];
   listas: Listas;
-  onSalvar: (resultado: ResultadoLeitura) => void;
+  onSalvar: (resultado: ResultadoLeitura) => void | Promise<void>;
   onAtualizar: (id: string, patch: Partial<CodigoBarras>) => void;
   onRemover: (id: string) => void;
 };
@@ -62,8 +62,8 @@ export function CodigosBarras({ codigos, listas, onSalvar, onAtualizar, onRemove
             listas={listas}
             somenteCodigo
             titulo="Código de barras"
-            descricao="Leia a chave de acesso da DANFE/NF-e e salve o recorte. Orçamentos sem código não entram aqui. Ctrl+V, arquivo, PDF ou captura de tela."
-            rotuloAplicar="Salvar código e recorte"
+            descricao="Fotografe com o celular, envie o arquivo ou cole a imagem. O número lido procura a nota/orçamento nos registros e marca como conferida na aba Notas."
+            rotuloAplicar="Salvar e conferir registro"
             onAplicar={onSalvar}
           />
         </CardContent>
