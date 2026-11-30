@@ -141,6 +141,51 @@ export function pesoCarregado(linha: LinhaProgramacao): number {
   return linha.entregas.reduce((total, entrega) => total + (Number(String(entrega.peso).replace(",", ".")) || 0), 0);
 }
 
+export type CampoPessoa = "motorista" | "ajudante";
+
+/** Comparação tolerante a caixa, espaços e acentos para identificar a mesma pessoa. */
+function chavePessoa(valor: string): string {
+  return String(valor ?? "").trim().toLocaleUpperCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+/**
+ * Retorna `PLACA (função)` quando o nome já está alocado no dia — em outro
+ * veículo ou na outra função do mesmo veículo. O valor atual do próprio campo
+ * é ignorado para não bloquear uma edição que não alterou nada.
+ */
+export function pessoaDuplicada(
+  linhas: LinhaProgramacao[],
+  campo: CampoPessoa,
+  nome: string,
+  placaAtual?: string,
+): string | null {
+  const alvo = chavePessoa(nome);
+  if (!alvo) return null;
+  const outro: CampoPessoa = campo === "motorista" ? "ajudante" : "motorista";
+  for (const linha of linhas) {
+    const mesmoVeiculo = !!placaAtual && chavePlaca(linha.placa) === chavePlaca(placaAtual);
+    if (!mesmoVeiculo && chavePessoa(linha[campo]) === alvo) return `${linha.placa} (${campo})`;
+    if (chavePessoa(linha[outro]) === alvo) return `${linha.placa} (${outro})`;
+  }
+  return null;
+}
+
+/** Pessoas alocadas em mais de um veículo (ou função) no mesmo dia. */
+export function duplicatasNoDia(linhas: LinhaProgramacao[]): { nome: string; placas: string[] }[] {
+  const usos = new Map<string, { nome: string; placas: string[] }>();
+  for (const linha of linhas) {
+    for (const campo of ["motorista", "ajudante"] as const) {
+      const nome = String(linha[campo] ?? "").trim();
+      if (!nome) continue;
+      const chave = chavePessoa(nome);
+      const atual = usos.get(chave) ?? { nome: nome.toLocaleUpperCase("pt-BR"), placas: [] };
+      if (!atual.placas.includes(linha.placa)) atual.placas.push(linha.placa);
+      usos.set(chave, atual);
+    }
+  }
+  return [...usos.values()].filter((uso) => uso.placas.length > 1);
+}
+
 /** Fases usadas para derivar a coluna inicial do Kanban a partir da programação. */
 export const FASES_PROGRAMACAO = ["Vazio", "Aguardando Nota", "Em Rota", "Finalizado", "Manutenção"] as const;
 export type FaseProgramacao = (typeof FASES_PROGRAMACAO)[number];

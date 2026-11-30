@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, Download, History, Printer, Settings2, Share2, Trash2, X } from "lucide-react";
+import { AlertTriangle, CalendarDays, ChevronLeft, ChevronRight, Download, History, Printer, Settings2, Share2, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -11,8 +11,8 @@ import { PlacaVeiculo } from "@/components/Identificacao";
 import { formatarPlaca, type Listas, type Viagem } from "@/lib/viagens";
 import {
   carregarDiasProgramacao, carregarTiposProgramacao, chavePlaca, DIVISOES_PROGRAMACAO,
-  entregaVazia, formatarPeso, linhaVazia, pesoCarregado, PLACAS_PROGRAMACAO,
-  renomearTipoEmDias, salvarDiasProgramacao, salvarTiposProgramacao, tipoEmUso,
+  duplicatasNoDia, entregaVazia, formatarPeso, linhaVazia, pessoaDuplicada, pesoCarregado,
+  PLACAS_PROGRAMACAO, renomearTipoEmDias, salvarDiasProgramacao, salvarTiposProgramacao, tipoEmUso,
   type EstadoProgramacao, type EntregaProgramacao, type LinhaProgramacao, type TipoProgramacao,
 } from "@/lib/programacao";
 import {
@@ -108,8 +108,19 @@ export default function Programacao({ viagens, listas, onAdicionarLocal }: {
       tipoLocal: tipos[0]?.nome ?? "",
     };
   }), [dias, data, doDia, tipos]);
+  const duplicatas = useMemo(() => duplicatasNoDia(linhas), [linhas]);
 
   const atualizar = (linha: LinhaProgramacao, patch: Partial<LinhaProgramacao>) => {
+    for (const campo of ["motorista", "ajudante"] as const) {
+      if (!(campo in patch)) continue;
+      const nome = String(patch[campo] ?? "").trim();
+      if (!nome) continue;
+      const duplicata = pessoaDuplicada(linhas, campo, nome, linha.placa);
+      if (duplicata) {
+        toast.error(`${campo === "motorista" ? "Motorista" : "Ajudante"} ${nome} já está em ${duplicata} nesta data`);
+        return;
+      }
+    }
     const chave = chavePlaca(linha.placa);
     setDias((anterior) => {
       const dia = anterior[data] ?? {};
@@ -208,6 +219,16 @@ export default function Programacao({ viagens, listas, onAdicionarLocal }: {
           </div>
         </CardContent>
       </Card>
+
+      {duplicatas.length > 0 && (
+        <div className="flex items-start gap-2 rounded-lg border-2 border-amber-400/70 bg-amber-400/10 p-2 text-[11px] font-bold text-amber-800 no-print" role="alert">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            Atenção: pessoa repetida em {dataBR(data)} — {duplicatas.map((d) => `${d.nome} (${d.placas.join(", ")})`).join("; ")}.
+            Ajuste para não duplicar motorista ou ajudante no mesmo dia.
+          </span>
+        </div>
+      )}
 
       <div className="space-y-1.5">
         {linhas.map((linha) => {

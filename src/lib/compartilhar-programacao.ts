@@ -45,8 +45,9 @@ export function textoProgramacao(data: string, linhas: LinhaProgramacao[], tipos
       .map((valor, i) => (entregaLegivel(valor) ? `${i + 1}: ${entregaLegivel(valor)}` : ""))
       .filter(Boolean)
       .join(" | ") || "—";
-    const pessoa = [texto(linha.motorista), texto(linha.ajudante)].filter(Boolean).join(" / ") || "—";
-    return `🚚 ${linha.placa} · ${tipo}\n👤 ${pessoa}\nEntregas: ${entregas}${texto(linha.observacao) ? `\nObs.: ${texto(linha.observacao)}` : ""}`;
+    const motorista = `*${texto(linha.motorista) || "—"}*`;
+    const ajudante = `*${texto(linha.ajudante) || "—"}*`;
+    return `🚚 ${linha.placa} · ${tipo}\n👤 Motorista: ${motorista} · Ajudante: ${ajudante}\nEntregas: ${entregas}${texto(linha.observacao) ? `\nObs.: ${texto(linha.observacao)}` : ""}`;
   }).join("\n\n");
 
   return `*NC Service — Programação ${dataBR(data)}*\n\n${corpo}`;
@@ -190,11 +191,11 @@ export async function imagemProgramacao({ data, linhas, tipos }: ProgramacaoComp
     g.strokeStyle = "#e2e8f0"; g.lineWidth = 1;
     g.beginPath(); g.moveTo(x, y + 18); g.lineTo(x + larguraTabela, y + 18); g.stroke();
 
-    // Motorista e ajudante menores, proporcionais às outras colunas.
-    g.font = "bold 8px Barlow, sans-serif";
-    g.fillStyle = cinza;
-    g.fillText(cortar(g, linha.motorista, 114), x + 3, y + 31);
-    g.fillText(cortar(g, linha.ajudante, 114), x + 123, y + 31);
+    // Motorista e ajudante em destaque: fonte maior e negrito no compartilhamento.
+    g.font = "bold 11px Barlow, sans-serif";
+    g.fillStyle = azul;
+    g.fillText(cortar(g, linha.motorista, 114), x + 3, y + 32);
+    g.fillText(cortar(g, linha.ajudante, 114), x + 123, y + 32);
 
     const nomeTipo = cortar(g, tipo?.nome || "—", 95);
     g.font = "bold 8px Barlow, sans-serif";

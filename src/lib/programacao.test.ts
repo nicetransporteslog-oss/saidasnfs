@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  carregarDiasProgramacao, carregarTiposProgramacao, DIVISOES_PROGRAMACAO, faseProgramacao,
-  linhaVazia, PLACAS_PROGRAMACAO, renomearTipoEmDias, salvarDiasProgramacao,
-  salvarTiposProgramacao, tipoEmUso, TIPOS_PROGRAMACAO_PADRAO, pesoCarregado,
+  carregarDiasProgramacao, carregarTiposProgramacao, DIVISOES_PROGRAMACAO, duplicatasNoDia,
+  faseProgramacao, linhaVazia, pessoaDuplicada, PLACAS_PROGRAMACAO, renomearTipoEmDias,
+  salvarDiasProgramacao, salvarTiposProgramacao, tipoEmUso, TIPOS_PROGRAMACAO_PADRAO, pesoCarregado,
 } from "./programacao";
 import { textoProgramacao } from "./compartilhar-programacao";
 
@@ -57,6 +57,18 @@ describe("programação diária", () => {
     expect(texto).toContain("CLIENTE A (500 KG)");
     expect(texto).toContain("250,5 KG");
     expect(texto).toContain("Obs.: JANELA DAS 14H");
+  });
+
+  it("detecta motorista e ajudante repetidos no mesmo dia, ignorando acento e caixa", () => {
+    const a = { ...linhaVazia("BYY3J82"), motorista: "JOÃO", ajudante: "PEDRO" };
+    const b = { ...linhaVazia("DIP5A99"), motorista: "MARIA" };
+    const c = { ...linhaVazia("TIZ9B37"), motorista: "JOAO" };
+
+    expect(pessoaDuplicada([a, b], "motorista", "joao")).toBe("BYY3J82 (motorista)");
+    expect(pessoaDuplicada([a, b], "motorista", "JOÃO", "BYY3J82")).toBeNull();
+    expect(pessoaDuplicada([a, b], "ajudante", "PEDRO", "DIP5A99")).toBe("BYY3J82 (ajudante)");
+    expect(duplicatasNoDia([a, b])).toEqual([]);
+    expect(duplicatasNoDia([a, b, c])).toEqual([{ nome: "JOÃO", placas: ["BYY3J82", "TIZ9B37"] }]);
   });
 
   it("colora a linha conforme o preenchimento, como no Kanban", () => {
