@@ -479,7 +479,7 @@ function App() {
           <TabsTrigger value="logs" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-[#0b2a4a] data-[state=active]:bg-[#0b2a4a] data-[state=active]:text-white md:flex-row md:gap-2 md:text-sm"><ScrollText className="h-4 w-4" />Logs</TabsTrigger>
         </TabsList>
         <TabsContent value="dash"><Suspense fallback={<Carregando />}><Dashboard vs={viagens} listas={listas} motoristas={listas.motorista} locaisViagem={listas.localViagem} abastecimentosLimpos={abastecimentosLimpos} admin={admin} backupEmAndamento={backupEmAndamento} onBackup={enviarBackup} /></Suspense></TabsContent>
-        <TabsContent value="prog"><Programacao viagens={viagens} listas={listas} /></TabsContent>
+        <TabsContent value="prog"><Programacao viagens={viagens} listas={listas} onAdicionarLocal={(valor) => adicionarNaLista("local", valor)} /></TabsContent>
         <TabsContent value="notas"><Notas vs={viagens} listas={listas} modoOrcamento={modoOrcamentoAtivo} onAlterarSituacao={alterarSituacao} onAdicionarSituacao={adicionarSituacao} onAdicionarLista={adicionarNaLista} onAtualizarOcr={atualizarOcrNota} diasComCadastro={viagens.map((v) => v.data)} /></TabsContent>
         <TabsContent value="novo"><Cadastro key={editando?.id ?? "nova"} listas={listas} inicial={editando} diasComCadastro={viagens.map((v) => v.data)} onCancel={() => { setEditando(null); setTab("lista"); }}
           onAdicionarLista={adicionarNaLista}

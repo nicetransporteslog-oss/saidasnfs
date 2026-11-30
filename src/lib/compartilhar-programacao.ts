@@ -1,4 +1,4 @@
-import { DIVISOES_PROGRAMACAO, type LinhaProgramacao, type TipoProgramacao } from "./programacao";
+import { DIVISOES_PROGRAMACAO, pesoCarregado, type EntregaProgramacao, type LinhaProgramacao, type TipoProgramacao } from "./programacao";
 
 type ProgramacaoCompartilhavel = {
   data: string;
@@ -9,12 +9,30 @@ type ProgramacaoCompartilhavel = {
 const dataBR = (iso: string) => (iso || "").split("-").reverse().join("/");
 const texto = (valor: unknown) => String(valor ?? "").trim();
 
-/** Resumo compacto para WhatsApp: mantém tipo, divisões e observação de cada veículo. */
+/** Aceita também o formato antigo (string) para não quebrar dados já salvos. */
+function entregaLike(entrega: EntregaProgramacao | string): EntregaProgramacao {
+  return typeof entrega === "string" ? { local: entrega, peso: "" } : entrega;
+}
+
+function pesoLegivel(valor: string): string {
+  const numero = Number(String(valor ?? "").replace(",", "."));
+  return numero > 0 ? `${numero.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} KG` : "";
+}
+
+function entregaLegivel(entrega: EntregaProgramacao | string): string {
+  const { local, peso } = entregaLike(entrega);
+  const nome = texto(local);
+  const kg = pesoLegivel(peso);
+  if (nome && kg) return `${nome} (${kg})`;
+  return nome || (kg ? `PESO ${kg}` : "");
+}
+
+/** Resumo compacto para WhatsApp: mantém tipo, local/peso das divisões e observação de cada veículo. */
 export function textoProgramacao(data: string, linhas: LinhaProgramacao[], tipos: TipoProgramacao[]): string {
   const corpo = linhas.map((linha) => {
     const tipo = tipos.find((t) => t.nome === linha.tipoLocal)?.nome || "—";
     const entregas = linha.entregas
-      .map((valor, i) => (texto(valor) ? `${i + 1}: ${texto(valor)}` : ""))
+      .map((valor, i) => (entregaLegivel(valor) ? `${i + 1}: ${entregaLegivel(valor)}` : ""))
       .filter(Boolean)
       .join(" | ") || "—";
     const pessoa = [texto(linha.motorista), texto(linha.ajudante)].filter(Boolean).join(" / ") || "—";
@@ -146,6 +164,14 @@ export async function imagemProgramacao({ data, linhas, tipos }: ProgramacaoComp
     g.fillStyle = cinza;
     g.fillText(cortar(g, linha.motorista, 94), x + 77, y + 19);
     g.fillText(cortar(g, linha.ajudante, 94), x + 177, y + 19);
+    const totalPeso = pesoCarregado(linha);
+    if (totalPeso > 0) {
+      g.fillStyle = "#1d4ed8";
+      g.font = "bold 8px Barlow, sans-serif";
+      g.fillText(cortar(g, pesoLegivel(String(totalPeso)), 70), x + 3, y + 42);
+      g.fillStyle = cinza;
+      g.font = "8.5px Barlow, sans-serif";
+    }
 
     const tipo = tipos.find((t) => t.nome === linha.tipoLocal);
     const nomeTipo = cortar(g, tipo?.nome || "—", 68);
@@ -160,9 +186,18 @@ export async function imagemProgramacao({ data, linhas, tipos }: ProgramacaoComp
     g.font = "8px Barlow, sans-serif";
     g.fillStyle = "#0f172a";
     linha.entregas.slice(0, 4).forEach((valor, j) => {
-      const [linha1, linha2] = duasLinhas(g, valor, 62);
-      g.fillText(linha1, x + 355 + j * 68, y + 18);
-      if (linha2) g.fillText(linha2, x + 355 + j * 68, y + 30);
+      const entrega = entregaLike(valor);
+      const colunaX = x + 355 + j * 68;
+      g.fillStyle = "#0f172a";
+      g.fillText(cortar(g, entrega.local, 62), colunaX, y + 18);
+      const kg = pesoLegivel(entrega.peso);
+      if (kg) {
+        g.fillStyle = "#1d4ed8";
+        g.fillText(cortar(g, kg, 62), colunaX, y + 30);
+      } else {
+        const [, resto] = duasLinhas(g, entrega.local, 62);
+        if (resto) g.fillText(cortar(g, resto, 62), colunaX, y + 30);
+      }
     });
 
     g.font = "8px Barlow, sans-serif";

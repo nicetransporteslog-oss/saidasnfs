@@ -18,14 +18,34 @@ export type TipoProgramacao = {
   padrao: boolean;
 };
 
+/** Cada divisão de entrega guarda o local escolhido e o peso carregado naquele ponto. */
+export type EntregaProgramacao = { local: string; peso: string };
+
 export type LinhaProgramacao = {
   placa: string;
   motorista: string;
   ajudante: string;
   tipoLocal: string;
-  entregas: string[];
+  entregas: EntregaProgramacao[];
   observacao: string;
 };
+
+/** Aceita o formato antigo (somente texto) ao carregar programações já salvas. */
+function normalizarEntregas(valor: unknown): EntregaProgramacao[] {
+  const bruto = Array.isArray(valor) ? valor : [];
+  return DIVISOES_PROGRAMACAO.map((_, i) => {
+    const item = bruto[i];
+    if (typeof item === "string") return { local: item, peso: "" };
+    if (item && typeof item === "object") {
+      const entrega = item as Partial<EntregaProgramacao>;
+      return {
+        local: typeof entrega.local === "string" ? entrega.local : "",
+        peso: typeof entrega.peso === "string" ? entrega.peso : "",
+      };
+    }
+    return { local: "", peso: "" };
+  });
+}
 
 /** Dias isolados por data ISO; cada dia guarda uma linha por placa canônica. */
 export type EstadoProgramacao = Record<string, Record<string, LinhaProgramacao>>;
@@ -90,7 +110,7 @@ export function carregarDiasProgramacao(): EstadoProgramacao {
           motorista: typeof l.motorista === "string" ? l.motorista : "",
           ajudante: typeof l.ajudante === "string" ? l.ajudante : "",
           tipoLocal: nomeValido(l.tipoLocal) ? l.tipoLocal : "",
-          entregas: DIVISOES_PROGRAMACAO.map((_, i) => typeof l.entregas?.[i] === "string" ? l.entregas[i]! : ""),
+          entregas: normalizarEntregas(l.entregas),
           observacao: typeof l.observacao === "string" ? l.observacao : "",
         };
       }
@@ -108,8 +128,21 @@ export function chavePlaca(placa: string): string {
   return formatarPlaca(placa) || placa;
 }
 
+export function entregaVazia(): EntregaProgramacao {
+  return { local: "", peso: "" };
+}
+
 export function linhaVazia(placa: string): LinhaProgramacao {
-  return { placa, motorista: "", ajudante: "", tipoLocal: "", entregas: DIVISOES_PROGRAMACAO.map(() => ""), observacao: "" };
+  return { placa, motorista: "", ajudante: "", tipoLocal: "", entregas: DIVISOES_PROGRAMACAO.map(() => entregaVazia()), observacao: "" };
+}
+
+/** Soma dos pesos carregados nas quatro divisões, em kg. */
+export function pesoCarregado(linha: LinhaProgramacao): number {
+  return linha.entregas.reduce((total, entrega) => total + (Number(String(entrega.peso).replace(",", ".")) || 0), 0);
+}
+
+export function formatarPeso(kg: number): string {
+  return kg ? `${kg.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} KG` : "—";
 }
 
 /** Renomeia um tipo em todos os dias salvos para não perder veículos que o usam. */

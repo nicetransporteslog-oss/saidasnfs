@@ -6,12 +6,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { CampoData, InputComSugestoes } from "@/components/campos";
+import { CampoData, InputComSugestoes, ListaSuspensa } from "@/components/campos";
 import { formatarPlaca, type Listas, type Viagem } from "@/lib/viagens";
 import {
   carregarDiasProgramacao, carregarTiposProgramacao, chavePlaca, DIVISOES_PROGRAMACAO,
-  linhaVazia, PLACAS_PROGRAMACAO, renomearTipoEmDias, salvarDiasProgramacao,
-  salvarTiposProgramacao, tipoEmUso, type EstadoProgramacao, type LinhaProgramacao, type TipoProgramacao,
+  entregaVazia, formatarPeso, linhaVazia, pesoCarregado, PLACAS_PROGRAMACAO,
+  renomearTipoEmDias, salvarDiasProgramacao, salvarTiposProgramacao, tipoEmUso,
+  type EstadoProgramacao, type EntregaProgramacao, type LinhaProgramacao, type TipoProgramacao,
 } from "@/lib/programacao";
 import { cn } from "@/lib/utils";
 
@@ -52,7 +53,12 @@ function EditorTipo({ tipo, emUso, onSalvar, onExcluir }: {
   );
 }
 
-export default function Programacao({ viagens, listas }: { viagens: Viagem[]; listas: Listas }) {
+export default function Programacao({ viagens, listas, onAdicionarLocal }: {
+  viagens: Viagem[];
+  listas: Listas;
+  /** Persiste na lista mestra um local digitado que ainda não exista. */
+  onAdicionarLocal?: (valor: string) => void;
+}) {
   const [data, setData] = useState(hojeISO);
   const [tipos, setTipos] = useState<TipoProgramacao[]>([]);
   const [dias, setDias] = useState<EstadoProgramacao>({});
@@ -90,6 +96,12 @@ export default function Programacao({ viagens, listas }: { viagens: Viagem[]; li
       const dia = anterior[data] ?? {};
       return { ...anterior, [data]: { ...dia, [chave]: { ...(dia[chave] ?? linha), ...patch, placa: linha.placa } } };
     });
+  };
+
+  const atualizarEntrega = (linha: LinhaProgramacao, indice: number, patch: Partial<EntregaProgramacao>) => {
+    const entregas = linha.entregas.map((entrega, i) => i === indice ? { ...(entrega ?? entregaVazia()), ...patch } : (entrega ?? entregaVazia()));
+    while (entregas.length < DIVISOES_PROGRAMACAO.length) entregas.push(entregaVazia());
+    atualizar(linha, { entregas });
   };
 
   const alternarModo = (linha: LinhaProgramacao) => {
@@ -181,6 +193,11 @@ export default function Programacao({ viagens, listas }: { viagens: Viagem[]; li
                 <div className="min-w-0">
                   <span className="block text-[9px] font-black uppercase text-muted-foreground">Veículo</span>
                   <span className="block truncate font-display text-sm font-black uppercase text-foreground" title={linha.placa}>{linha.placa}</span>
+                  {pesoCarregado(linha) > 0 && (
+                    <span className="block truncate text-[9px] font-black text-primary" title={`Peso carregado: ${formatarPeso(pesoCarregado(linha))}`}>
+                      Peso: {formatarPeso(pesoCarregado(linha))}
+                    </span>
+                  )}
                 </div>
                 <div className="min-w-0 space-y-0.5"><Label className="text-[9px]">Motorista</Label><InputComSugestoes sugestoes={listas.motorista} aria-label={`Motorista de ${linha.placa}`} className="h-8 text-[11px] uppercase" placeholder="Motorista" value={linha.motorista} onChange={(e) => atualizar(linha, { motorista: e.target.value.toLocaleUpperCase("pt-BR") })} /></div>
                 <div className="min-w-0 space-y-0.5"><Label className="text-[9px]">Ajudante</Label><InputComSugestoes sugestoes={listas.ajudante} aria-label={`Ajudante de ${linha.placa}`} className="h-8 text-[11px] uppercase" placeholder="Ajudante" value={linha.ajudante} onChange={(e) => atualizar(linha, { ajudante: e.target.value.toLocaleUpperCase("pt-BR") })} /></div>
@@ -211,17 +228,41 @@ export default function Programacao({ viagens, listas }: { viagens: Viagem[]; li
                 </div>
               ) : (
                 <div className="mt-1.5 grid gap-1.5 sm:grid-cols-4">
-                  {DIVISOES_PROGRAMACAO.map((rotulo, i) => (
-                    <div key={rotulo} className="min-w-0 space-y-0.5">
-                      <Label className="text-[9px]">{rotulo}</Label>
-                      <Input aria-label={`${rotulo} de ${linha.placa}`} className="h-8 text-[11px] uppercase" value={linha.entregas[i] ?? ""} onChange={(e) => {
-                        const entregas = [...linha.entregas];
-                        while (entregas.length < DIVISOES_PROGRAMACAO.length) entregas.push("");
-                        entregas[i] = e.target.value.toLocaleUpperCase("pt-BR");
-                        atualizar(linha, { entregas });
-                      }} />
-                    </div>
-                  ))}
+                  {DIVISOES_PROGRAMACAO.map((rotulo, i) => {
+                    const entrega = linha.entregas[i] ?? entregaVazia();
+                    return (
+                      <div key={rotulo} className="min-w-0 space-y-0.5 rounded-md border border-border/60 bg-background/40 p-1">
+                        <Label className="text-[9px]">{rotulo}</Label>
+                        <ListaSuspensa
+                          valor={entrega.local}
+                          opcoes={listas.local}
+                          aoMudar={(local) => atualizarEntrega(linha, i, { local })}
+                          aoAdicionar={onAdicionarLocal}
+                          permitirNovo
+                          compacto
+                          placeholder="Selecione o local"
+                          rotuloBusca="Pesquisar local..."
+                          rotuloNovo="Novo local"
+                          mensagemSucesso="Local adicionado com sucesso"
+                          ariaLabel={`Local da ${rotulo} de ${linha.placa}`}
+                        />
+                        <div className="flex items-center gap-1">
+                          <Label className="shrink-0 text-[9px]">Peso (kg)</Label>
+                          <Input
+                            type="number"
+                            inputMode="decimal"
+                            min="0"
+                            step="0.01"
+                            aria-label={`Peso carregado na ${rotulo} de ${linha.placa}`}
+                            className="h-7 min-w-0 flex-1 text-[11px]"
+                            placeholder="0"
+                            value={entrega.peso}
+                            onChange={(e) => atualizarEntrega(linha, i, { peso: e.target.value })}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </article>

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   carregarDiasProgramacao, carregarTiposProgramacao, DIVISOES_PROGRAMACAO, linhaVazia,
   PLACAS_PROGRAMACAO, renomearTipoEmDias, salvarDiasProgramacao, salvarTiposProgramacao,
-  tipoEmUso, TIPOS_PROGRAMACAO_PADRAO,
+  tipoEmUso, TIPOS_PROGRAMACAO_PADRAO, pesoCarregado,
 } from "./programacao";
 import { textoProgramacao } from "./compartilhar-programacao";
 
@@ -39,18 +39,32 @@ describe("programação diária", () => {
     expect(carregarDiasProgramacao()["2026-11-29"]!["DIP-5A99"]!.tipoLocal).toBe("DEDICADO");
   });
 
-  it("inclui a observação no resumo enviado pelo WhatsApp", () => {
+  it("inclui local, peso carregado e observação no resumo enviado pelo WhatsApp", () => {
     const linha = {
       ...linhaVazia("BYY3J82"),
       motorista: "JOÃO",
       tipoLocal: "DIRETA",
-      entregas: ["CLIENTE A 500KG", "CLIENTE B"],
+      entregas: [
+        { local: "CLIENTE A", peso: "500" },
+        { local: "CLIENTE B", peso: "250,5" },
+      ],
       observacao: "JANELA DAS 14H",
     };
+    expect(pesoCarregado(linha)).toBe(750.5);
     const texto = textoProgramacao("2026-11-29", [linha], TIPOS_PROGRAMACAO_PADRAO);
     expect(texto).toContain("29/11/2026");
     expect(texto).toContain("BYY3J82");
-    expect(texto).toContain("CLIENTE A 500KG");
+    expect(texto).toContain("CLIENTE A (500 KG)");
+    expect(texto).toContain("250,5 KG");
     expect(texto).toContain("Obs.: JANELA DAS 14H");
+  });
+
+  it("converte programações salvas no formato antigo sem perder os locais", () => {
+    localStorage.setItem("nc-programacao-dias-v1", JSON.stringify({
+      "2026-11-29": { "BYY-3J82": { ...linhaVazia("BYY3J82"), entregas: ["CLIENTE A", "CLIENTE B"] } },
+    }));
+    const linha = carregarDiasProgramacao()["2026-11-29"]!["BYY-3J82"]!;
+    expect(linha.entregas[0]).toEqual({ local: "CLIENTE A", peso: "" });
+    expect(linha.entregas[1]).toEqual({ local: "CLIENTE B", peso: "" });
   });
 });
