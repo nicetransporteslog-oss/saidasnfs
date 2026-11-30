@@ -1,0 +1,257 @@
+import { useEffect, useMemo, useState } from "react";
+import { CalendarDays, ChevronLeft, ChevronRight, Download, Printer, Settings2, Share2, Trash2, X } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { CampoData, InputComSugestoes } from "@/components/campos";
+import { formatarPlaca, type Listas, type Viagem } from "@/lib/viagens";
+import {
+  carregarDiasProgramacao, carregarTiposProgramacao, chavePlaca, DIVISOES_PROGRAMACAO,
+  linhaVazia, PLACAS_PROGRAMACAO, renomearTipoEmDias, salvarDiasProgramacao,
+  salvarTiposProgramacao, tipoEmUso, type EstadoProgramacao, type LinhaProgramacao, type TipoProgramacao,
+} from "@/lib/programacao";
+import { cn } from "@/lib/utils";
+
+const hojeISO = () => new Date().toISOString().slice(0, 10);
+
+function deslocarData(iso: string, dias: number): string {
+  const data = new Date(`${iso}T00:00:00Z`);
+  data.setUTCDate(data.getUTCDate() + dias);
+  return data.toISOString().slice(0, 10);
+}
+
+type TipoRascunho = { nome: string; fundo: string; texto: string };
+
+function EditorTipo({ tipo, emUso, onSalvar, onExcluir }: {
+  tipo: TipoProgramacao;
+  emUso: boolean;
+  onSalvar: (id: string, rascunho: TipoRascunho) => void;
+  onExcluir: (id: string) => void;
+}) {
+  const [rascunho, setRascunho] = useState<TipoRascunho>({ nome: tipo.nome, fundo: tipo.fundo, texto: tipo.texto });
+  const alterou = rascunho.nome !== tipo.nome || rascunho.fundo !== tipo.fundo || rascunho.texto !== tipo.texto;
+  const podeExcluir = !tipo.padrao && !emUso;
+  return (
+    <div className="grid gap-2 rounded-lg border border-border/60 bg-background/50 p-2 sm:grid-cols-[1fr_auto_auto_auto_auto] sm:items-center">
+      <Input aria-label={`Nome do tipo ${tipo.nome}`} className="h-8 text-xs font-bold uppercase" value={rascunho.nome} onChange={(e) => setRascunho((r) => ({ ...r, nome: e.target.value.toLocaleUpperCase("pt-BR") }))} />
+      <label className="flex items-center gap-1 text-[10px] font-bold text-muted-foreground">
+        <input type="color" aria-label={`Cor de fundo do tipo ${tipo.nome}`} className="h-8 w-9 cursor-pointer rounded border border-input bg-transparent" value={rascunho.fundo} onChange={(e) => setRascunho((r) => ({ ...r, fundo: e.target.value }))} />Fundo
+      </label>
+      <label className="flex items-center gap-1 text-[10px] font-bold text-muted-foreground">
+        <input type="color" aria-label={`Cor do texto do tipo ${tipo.nome}`} className="h-8 w-9 cursor-pointer rounded border border-input bg-transparent" value={rascunho.texto} onChange={(e) => setRascunho((r) => ({ ...r, texto: e.target.value }))} />Texto
+      </label>
+      <span className="min-w-20 rounded px-2 py-1 text-center text-[11px] font-black uppercase" style={{ backgroundColor: rascunho.fundo, color: rascunho.texto }}>Prévia</span>
+      <div className="flex items-center gap-1">
+        <Button size="sm" className="h-8" disabled={!alterou || !rascunho.nome.trim()} onClick={() => onSalvar(tipo.id, { ...rascunho, nome: rascunho.nome.trim() })}>Salvar</Button>
+        <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" disabled={!podeExcluir} title={tipo.padrao ? "Tipo padrão não pode ser excluído" : emUso ? "Tipo em uso por veículos" : "Excluir tipo"} aria-label={`Excluir tipo ${tipo.nome}`} onClick={() => onExcluir(tipo.id)}><Trash2 className="h-4 w-4" /></Button>
+      </div>
+    </div>
+  );
+}
+
+export default function Programacao({ viagens, listas }: { viagens: Viagem[]; listas: Listas }) {
+  const [data, setData] = useState(hojeISO);
+  const [tipos, setTipos] = useState<TipoProgramacao[]>([]);
+  const [dias, setDias] = useState<EstadoProgramacao>({});
+  const [carregado, setCarregado] = useState(false);
+  const [modoObs, setModoObs] = useState<Record<string, boolean>>({});
+  const [gerenciar, setGerenciar] = useState(false);
+  const [novo, setNovo] = useState<TipoRascunho>({ nome: "", fundo: "#0b2a4a", texto: "#ffffff" });
+  const [ocupado, setOcupado] = useState(false);
+
+  useEffect(() => {
+    setTipos(carregarTiposProgramacao());
+    setDias(carregarDiasProgramacao());
+    setCarregado(true);
+  }, []);
+
+  useEffect(() => { if (carregado) salvarTiposProgramacao(tipos); }, [tipos, carregado]);
+  useEffect(() => { if (carregado) salvarDiasProgramacao(dias); }, [dias, carregado]);
+
+  const doDia = useMemo(() => viagens.filter((v) => v.data === data), [viagens, data]);
+  const linhas = useMemo(() => PLACAS_PROGRAMACAO.map((placa) => {
+    const salva = dias[data]?.[chavePlaca(placa)];
+    if (salva) return salva;
+    const origem = doDia.find((v) => formatarPlaca(v.veiculo) === chavePlaca(placa));
+    return {
+      ...linhaVazia(placa),
+      motorista: origem?.motorista ?? "",
+      ajudante: origem?.ajudante ?? "",
+      tipoLocal: tipos[0]?.nome ?? "",
+    };
+  }), [dias, data, doDia, tipos]);
+
+  const atualizar = (linha: LinhaProgramacao, patch: Partial<LinhaProgramacao>) => {
+    const chave = chavePlaca(linha.placa);
+    setDias((anterior) => {
+      const dia = anterior[data] ?? {};
+      return { ...anterior, [data]: { ...dia, [chave]: { ...(dia[chave] ?? linha), ...patch, placa: linha.placa } } };
+    });
+  };
+
+  const alternarModo = (linha: LinhaProgramacao) => {
+    const chave = chavePlaca(linha.placa);
+    setModoObs((anterior) => ({ ...anterior, [chave]: !anterior[chave] }));
+  };
+
+  const adicionarTipo = () => {
+    const nome = novo.nome.trim();
+    if (!nome) { toast.error("Informe o nome do tipo/local"); return; }
+    if (tipos.some((t) => t.nome === nome)) { toast.error("Já existe um tipo com esse nome"); return; }
+    setTipos((anteriores) => [...anteriores, { id: crypto.randomUUID(), nome, fundo: novo.fundo, texto: novo.texto, padrao: false }]);
+    setNovo({ nome: "", fundo: "#0b2a4a", texto: "#ffffff" });
+    toast.success("Tipo/local criado");
+  };
+
+  const salvarTipo = (id: string, rascunho: TipoRascunho) => {
+    const anterior = tipos.find((t) => t.id === id);
+    if (!anterior) return;
+    if (tipos.some((t) => t.id !== id && t.nome === rascunho.nome)) { toast.error("Já existe um tipo com esse nome"); return; }
+    if (rascunho.nome !== anterior.nome) setDias((estado) => renomearTipoEmDias(estado, anterior.nome, rascunho.nome));
+    setTipos((anteriores) => anteriores.map((t) => t.id === id ? { ...t, ...rascunho } : t));
+    toast.success("Tipo/local atualizado em todos os veículos");
+  };
+
+  const excluirTipo = (id: string) => {
+    const tipo = tipos.find((t) => t.id === id);
+    if (!tipo || tipo.padrao) return;
+    if (tipoEmUso(dias, tipo.nome) || linhas.some((l) => l.tipoLocal === tipo.nome)) {
+      toast.error("Não é possível excluir: tipo em uso por veículos");
+      return;
+    }
+    setTipos((anteriores) => anteriores.filter((t) => t.id !== id));
+    toast.success("Tipo/local excluído");
+  };
+
+  const compartilhar = async (acao: "pdf" | "imagem" | "whatsapp") => {
+    try {
+      setOcupado(true);
+      const modulo = await import("@/lib/compartilhar-programacao");
+      const dados = { data, linhas, tipos };
+      if (acao === "pdf") await modulo.imprimirProgramacao(dados);
+      else if (acao === "imagem") await modulo.baixarImagemProgramacao(dados);
+      else await modulo.compartilharProgramacao(dados);
+    } catch {
+      toast.error("Não foi possível gerar a programação");
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <Card className="cartao-azul">
+        <div className="cartao-azul-cabecalho">
+          <div className="flex items-center gap-2"><CalendarDays className="h-5 w-5" /><p className="font-display text-sm font-black uppercase tracking-wide">Programação de entregas</p></div>
+          <span className="text-xs opacity-80">{PLACAS_PROGRAMACAO.length} veículos · {DIVISOES_PROGRAMACAO.length} divisões por veículo</span>
+        </div>
+        <CardContent className="cartao-azul-corpo space-y-2 p-2">
+          <div className="flex flex-wrap items-end gap-1.5">
+            <div className="space-y-0.5"><Label className="text-[10px]">Data</Label><CampoData value={data} onChange={setData} className="h-8 w-36 text-xs" /></div>
+            <Button type="button" variant="outline" className="h-8 w-8" onClick={() => setData((d) => deslocarData(d, -1))} title="Dia anterior" aria-label="Dia anterior"><ChevronLeft className="h-3 w-3" /></Button>
+            <Button type="button" variant="outline" className="h-8 w-8" onClick={() => setData((d) => deslocarData(d, 1))} title="Próximo dia" aria-label="Próximo dia"><ChevronRight className="h-3 w-3" /></Button>
+            <Button type="button" variant="ghost" className="h-8 px-2 text-xs" onClick={() => setData(hojeISO())}>Hoje</Button>
+            <div className="ml-auto flex flex-wrap items-center gap-1.5 no-print">
+              <Button type="button" variant="outline" className="h-8 gap-1 px-2 text-[11px]" onClick={() => setGerenciar(true)}><Settings2 className="h-3.5 w-3.5" />Gerenciar Tipos</Button>
+              <Button type="button" className="h-8 gap-1 px-2 text-[11px]" disabled={ocupado} onClick={() => void compartilhar("pdf")}><Printer className="h-3.5 w-3.5" />PDF</Button>
+              <Button type="button" className="h-8 gap-1 px-2 text-[11px]" disabled={ocupado} onClick={() => void compartilhar("imagem")}><Download className="h-3.5 w-3.5" />Imagem</Button>
+              <Button type="button" className="h-8 gap-1 px-2 text-[11px]" disabled={ocupado} onClick={() => void compartilhar("whatsapp")}><Share2 className="h-3.5 w-3.5" />WhatsApp</Button>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {tipos.map((tipo) => (
+              <span key={tipo.id} className="rounded px-1.5 py-0.5 text-[9px] font-black uppercase" style={{ backgroundColor: tipo.fundo, color: tipo.texto }}>{tipo.nome}</span>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="space-y-1.5">
+        {linhas.map((linha) => {
+          const chave = chavePlaca(linha.placa);
+          const tipo = tipos.find((t) => t.nome === linha.tipoLocal);
+          const comObs = !!linha.observacao.trim();
+          const emObs = !!modoObs[chave];
+          return (
+            <article key={linha.placa} className="rounded-lg border-2 border-primary/30 bg-card/80 p-2 shadow-sm">
+              <div className="grid gap-1.5 sm:grid-cols-[90px_1fr_1fr_170px] sm:items-end">
+                <div className="min-w-0">
+                  <span className="block text-[9px] font-black uppercase text-muted-foreground">Veículo</span>
+                  <span className="block truncate font-display text-sm font-black uppercase text-foreground" title={linha.placa}>{linha.placa}</span>
+                </div>
+                <div className="min-w-0 space-y-0.5"><Label className="text-[9px]">Motorista</Label><InputComSugestoes sugestoes={listas.motorista} aria-label={`Motorista de ${linha.placa}`} className="h-8 text-[11px] uppercase" placeholder="Motorista" value={linha.motorista} onChange={(e) => atualizar(linha, { motorista: e.target.value.toLocaleUpperCase("pt-BR") })} /></div>
+                <div className="min-w-0 space-y-0.5"><Label className="text-[9px]">Ajudante</Label><InputComSugestoes sugestoes={listas.ajudante} aria-label={`Ajudante de ${linha.placa}`} className="h-8 text-[11px] uppercase" placeholder="Ajudante" value={linha.ajudante} onChange={(e) => atualizar(linha, { ajudante: e.target.value.toLocaleUpperCase("pt-BR") })} /></div>
+                <div className="min-w-0 space-y-0.5">
+                  <Label className="text-[9px]">Tipo / Local</Label>
+                  <div className="flex items-center gap-1">
+                    <select aria-label={`Tipo/local de ${linha.placa}`} className="h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-1.5 text-[11px] font-bold text-foreground" value={linha.tipoLocal} onChange={(e) => atualizar(linha, { tipoLocal: e.target.value })}>
+                      <option value="">Sem tipo</option>
+                      {tipos.map((t) => <option key={t.id} value={t.nome} style={{ backgroundColor: t.fundo, color: t.texto }}>{t.nome}</option>)}
+                    </select>
+                    {tipo && <span className="shrink-0 rounded px-1.5 py-1 text-[9px] font-black uppercase" style={{ backgroundColor: tipo.fundo, color: tipo.texto }}>{tipo.nome}</span>}
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-1.5 flex items-center gap-1 border-t border-border/50 pt-1.5">
+                <button type="button" onClick={() => emObs && alternarModo(linha)} className={cn("rounded px-2 py-0.5 text-[10px] font-black uppercase", !emObs ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>Entregas ({DIVISOES_PROGRAMACAO.length} divisões)</button>
+                <button type="button" onClick={() => !emObs && alternarModo(linha)} className={cn("flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-black uppercase", emObs ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+                  Observação {comObs && <span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-label="Observação preenchida" />}
+                </button>
+                {comObs && <span className="ml-auto truncate text-[9px] text-muted-foreground" title={linha.observacao}>{linha.observacao}</span>}
+              </div>
+
+              {emObs ? (
+                <div className="mt-1.5 space-y-1">
+                  <Textarea rows={2} aria-label={`Observação de ${linha.placa}`} className="text-[11px] uppercase" placeholder="Janela de descarga, restrição de acesso, pendência de nota, motivo da manutenção..." value={linha.observacao} onChange={(e) => atualizar(linha, { observacao: e.target.value.toLocaleUpperCase("pt-BR") })} />
+                  <Button type="button" size="sm" variant="ghost" className="h-6 px-2 text-[10px]" onClick={() => alternarModo(linha)}>Voltar às entregas</Button>
+                </div>
+              ) : (
+                <div className="mt-1.5 grid gap-1.5 sm:grid-cols-4">
+                  {DIVISOES_PROGRAMACAO.map((rotulo, i) => (
+                    <div key={rotulo} className="min-w-0 space-y-0.5">
+                      <Label className="text-[9px]">{rotulo}</Label>
+                      <Input aria-label={`${rotulo} de ${linha.placa}`} className="h-8 text-[11px] uppercase" value={linha.entregas[i] ?? ""} onChange={(e) => {
+                        const entregas = [...linha.entregas];
+                        while (entregas.length < DIVISOES_PROGRAMACAO.length) entregas.push("");
+                        entregas[i] = e.target.value.toLocaleUpperCase("pt-BR");
+                        atualizar(linha, { entregas });
+                      }} />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </article>
+          );
+        })}
+      </div>
+
+      {gerenciar && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 no-print" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setGerenciar(false); }}>
+          <div className="max-h-[85vh] w-full max-w-3xl space-y-3 overflow-y-auto rounded-xl border-2 border-primary/60 bg-card p-3 shadow-2xl" role="dialog" aria-modal="true" aria-label="Gerenciar tipos e locais">
+            <div className="flex items-center justify-between gap-2 border-b-2 border-border/60 pb-2">
+              <h3 className="font-display text-sm font-black uppercase text-primary">Gerenciar Tipos/Locais</h3>
+              <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setGerenciar(false)} aria-label="Fechar"><X className="h-4 w-4" /></Button>
+            </div>
+            <div className="space-y-2">
+              {tipos.map((tipo) => <EditorTipo key={tipo.id} tipo={tipo} emUso={tipoEmUso(dias, tipo.nome) || linhas.some((l) => l.tipoLocal === tipo.nome)} onSalvar={salvarTipo} onExcluir={excluirTipo} />)}
+            </div>
+            <div className="space-y-2 rounded-lg border-2 border-primary/40 bg-background/40 p-2">
+              <p className="text-xs font-black uppercase text-muted-foreground">Novo tipo/local</p>
+              <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto_auto_auto] sm:items-center">
+                <Input aria-label="Nome do novo tipo" placeholder="Ex.: COLETA, TRANSFERÊNCIA, DEDICADO" className="h-8 text-xs uppercase" value={novo.nome} onChange={(e) => setNovo((n) => ({ ...n, nome: e.target.value.toLocaleUpperCase("pt-BR") }))} />
+                <label className="flex items-center gap-1 text-[10px] font-bold text-muted-foreground"><input type="color" aria-label="Cor de fundo do novo tipo" className="h-8 w-9 cursor-pointer rounded border border-input bg-transparent" value={novo.fundo} onChange={(e) => setNovo((n) => ({ ...n, fundo: e.target.value }))} />Fundo</label>
+                <label className="flex items-center gap-1 text-[10px] font-bold text-muted-foreground"><input type="color" aria-label="Cor do texto do novo tipo" className="h-8 w-9 cursor-pointer rounded border border-input bg-transparent" value={novo.texto} onChange={(e) => setNovo((n) => ({ ...n, texto: e.target.value }))} />Texto</label>
+                <span className="min-w-20 rounded px-2 py-1 text-center text-[11px] font-black uppercase" style={{ backgroundColor: novo.fundo, color: novo.texto }}>Prévia</span>
+                <Button className="h-8" onClick={adicionarTipo}>Adicionar</Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

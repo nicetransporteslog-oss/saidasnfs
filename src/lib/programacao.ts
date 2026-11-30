@@ -1,0 +1,130 @@
+import { formatarPlaca } from "./placas";
+
+/** Placas exatas da programação diária (mantidas na ordem informada). */
+export const PLACAS_PROGRAMACAO = [
+  "BYY3J82", "DIP5A99", "TIZ9B37", "TKE4H18", "TLV3A89",
+  "GDI0C87", "SUU-0I44", "GDY5H31", "FCV6G15", "HMT7D53",
+  "GEN0F35", "ELO1A63", "FYQ-1G19", "STT5A83", "SWF5E05",
+] as const;
+
+/** Quatro divisões de entrega exibidas por veículo. */
+export const DIVISOES_PROGRAMACAO = ["ENTREGA 1", "ENTREGA 2", "ENTREGA 3", "ENTREGA 4"] as const;
+
+export type TipoProgramacao = {
+  id: string;
+  nome: string;
+  fundo: string;
+  texto: string;
+  padrao: boolean;
+};
+
+export type LinhaProgramacao = {
+  placa: string;
+  motorista: string;
+  ajudante: string;
+  tipoLocal: string;
+  entregas: string[];
+  observacao: string;
+};
+
+/** Dias isolados por data ISO; cada dia guarda uma linha por placa canônica. */
+export type EstadoProgramacao = Record<string, Record<string, LinhaProgramacao>>;
+
+export const CHAVE_TIPOS_PROGRAMACAO = "nc-programacao-tipos-v1";
+export const CHAVE_DIAS_PROGRAMACAO = "nc-programacao-dias-v1";
+
+export const TIPOS_PROGRAMACAO_PADRAO: TipoProgramacao[] = [
+  { id: "DIRETA", nome: "DIRETA", fundo: "#0b2a4a", texto: "#ffffff", padrao: true },
+  { id: "DISTRIBUICAO", nome: "DISTRIBUICAO", fundo: "#1d4ed8", texto: "#ffffff", padrao: true },
+  { id: "PROLIND", nome: "PROLIND", fundo: "#166534", texto: "#ffffff", padrao: true },
+  { id: "MANUTENCAO", nome: "MANUTENCAO", fundo: "#9f1239", texto: "#ffffff", padrao: true },
+];
+
+const nomeValido = (valor: unknown): valor is string => typeof valor === "string" && valor.trim().length > 0;
+const corValida = (valor: unknown): valor is string => typeof valor === "string" && /^#[0-9a-f]{6}$/i.test(valor);
+
+/** Mantém os tipos padrão mesmo se uma versão antiga do navegador tiver menos tipos salvos. */
+export function carregarTiposProgramacao(): TipoProgramacao[] {
+  let salvos: TipoProgramacao[] = [];
+  try {
+    const bruto = localStorage.getItem(CHAVE_TIPOS_PROGRAMACAO);
+    if (bruto) {
+      const parsed = JSON.parse(bruto) as unknown;
+      if (Array.isArray(parsed)) salvos = parsed.filter((t): t is TipoProgramacao => {
+        if (!t || typeof t !== "object") return false;
+        const x = t as Partial<TipoProgramacao>;
+        return nomeValido(x.nome) && corValida(x.fundo) && corValida(x.texto) && typeof x.id === "string";
+      }).map((t) => ({ ...t, padrao: !!t.padrao }));
+    }
+  } catch { /* armazenamento indisponível ou corrompido */ }
+
+  const porId = new Map(salvos.map((t) => [t.id, t]));
+  const tipos = TIPOS_PROGRAMACAO_PADRAO.map((padrao) => {
+    const salvo = porId.get(padrao.id);
+    porId.delete(padrao.id);
+    return salvo ? { ...padrao, nome: salvo.nome, fundo: salvo.fundo, texto: salvo.texto } : padrao;
+  });
+  return [...tipos, ...porId.values()];
+}
+
+export function salvarTiposProgramacao(tipos: TipoProgramacao[]): void {
+  try { localStorage.setItem(CHAVE_TIPOS_PROGRAMACAO, JSON.stringify(tipos)); }
+  catch { /* sem armazenamento local */ }
+}
+
+export function carregarDiasProgramacao(): EstadoProgramacao {
+  try {
+    const bruto = localStorage.getItem(CHAVE_DIAS_PROGRAMACAO);
+    if (!bruto) return {};
+    const parsed = JSON.parse(bruto) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const estado: EstadoProgramacao = {};
+    for (const [data, dia] of Object.entries(parsed as Record<string, unknown>)) {
+      if (!dia || typeof dia !== "object" || Array.isArray(dia)) continue;
+      estado[data] = {};
+      for (const [placa, linha] of Object.entries(dia as Record<string, unknown>)) {
+        if (!linha || typeof linha !== "object") continue;
+        const l = linha as Partial<LinhaProgramacao>;
+        estado[data][placa] = {
+          placa: nomeValido(l.placa) ? l.placa : placa,
+          motorista: typeof l.motorista === "string" ? l.motorista : "",
+          ajudante: typeof l.ajudante === "string" ? l.ajudante : "",
+          tipoLocal: nomeValido(l.tipoLocal) ? l.tipoLocal : "",
+          entregas: DIVISOES_PROGRAMACAO.map((_, i) => typeof l.entregas?.[i] === "string" ? l.entregas[i]! : ""),
+          observacao: typeof l.observacao === "string" ? l.observacao : "",
+        };
+      }
+    }
+    return estado;
+  } catch { return {}; }
+}
+
+export function salvarDiasProgramacao(estado: EstadoProgramacao): void {
+  try { localStorage.setItem(CHAVE_DIAS_PROGRAMACAO, JSON.stringify(estado)); }
+  catch { /* sem armazenamento local */ }
+}
+
+export function chavePlaca(placa: string): string {
+  return formatarPlaca(placa) || placa;
+}
+
+export function linhaVazia(placa: string): LinhaProgramacao {
+  return { placa, motorista: "", ajudante: "", tipoLocal: "", entregas: DIVISOES_PROGRAMACAO.map(() => ""), observacao: "" };
+}
+
+/** Renomeia um tipo em todos os dias salvos para não perder veículos que o usam. */
+export function renomearTipoEmDias(estado: EstadoProgramacao, anterior: string, novo: string): EstadoProgramacao {
+  if (anterior === novo) return estado;
+  const resultado: EstadoProgramacao = {};
+  for (const [data, dia] of Object.entries(estado)) {
+    resultado[data] = {};
+    for (const [placa, linha] of Object.entries(dia)) {
+      resultado[data][placa] = linha.tipoLocal === anterior ? { ...linha, tipoLocal: novo } : linha;
+    }
+  }
+  return resultado;
+}
+
+export function tipoEmUso(estado: EstadoProgramacao, nome: string): boolean {
+  return Object.values(estado).some((dia) => Object.values(dia).some((linha) => linha.tipoLocal === nome));
+}

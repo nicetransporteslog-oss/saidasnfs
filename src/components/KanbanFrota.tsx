@@ -8,17 +8,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { CampoData, InputComSugestoes } from "@/components/campos";
 import { registrarLog } from "@/lib/logs";
+import { PLACAS_PROGRAMACAO } from "@/lib/programacao";
 import { cn } from "@/lib/utils";
 import { formatarPlaca, kg, pesoViagem, TIPOS, type Listas, type NF, type Viagem } from "@/lib/viagens";
 
 const CHAVE_KANBAN = "nc-kanban-frota-v1";
-
-/** Placas exatas da frota; a normalização só é usada para casar com os cadastros existentes. */
-export const PLACAS_FROTA = [
-  "BYY3J82", "DIP5A99", "TIZ9B37", "TKE4H18", "TLV3A89",
-  "GDI0C87", "SUU-0I44", "GDY5H31", "FCV6G15", "HMT7D53",
-  "GEN0F35", "ELO1A63", "FYQ-1G19", "STT5A83", "SWF5E05",
-] as const;
 
 export const FASES = ["Aguardando Nota", "Em Rota", "Finalizado", "Manutenção"] as const;
 export type FaseKanban = (typeof FASES)[number];
@@ -72,7 +66,7 @@ function viagensDoDia(viagens: Viagem[], data: string): Viagem[] {
 function inicializarDia(viagens: Viagem[], data: string): DiaKanban {
   const doDia = viagensDoDia(viagens, data);
   return {
-    veiculos: PLACAS_FROTA.map((placa) => {
+    veiculos: PLACAS_PROGRAMACAO.map((placa) => {
       const origem = doDia.find((v) => formatarPlaca(v.veiculo) === formatarPlaca(placa));
       return {
         placa,
