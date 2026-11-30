@@ -147,6 +147,14 @@ export default function Programacao({ viagens, listas, onAdicionarLocal, onAdici
     setModoObs((anterior) => ({ ...anterior, [chave]: !anterior[chave] }));
   };
 
+  /** Limpa local e peso de uma divisão de entrega. */
+  const limparEntrega = (linha: LinhaProgramacao, indice: number) => {
+    const entrega = linha.entregas[indice] ?? entregaVazia();
+    if (!entrega.local && !entrega.peso) { toast.info(`${DIVISOES_PROGRAMACAO[indice]} de ${linha.placa} já está vazia`); return; }
+    atualizarEntrega(linha, indice, { local: "", peso: "" });
+    toast.success(`${DIVISOES_PROGRAMACAO[indice]} de ${linha.placa} limpa`);
+  };
+
   /** Limpa todos os dados do veículo na data atual, mantendo o restante do dia. */
   const limparLinha = (linha: LinhaProgramacao) => {
     const temDados = !!linha.motorista || !!linha.ajudante || !!linha.tipoLocal || !!linha.observacao.trim()
@@ -301,7 +309,7 @@ export default function Programacao({ viagens, listas, onAdicionarLocal, onAdici
                 <button
                   type="button"
                   onClick={() => limparLinha(linha)}
-                  className="flex items-center gap-1 rounded border border-current bg-black/25 px-1.5 py-0.5 text-[10px] font-black uppercase hover:bg-black/45"
+                  className="flex items-center gap-1 rounded-md border border-red-300 bg-white px-2 py-0.5 text-[10px] font-black uppercase text-red-600 shadow-sm hover:bg-red-50"
                   title={`Limpar todas as informações de ${linha.placa} em ${dataBR(data)}`}
                   aria-label={`Limpar card de ${linha.placa}`}
                 >
@@ -389,7 +397,19 @@ export default function Programacao({ viagens, listas, onAdicionarLocal, onAdici
                     const entrega = linha.entregas[i] ?? entregaVazia();
                     return (
                       <div key={rotulo} className="min-w-0 space-y-0.5 rounded-md border-2 border-border/70 bg-background/60 p-1">
-                        <Label className="block text-center text-[12px] font-black uppercase text-primary">{rotulo}</Label>
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="w-5" aria-hidden="true" />
+                          <Label className="flex-1 text-center text-[12px] font-black uppercase text-primary">{rotulo}</Label>
+                          <button
+                            type="button"
+                            onClick={() => limparEntrega(linha, i)}
+                            className={cn("rounded border border-destructive/50 bg-destructive/10 p-0.5 text-destructive hover:bg-destructive/25", !entrega.local && !entrega.peso && "opacity-30")}
+                            title={`Limpar ${rotulo} de ${linha.placa}`}
+                            aria-label={`Limpar ${rotulo} de ${linha.placa}`}
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
                         <ListaSuspensa
                           valor={entrega.local}
                           opcoes={listas.local}
