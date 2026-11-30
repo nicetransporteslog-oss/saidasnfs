@@ -84,6 +84,13 @@ export default function Programacao({ viagens, listas, onAdicionarLocal, onAdici
   const [backupsAbertos, setBackupsAbertos] = useState(false);
   const [backupData, setBackupData] = useState(data);
   const [backups, setBackups] = useState<BackupProgramacao[]>([]);
+  const [focoPlaca, setFocoPlaca] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!focoPlaca) return;
+    const timer = setTimeout(() => setFocoPlaca(null), 1800);
+    return () => clearTimeout(timer);
+  }, [focoPlaca]);
 
   useEffect(() => {
     setTipos(carregarTiposProgramacao());
@@ -138,6 +145,13 @@ export default function Programacao({ viagens, listas, onAdicionarLocal, onAdici
   const alternarModo = (linha: LinhaProgramacao) => {
     const chave = chavePlaca(linha.placa);
     setModoObs((anterior) => ({ ...anterior, [chave]: !anterior[chave] }));
+  };
+
+  /** Atalho do índice de placas: rola até o card e destaca por alguns instantes. */
+  const irParaVeiculo = (placa: string) => {
+    const chave = chavePlaca(placa);
+    document.getElementById(`programacao-${chave}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setFocoPlaca(chave);
   };
 
   const adicionarTipo = () => {
@@ -218,6 +232,26 @@ export default function Programacao({ viagens, listas, onAdicionarLocal, onAdici
               <span key={tipo.id} className="rounded px-1.5 py-0.5 text-[9px] font-black uppercase" style={{ backgroundColor: tipo.fundo, color: tipo.texto }}>{tipo.nome}</span>
             ))}
           </div>
+          <div className="no-print flex flex-wrap items-center gap-1 rounded-md border border-border/50 bg-background/40 p-1">
+            <span className="px-1 text-[9px] font-black uppercase text-muted-foreground">Veículos</span>
+            {linhas.map((linha) => {
+              const tipo = tipos.find((t) => t.nome === linha.tipoLocal);
+              const preenchidas = linha.entregas.filter((e) => e.local.trim()).length;
+              return (
+                <button
+                  key={linha.placa}
+                  type="button"
+                  onClick={() => irParaVeiculo(linha.placa)}
+                  title={`${chavePlaca(linha.placa)} · ${linha.motorista || "sem motorista"}${linha.ajudante ? ` · ${linha.ajudante}` : ""} · ${preenchidas}/${DIVISOES_PROGRAMACAO.length} entregas`}
+                  className={cn("rounded border px-1.5 py-0.5 text-[10px] font-black uppercase transition-colors hover:opacity-80", !tipo && "border-border/60 bg-muted text-foreground", focoPlaca === chavePlaca(linha.placa) && "ring-2 ring-primary")}
+                  style={tipo ? { borderColor: tipo.fundo, backgroundColor: tipo.fundo, color: tipo.texto } : undefined}
+                >
+                  {chavePlaca(linha.placa)}
+                  <span className="ml-1 text-[9px] font-bold opacity-70">{preenchidas}/{DIVISOES_PROGRAMACAO.length}</span>
+                </button>
+              );
+            })}
+          </div>
         </CardContent>
       </Card>
 
@@ -231,7 +265,7 @@ export default function Programacao({ viagens, listas, onAdicionarLocal, onAdici
         </div>
       )}
 
-      <div className="space-y-1.5">
+      <div className="grid items-start gap-2 lg:grid-cols-2 2xl:grid-cols-3">
         {linhas.map((linha) => {
           const chave = chavePlaca(linha.placa);
           const tipo = tipos.find((t) => t.nome === linha.tipoLocal);
@@ -241,7 +275,8 @@ export default function Programacao({ viagens, listas, onAdicionarLocal, onAdici
           return (
             <article
               key={linha.placa}
-              className={cn("rounded-lg border-2 p-2 font-bold shadow-sm", !tipo && "border-primary/30 bg-card/80")}
+              id={`programacao-${chave}`}
+              className={cn("@container scroll-mt-4 rounded-lg border-2 p-2 font-bold shadow-sm transition-shadow", !tipo && "border-primary/30 bg-card/80", focoPlaca === chave && "ring-4 ring-primary/60")}
               style={tipo ? { borderColor: tipo.fundo, backgroundColor: corFundo } : undefined}
             >
               <div className="mb-1.5 flex flex-col items-center border-b border-border/50 pb-1 text-center">
@@ -256,7 +291,7 @@ export default function Programacao({ viagens, listas, onAdicionarLocal, onAdici
                   )}
                 </div>
               </div>
-              <div className="grid gap-1.5 sm:grid-cols-3 sm:items-end">
+              <div className="grid gap-1.5 @md:grid-cols-3 @md:items-end">
                 <div className="min-w-0 space-y-0.5 rounded p-1" style={linha.motorista ? { backgroundColor: corFundo } : undefined}>
                   <Label className="text-[9px] font-black">Motorista</Label>
                   <ListaSuspensa
@@ -319,7 +354,7 @@ export default function Programacao({ viagens, listas, onAdicionarLocal, onAdici
                   <Button type="button" size="sm" variant="ghost" className="h-6 px-2 text-[10px] font-bold" onClick={() => alternarModo(linha)}>Voltar às entregas</Button>
                 </div>
               ) : (
-                <div className="mt-1.5 grid gap-1.5 sm:grid-cols-4">
+                <div className="mt-1.5 grid gap-1.5 @md:grid-cols-2 @4xl:grid-cols-4">
                   {DIVISOES_PROGRAMACAO.map((rotulo, i) => {
                     const entrega = linha.entregas[i] ?? entregaVazia();
                     return (
