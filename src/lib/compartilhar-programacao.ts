@@ -83,11 +83,11 @@ function duasLinhas(g: CanvasRenderingContext2D, valor: string, largura: number)
   return [cortar(g, linha1, largura), resto ? cortar(g, resto, largura) : ""];
 }
 
-/** Desenha a programação inteira em uma folha A4 retrato (794 x 1123 px a 96 dpi). */
+/** Desenha a programação inteira em uma folha A4 paisagem (1123 x 794 px a 96 dpi). */
 export async function imagemProgramacao({ data, linhas, tipos }: ProgramacaoCompartilhavel): Promise<Blob> {
   if (document.fonts?.ready) await document.fonts.ready;
-  const W = 794;
-  const H = 1123;
+  const W = 1123;
+  const H = 794;
   const c = document.createElement("canvas");
   c.width = W; c.height = H;
   const g = c.getContext("2d")!;
@@ -99,6 +99,7 @@ export async function imagemProgramacao({ data, linhas, tipos }: ProgramacaoComp
   const y0 = M;
   const cw = W - M * 2;
   const ch = H - M * 2;
+  const larguraTabela = cw - 16;
 
   g.fillStyle = "#ffffff";
   g.fillRect(0, 0, W, H);
@@ -126,25 +127,25 @@ export async function imagemProgramacao({ data, linhas, tipos }: ProgramacaoComp
 
   const x = x0 + 8;
   const colunas = [
-    { rotulo: "PLACA", x: x, w: 74 },
-    { rotulo: "MOTORISTA", x: x + 74, w: 100 },
-    { rotulo: "AJUDANTE", x: x + 174, w: 100 },
-    { rotulo: "TIPO / LOCAL", x: x + 274, w: 78 },
-    ...DIVISOES_PROGRAMACAO.map((d, i) => ({ rotulo: `D${i + 1}`, x: x + 352 + i * 68, w: 68 })),
-    { rotulo: "OBSERVAÇÃO", x: x + 624, w: 118 },
+    { rotulo: "PLACA", x: x, w: 82 },
+    { rotulo: "MOTORISTA", x: x + 82, w: 120 },
+    { rotulo: "AJUDANTE", x: x + 202, w: 120 },
+    { rotulo: "TIPO / LOCAL", x: x + 322, w: 100 },
+    ...DIVISOES_PROGRAMACAO.map((d, i) => ({ rotulo: `D${i + 1}`, x: x + 422 + i * 130, w: 130 })),
+    { rotulo: "OBSERVAÇÃO", x: x + 942, w: 129 },
   ];
 
   const cabecalhoTabelaY = y0 + cabecalho + 10;
   const alturaCabecalhoTabela = 25;
   g.fillStyle = "#eef2f7";
-  g.fillRect(x, cabecalhoTabelaY, x + 742 - x, alturaCabecalhoTabela);
+  g.fillRect(x, cabecalhoTabelaY, larguraTabela, alturaCabecalhoTabela);
   g.font = "bold 8px Barlow, sans-serif";
   for (const coluna of colunas) {
     g.fillStyle = azul;
     g.fillText(cortar(g, coluna.rotulo, coluna.w - 6), coluna.x + 3, cabecalhoTabelaY + 16);
   }
   g.strokeStyle = borda; g.lineWidth = 1;
-  g.beginPath(); g.moveTo(x, cabecalhoTabelaY + alturaCabecalhoTabela); g.lineTo(x + 742, cabecalhoTabelaY + alturaCabecalhoTabela); g.stroke();
+  g.beginPath(); g.moveTo(x, cabecalhoTabelaY + alturaCabecalhoTabela); g.lineTo(x + larguraTabela, cabecalhoTabelaY + alturaCabecalhoTabela); g.stroke();
 
   const inicioLinhas = cabecalhoTabelaY + alturaCabecalhoTabela;
   const fimLinhas = y0 + ch - 30;
@@ -154,67 +155,67 @@ export async function imagemProgramacao({ data, linhas, tipos }: ProgramacaoComp
     const y = inicioLinhas + i * alturaLinha;
     if (i % 2 === 1) {
       g.fillStyle = "#f8fafc";
-      g.fillRect(x, y, 742, alturaLinha);
+      g.fillRect(x, y, larguraTabela, alturaLinha);
     }
 
     g.fillStyle = "#0f172a";
-    g.font = "bold 10px 'Barlow Condensed', sans-serif";
-    g.fillText(cortar(g, linha.placa, 70), x + 3, y + 20);
-    g.font = "8.5px Barlow, sans-serif";
+    g.font = "bold 11px 'Barlow Condensed', sans-serif";
+    g.fillText(cortar(g, linha.placa, 76), x + 3, y + 19);
+    g.font = "9px Barlow, sans-serif";
     g.fillStyle = cinza;
-    g.fillText(cortar(g, linha.motorista, 94), x + 77, y + 19);
-    g.fillText(cortar(g, linha.ajudante, 94), x + 177, y + 19);
+    g.fillText(cortar(g, linha.motorista, 114), x + 85, y + 18);
+    g.fillText(cortar(g, linha.ajudante, 114), x + 205, y + 18);
     const totalPeso = pesoCarregado(linha);
     if (totalPeso > 0) {
       g.fillStyle = "#1d4ed8";
       g.font = "bold 8px Barlow, sans-serif";
-      g.fillText(cortar(g, pesoLegivel(String(totalPeso)), 70), x + 3, y + 42);
+      g.fillText(cortar(g, pesoLegivel(String(totalPeso)), 76), x + 3, y + 34);
       g.fillStyle = cinza;
-      g.font = "8.5px Barlow, sans-serif";
+      g.font = "9px Barlow, sans-serif";
     }
 
     const tipo = tipos.find((t) => t.nome === linha.tipoLocal);
-    const nomeTipo = cortar(g, tipo?.nome || "—", 68);
-    g.font = "bold 8px Barlow, sans-serif";
-    const larguraBadge = Math.min(74, g.measureText(nomeTipo).width + 10);
-    arredondado(g, x + 277, y + 9, larguraBadge, 17, 4);
+    const nomeTipo = cortar(g, tipo?.nome || "—", 86);
+    g.font = "bold 9px Barlow, sans-serif";
+    const larguraBadge = Math.min(94, g.measureText(nomeTipo).width + 10);
+    arredondado(g, x + 325, y + 9, larguraBadge, 18, 4);
     g.fillStyle = tipo?.fundo || "#e2e8f0";
     g.fill();
     g.fillStyle = tipo?.texto || "#0f172a";
-    g.fillText(nomeTipo, x + 282, y + 21);
+    g.fillText(nomeTipo, x + 330, y + 22);
 
-    g.font = "8px Barlow, sans-serif";
+    g.font = "8.5px Barlow, sans-serif";
     g.fillStyle = "#0f172a";
     linha.entregas.slice(0, 4).forEach((valor, j) => {
       const entrega = entregaLike(valor);
-      const colunaX = x + 355 + j * 68;
+      const colunaX = x + 425 + j * 130;
       g.fillStyle = "#0f172a";
-      g.fillText(cortar(g, entrega.local, 62), colunaX, y + 18);
+      g.fillText(cortar(g, entrega.local, 124), colunaX, y + 18);
       const kg = pesoLegivel(entrega.peso);
       if (kg) {
         g.fillStyle = "#1d4ed8";
-        g.fillText(cortar(g, kg, 62), colunaX, y + 30);
+        g.fillText(cortar(g, kg, 124), colunaX, y + 30);
       } else {
-        const [, resto] = duasLinhas(g, entrega.local, 62);
-        if (resto) g.fillText(cortar(g, resto, 62), colunaX, y + 30);
+        const [, resto] = duasLinhas(g, entrega.local, 124);
+        if (resto) g.fillText(cortar(g, resto, 124), colunaX, y + 30);
       }
     });
 
-    g.font = "8px Barlow, sans-serif";
+    g.font = "8.5px Barlow, sans-serif";
     g.fillStyle = cinza;
-    const [obs1, obs2] = duasLinhas(g, linha.observacao, 112);
-    g.fillText(cortar(g, obs1, 112), x + 627, y + 18);
-    if (obs2) g.fillText(cortar(g, obs2, 112), x + 627, y + 30);
+    const [obs1, obs2] = duasLinhas(g, linha.observacao, 123);
+    g.fillText(cortar(g, obs1, 123), x + 945, y + 18);
+    if (obs2) g.fillText(cortar(g, obs2, 123), x + 945, y + 30);
 
     g.fillStyle = "#e2e8f0";
-    g.fillRect(x, y + alturaLinha - 1, 742, 1);
+    g.fillRect(x, y + alturaLinha - 1, larguraTabela, 1);
   });
 
   g.fillStyle = cinza;
   g.font = "8px Barlow, sans-serif";
   g.fillText("Documento gerado automaticamente · 1 de 1", x, y0 + ch - 10);
   g.textAlign = "right";
-  g.fillText(dataBR(data), x + 742, y0 + ch - 10);
+  g.fillText(dataBR(data), x + larguraTabela, y0 + ch - 10);
   g.textAlign = "left";
 
   return new Promise((resolve) => c.toBlob((b) => resolve(b!), "image/png"));
@@ -239,17 +240,17 @@ function blobParaDataUrl(blob: Blob): Promise<string> {
   });
 }
 
-/** Abre o conteúdo em uma página A4 retrato pronta para salvar como PDF. */
+/** Abre o conteúdo em uma página A4 paisagem pronta para salvar como PDF. */
 export async function imprimirProgramacao(dados: ProgramacaoCompartilhavel): Promise<void> {
-  const janela = window.open("", "_blank", "width=900,height=1100");
+  const janela = window.open("", "_blank", "width=1200,height=850");
   if (!janela) throw new Error("Pop-up bloqueado");
   try {
     const imagem = await blobParaDataUrl(await imagemProgramacao(dados));
     janela.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Programação ${dados.data}</title>
     <style>
-      @page { size: A4 portrait; margin: 0; }
-      html, body { margin: 0; padding: 0; width: 210mm; height: 297mm; background: #fff; overflow: hidden; }
-      img { display: block; width: 210mm; height: 297mm; }
+      @page { size: A4 landscape; margin: 0; }
+      html, body { margin: 0; padding: 0; width: 297mm; height: 210mm; background: #fff; overflow: hidden; }
+      img { display: block; width: 297mm; height: 210mm; }
       @media print { img { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
     </style></head><body>
     <img src="${imagem}" alt="Programação de entregas">

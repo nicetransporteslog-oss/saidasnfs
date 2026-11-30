@@ -69,34 +69,6 @@ function caminhoTopoArredondado(g: CanvasRenderingContext2D, x: number, y: numbe
   g.closePath();
 }
 
-/** Corta o texto para caber na largura disponível, com reticências. */
-function cortar(g: CanvasRenderingContext2D, valor: string, largura: number): string {
-  const s = String(valor ?? "").trim();
-  if (!s) return "—";
-  if (g.measureText(s).width <= largura) return s;
-  let fim = s.length;
-  while (fim > 1 && g.measureText(`${s.slice(0, fim)}…`).width > largura) fim -= 1;
-  return `${s.slice(0, fim)}…`;
-}
-
-/** Quebra observações longas em até duas linhas dentro da folha. */
-function quebrar(g: CanvasRenderingContext2D, valor: string, largura: number, limite = 2): string[] {
-  const palavras = String(valor ?? "").trim().toLocaleUpperCase("pt-BR").split(/\s+/).filter(Boolean);
-  const linhas: string[] = [];
-  let atual = "";
-  for (const palavra of palavras) {
-    const tentativa = atual ? `${atual} ${palavra}` : palavra;
-    if (atual && g.measureText(tentativa).width > largura && linhas.length < limite - 1) {
-      linhas.push(atual);
-      atual = palavra;
-    } else {
-      atual = tentativa;
-    }
-  }
-  if (atual) linhas.push(cortar(g, atual, largura));
-  return linhas.length ? linhas : ["—"];
-}
-
 /** Placa do veículo igual à da interface: moldura preta, faixa azul e bandeira. */
 function desenharPlaca(g: CanvasRenderingContext2D, x: number, y: number, texto: string) {
   const w = 92;
@@ -124,13 +96,13 @@ function desenharPessoa(g: CanvasRenderingContext2D, x: number, y: number, cor: 
   }
 }
 
-/** Desenha a mesma ficha exibida no sistema em uma folha A4 retrato (794 x 1123). */
+/** Desenha a mesma ficha exibida no sistema em uma folha A4 paisagem (1123 x 794). */
 export async function imagemViagem(v: Viagem): Promise<Blob> {
   if (document.fonts?.ready) await document.fonts.ready;
   const r = resumo(v);
   const nfs = ordenarNotasPorEntrega(v.nfs);
-  const W = 794;
-  const H = 1123;
+  const W = 1123;
+  const H = 794;
   const c = document.createElement("canvas");
   c.width = W; c.height = H;
   const g = c.getContext("2d")!;
@@ -141,14 +113,14 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   const amarelo = "#fde047";
   const vermelho = "#dc2626";
   const cinzaTexto = "#1f2937";
-  const M = 16;
+  const M = 24;
   const x0 = M;
   const y0 = M;
   const cw = W - M * 2;
   const ch = H - M * 2;
-  const x = x0 + 12;
-  const larguraCorpo = cw - 24;
-  const direita = x0 + cw - 12;
+  const x = x0 + 16;
+  const larguraCorpo = cw - 32;
+  const direita = x0 + cw - 16;
   const dir = (s: string, px: number, py: number) => g.fillText(s, px - g.measureText(s).width, py);
   const linha = (py: number, cor = azul, espessura = 2) => {
     g.strokeStyle = cor; g.lineWidth = espessura;
@@ -159,49 +131,46 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   caminhoArredondado(g, x0, y0, cw, ch, 12);
   g.fillStyle = branco; g.fill();
 
-  const alturaCabecalho = 118;
+  const alturaCabecalho = 92;
   caminhoTopoArredondado(g, x0, y0, cw, alturaCabecalho, 12);
   g.fillStyle = azul; g.fill();
 
-  // Cabeçalho em três linhas: título, identificação e totais — sempre dentro da A4 retrato.
+  // Cabeçalho: identificação da viagem à esquerda e totais com caixa preta à direita.
   g.fillStyle = branco;
-  g.font = "bold 19px 'Barlow Condensed', sans-serif";
-  g.fillText(`VIAGEM ${dataBR(v.data)}`, x, y0 + 25);
-  g.textAlign = "right";
-  g.font = "bold 9px Barlow, sans-serif";
-  g.fillText("NC SERVICE · FICHA DE VIAGEM", direita, y0 + 24);
-  g.textAlign = "left";
+  g.font = "bold 22px 'Barlow Condensed', sans-serif";
+  g.fillText(`VIAGEM ${dataBR(v.data)}`, x, y0 + 31);
 
-  desenharPlaca(g, x, y0 + 36, v.veiculo);
-  desenharPessoa(g, x + 110, y0 + 39, branco);
-  g.font = "bold 12px Barlow, sans-serif";
-  g.fillText(cortar(g, v.motorista || "—", 130), x + 130, y0 + 53);
-  desenharPessoa(g, x + 270, y0 + 39, branco, amarelo);
-  g.fillText(cortar(g, v.ajudante || "—", 130), x + 290, y0 + 53);
-  g.font = "bold 11px Barlow, sans-serif";
-  g.fillText(cortar(g, (v.produto || "SEM PRODUTO").toUpperCase(), 160), x + 448, y0 + 53);
+  desenharPlaca(g, x, y0 + 46, v.veiculo);
+  desenharPessoa(g, x + 106, y0 + 49, branco);
+  g.font = "bold 13px Barlow, sans-serif";
+  g.fillText((v.motorista || "—").slice(0, 18), x + 126, y0 + 63);
+  desenharPessoa(g, x + 290, y0 + 49, branco, amarelo);
+  g.fillText((v.ajudante || "—").slice(0, 18), x + 310, y0 + 63);
+  g.fillText((v.produto || "SEM PRODUTO").toUpperCase().slice(0, 20), x + 500, y0 + 63);
 
-  const larguraTotal = (larguraCorpo - 16) / 3;
   ([
     ["Peso total NFs", kg(r.peso)],
-    ["Amarrados", String(r.qtd)],
-    ["Total de NFs", String(v.nfs.length)],
+    ["Quantidade de amarrados", String(r.qtd)],
+    ["Qtde. total de NFs", String(v.nfs.length)],
   ] as const).forEach(([rotulo, valor], i) => {
-    const px = x + i * (larguraTotal + 8);
-    const base = y0 + 86;
-    caminhoArredondado(g, px, base - 16, larguraTotal, 34, 4);
-    g.fillStyle = "rgba(0, 0, 0, 0.55)"; g.fill();
-    g.fillStyle = branco; g.font = "bold 9px Barlow, sans-serif";
-    g.fillText(cortar(g, rotulo.toUpperCase(), larguraTotal - 12), px + 6, base - 2);
-    g.font = "bold 18px 'Barlow Condensed', sans-serif";
-    g.fillText(cortar(g, valor, larguraTotal - 12), px + 6, base + 14);
+    const base = y0 + 26 + i * 26;
+    const textoRotulo = rotulo.toUpperCase();
+    g.font = "bold 10px Barlow, sans-serif";
+    const larguraRotulo = g.measureText(textoRotulo).width;
+    g.font = "bold 22px 'Barlow Condensed', sans-serif";
+    const larguraValor = g.measureText(valor).width;
+    const px = direita - larguraRotulo - 10 - larguraValor;
+    caminhoArredondado(g, px, base - 12, larguraRotulo + 10, 16, 3);
+    g.fillStyle = preto; g.fill();
+    g.fillStyle = branco; g.font = "bold 10px Barlow, sans-serif"; g.fillText(textoRotulo, px + 5, base);
+    g.fillStyle = branco; g.font = "bold 22px 'Barlow Condensed', sans-serif"; g.fillText(valor, px + larguraRotulo + 16, base + 5);
   });
 
   // Corpo: quatro pesos, oito detalhes, observações e a tabela de notas.
-  let y = y0 + alturaCabecalho + 14;
+  let y = y0 + alturaCabecalho + 18;
   const campo = (rotulo: string, valor: string, px: number, cor = preto, tamanho = 16) => {
-    g.fillStyle = preto; g.font = "bold 10px Barlow, sans-serif"; g.fillText(cortar(g, rotulo.toUpperCase(), larguraCorpo / 4 - 6), px, y);
-    g.fillStyle = cor; g.font = `bold ${tamanho}px 'Barlow Condensed', sans-serif`; g.fillText(cortar(g, valor || "—", larguraCorpo / 4 - 6), px, y + 18);
+    g.fillStyle = preto; g.font = "bold 10px Barlow, sans-serif"; g.fillText(rotulo.toUpperCase(), px, y);
+    g.fillStyle = cor; g.font = `bold ${tamanho}px 'Barlow Condensed', sans-serif`; g.fillText(valor || "—", px, y + 18);
   };
   const passo4 = larguraCorpo / 4;
   campo("Peso entrada", kg(v.entrada), x);
@@ -212,11 +181,11 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   linha(y);
   y += 14;
 
-  const passo8 = larguraCorpo / 8;
-  const detalhe = (rotulo: string, valor: string, px: number, largura = passo8) => {
-    g.fillStyle = preto; g.font = "bold 9px Barlow, sans-serif"; g.fillText(cortar(g, rotulo.toUpperCase(), largura - 4), px, y);
-    g.fillStyle = preto; g.font = "bold 11px Barlow, sans-serif"; g.fillText(cortar(g, valor || "—", largura - 6), px, y + 14);
+  const detalhe = (rotulo: string, valor: string, px: number) => {
+    g.fillStyle = preto; g.font = "bold 9px Barlow, sans-serif"; g.fillText(rotulo.toUpperCase(), px, y);
+    g.fillStyle = preto; g.font = "bold 11px Barlow, sans-serif"; g.fillText((valor || "—").slice(0, 18), px, y + 14);
   };
+  const passo8 = larguraCorpo / 8;
   detalhe("Paletes", String(v.paletes || 0), x);
   detalhe("Perfil", v.perfil, x + passo8);
   detalhe("NF p/ acompanhar", v.nfAcompanhar || "", x + passo8 * 2);
@@ -231,31 +200,28 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
 
   const abastecimento = resumoAbastecimento(v);
   if (abastecimento) {
-    detalhe("Abastecimento", abastecimento, x, larguraCorpo);
+    detalhe("Abastecimento", abastecimento, x);
     y += 22;
     linha(y);
     y += 12;
   }
   if (v.obs) {
     g.fillStyle = preto; g.font = "bold 10px Barlow, sans-serif";
-    for (const parte of quebrar(g, `OBS.: ${v.obs}`, larguraCorpo)) {
-      g.fillText(parte, x, y);
-      y += 13;
-    }
-    y += 6;
+    g.fillText(`OBS.: ${v.obs}`.slice(0, 180), x, y);
+    y += 20;
     linha(y);
     y += 12;
   }
 
   const alturaCabecalhoTabela = 18;
   g.fillStyle = branco; g.fillRect(x, y, larguraCorpo, alturaCabecalhoTabela);
-  const xNf = x + 2;
-  const xQtd = x + 62;
-  const xFat = x + 118;
-  const xLocal = x + 232;
-  const xPeso = x + 602;
-  const xEnt = x + 616;
-  const xCheck = x + 708;
+  const xNf = x + 4;
+  const xQtd = x + 74;
+  const xFat = x + 144;
+  const xLocal = x + 294;
+  const xPeso = x + 700;
+  const xEnt = x + 780;
+  const xCheck = x + 970;
   g.fillStyle = preto; g.font = "bold 10px Barlow, sans-serif";
   g.fillText("NF", xNf, y + 13);
   g.fillText("QTD", xQtd, y + 13);
@@ -267,7 +233,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   linha(y + alturaCabecalhoTabela);
   y += alturaCabecalhoTabela;
 
-  // Altura das linhas se adapta para manter toda a ficha em uma única página A4 retrato.
+  // Altura das linhas se adapta para manter toda a ficha em uma única página A4 paisagem.
   const sigY = H - 24 - 62;
   const fimNotas = sigY - 14;
   const altLinha = Math.max(7, Math.min(18, (fimNotas - y) / Math.max(nfs.length, 1)));
@@ -290,14 +256,14 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
     }
     g.fillText((n.nf || "—").slice(0, 12), pxNf, baseLinha);
     g.fillText(String(Number(n.qtde) || 0), xQtd, baseLinha);
-    g.fillText(cortar(g, n.faturadaPor || "—", 108), xFat, baseLinha);
-    g.fillText(cortar(g, `${n.local || n.tipo || "—"}${n.obs ? ` · Obs.: ${n.obs}` : ""}`, 340), xLocal, baseLinha);
+    g.fillText((n.faturadaPor || "—").slice(0, 20), xFat, baseLinha);
+    g.fillText(`${n.local || n.tipo || "—"}${n.obs ? ` · Obs.: ${n.obs}` : ""}`.slice(0, 52), xLocal, baseLinha);
     g.font = `bold ${tamFonte}px Barlow, sans-serif`;
     dir(kg(Number(n.peso) || 0), xPeso, baseLinha);
     const entrega = numeroEntrega(n);
     const textoEntrega = `${entrega !== "—" ? `Entrega ${entrega}` : n.tipo || "—"}${n.parcial ? " Parcial" : ""}${n.concluida ? " ✓" : ""}`.slice(0, 18);
     g.fillStyle = corLinha; g.font = `${tamFonte}px Barlow, sans-serif`;
-    g.fillText(cortar(g, textoEntrega, 84), xEnt, baseLinha);
+    g.fillText(textoEntrega, xEnt, baseLinha);
 
     const caixa = Math.max(10, Math.min(14, altLinha - 1));
     g.strokeStyle = corLinha; g.lineWidth = 1.2;
@@ -358,17 +324,17 @@ function blobParaDataUrl(blob: Blob): Promise<string> {
   });
 }
 
-/** Abre uma página A4 retrato pronta para salvar como PDF, usando a mesma ficha da imagem. */
+/** Abre uma página A4 paisagem pronta para salvar como PDF, usando a mesma ficha da imagem. */
 export async function imprimirViagem(v: Viagem): Promise<void> {
-  const janela = window.open("", "_blank", "width=900,height=1100");
+  const janela = window.open("", "_blank", "width=1200,height=850");
   if (!janela) throw new Error("Pop-up bloqueado");
   try {
     const imagem = await blobParaDataUrl(await imagemViagem(v));
     janela.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Ficha de viagem ${esc(v.data)}</title>
     <style>
-      @page { size: A4 portrait; margin: 0; }
-      html, body { margin: 0; padding: 0; width: 210mm; height: 297mm; background: #fff; overflow: hidden; }
-      img { display: block; width: 210mm; height: 297mm; }
+      @page { size: A4 landscape; margin: 0; }
+      html, body { margin: 0; padding: 0; width: 297mm; height: 210mm; background: #fff; overflow: hidden; }
+      img { display: block; width: 297mm; height: 210mm; }
       @media print { img { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
     </style></head><body>
     <img src="${imagem}" alt="Ficha de viagem">
@@ -388,7 +354,7 @@ export async function compartilharViagem(v: Viagem) {
   if (navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file] }); return; } catch (e) { if ((e as Error).name === "AbortError") return; }
   }
-  // Computador: baixa a imagem A4 retrato e abre o WhatsApp para anexá-la manualmente.
+  // Computador: baixa a imagem paisagem e abre o WhatsApp para anexá-la manualmente.
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a"); a.href = url; a.download = file.name; a.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);

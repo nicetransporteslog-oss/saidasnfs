@@ -1,4 +1,4 @@
-/** Imagem do resumo de peso expedido por dia, no padrão visual do dashboard. */
+/** Imagem do resumo de peso expedido por dia, no padrão visual do dashboard, em A4 paisagem. */
 
 export type LinhaPesoDia = { data: string; peso: number; nfs: number; viagens: number; veiculos: number };
 export type ResumoPesoDia = {
@@ -39,11 +39,12 @@ function caminhoArredondado(g: CanvasRenderingContext2D, x: number, y: number, w
 export async function imagemPesoPorDia(r: ResumoPesoDia): Promise<Blob> {
   if (document.fonts?.ready) await document.fonts.ready;
 
-  const W = 1080;
-  const M = 48;
-  const alturaLinha = 32;
-  const inicioTabela = 448;
-  const H = inicioTabela + 62 + r.linhas.length * alturaLinha + 76;
+  const W = 1123;
+  const H = 794;
+  const M = 32;
+  const inicioTabela = 300;
+  const limiteTabela = H - 70;
+  const alturaLinha = Math.max(9, Math.min(28, (limiteTabela - inicioTabela - 42) / Math.max(r.linhas.length, 1)));
   const c = document.createElement("canvas");
   c.width = W; c.height = H;
   const g = c.getContext("2d")!;
@@ -63,29 +64,29 @@ export async function imagemPesoPorDia(r: ResumoPesoDia): Promise<Blob> {
   g.fillStyle = brilho2; g.fillRect(0, 0, W, H);
 
   // Cabeçalho.
-  const cabecalho = g.createLinearGradient(0, 0, W, 220);
+  const cabecalho = g.createLinearGradient(0, 0, W, 130);
   cabecalho.addColorStop(0, "#2d6cff"); cabecalho.addColorStop(0.58, "#7b2ff7"); cabecalho.addColorStop(1, "#f72585");
   g.save();
-  caminhoArredondado(g, 0, 0, W, 220, 24);
+  caminhoArredondado(g, 0, 0, W, 130, 18);
   g.fillStyle = cabecalho; g.fill();
   g.restore();
   g.fillStyle = branco;
-  g.font = "bold 42px 'Barlow Condensed', 'Segoe UI', sans-serif";
-  g.fillText("PESO EXPEDIDO POR DIA", M, 76);
-  g.font = "bold 22px 'Barlow', 'Segoe UI', sans-serif";
-  g.fillText(frasePorHorario(), M, 116);
+  g.font = "bold 34px 'Barlow Condensed', 'Segoe UI', sans-serif";
+  g.fillText("PESO EXPEDIDO POR DIA", M, 56);
+  g.font = "bold 18px 'Barlow', 'Segoe UI', sans-serif";
+  g.fillText(frasePorHorario(), M, 90);
   const primeiro = r.linhas[0];
   const ultimo = r.linhas[r.linhas.length - 1];
   const periodo = primeiro && ultimo ? `${dataBR(primeiro.data)} a ${dataBR(ultimo.data)}` : "Sem dados no filtro";
-  g.font = "16px 'Barlow', 'Segoe UI', sans-serif";
+  g.font = "13px 'Barlow', 'Segoe UI', sans-serif";
   g.fillStyle = "rgba(255,255,255,0.88)";
-  g.fillText(`NC Service · Dashboard de Expedição · ${periodo}`, M, 152);
+  g.fillText(`NC Service · Dashboard de Expedição · ${periodo}`, M, 116);
   g.fillStyle = laranja;
-  g.fillRect(M, 174, 120, 5);
+  g.fillRect(M, 124, 120, 4);
   g.fillStyle = ciano;
-  g.fillRect(M + 126, 174, 70, 5);
+  g.fillRect(M + 126, 124, 70, 4);
   g.fillStyle = magenta;
-  g.fillRect(M + 202, 174, 45, 5);
+  g.fillRect(M + 202, 124, 45, 4);
 
   // Cards com os totais do período.
   const cartoes = [
@@ -98,53 +99,53 @@ export async function imagemPesoPorDia(r: ResumoPesoDia): Promise<Blob> {
   cartoes.forEach((cartao, i) => {
     const x = M + i * (larguraCartao + 14);
     g.save();
-    caminhoArredondado(g, x, 254, larguraCartao, 104, 14);
+    caminhoArredondado(g, x, 170, larguraCartao, 80, 12);
     g.fillStyle = "rgba(255,255,255,0.09)"; g.fill();
     g.strokeStyle = "rgba(255,255,255,0.22)"; g.lineWidth = 1; g.stroke();
     g.restore();
     g.fillStyle = cartao.cor;
-    g.fillRect(x, 254, 4, 104);
+    g.fillRect(x, 170, 4, 80);
     g.fillStyle = cinza;
-    g.font = "bold 13px 'Barlow', 'Segoe UI', sans-serif";
-    g.fillText(cartao.rotulo, x + 16, 284);
+    g.font = "bold 11px 'Barlow', 'Segoe UI', sans-serif";
+    g.fillText(cartao.rotulo, x + 14, 192);
     g.fillStyle = branco;
-    g.font = "bold 26px 'Barlow Condensed', 'Segoe UI', sans-serif";
-    g.fillText(cartao.valor, x + 16, 322);
+    g.font = "bold 22px 'Barlow Condensed', 'Segoe UI', sans-serif";
+    g.fillText(cartao.valor, x + 14, 226);
   });
   g.fillStyle = cinza;
-  g.font = "15px 'Barlow', 'Segoe UI', sans-serif";
-  g.fillText(`Clientes atendidos: ${fmt(r.clientes)}   ·   Motoristas ativos: ${fmt(r.motoristas)}`, M, 398);
+  g.font = "13px 'Barlow', 'Segoe UI', sans-serif";
+  g.fillText(`Clientes atendidos: ${fmt(r.clientes)}   ·   Motoristas ativos: ${fmt(r.motoristas)}`, M, 272);
 
   // Tabela dia a dia.
   const direita = W - M;
   const xData = M;
-  const xPeso = M + 320;
+  const xPeso = M + 300;
   const xViagens = M + 560;
-  const xNfs = M + 720;
-  const xVeiculos = M + 860;
+  const xNfs = M + 760;
+  const xVeiculos = M + 940;
   const dir = (s: string, px: number, py: number) => g.fillText(s, px - g.measureText(s).width, py);
 
   g.fillStyle = "rgba(255,255,255,0.10)";
-  g.fillRect(M, inicioTabela, W - M * 2, 46);
+  g.fillRect(M, inicioTabela, W - M * 2, 42);
   g.fillStyle = branco;
-  g.font = "bold 13px 'Barlow', 'Segoe UI', sans-serif";
-  g.fillText("DATA", xData + 12, inicioTabela + 29);
-  dir("PESO (KG)", xPeso, inicioTabela + 29);
-  dir("VIAGENS", xViagens, inicioTabela + 29);
-  dir("NFS", xNfs, inicioTabela + 29);
-  dir("VEÍCULOS", xVeiculos, inicioTabela + 29);
+  g.font = "bold 12px 'Barlow', 'Segoe UI', sans-serif";
+  g.fillText("DATA", xData + 12, inicioTabela + 27);
+  dir("PESO (KG)", xPeso, inicioTabela + 27);
+  dir("VIAGENS", xViagens, inicioTabela + 27);
+  dir("NFS", xNfs, inicioTabela + 27);
+  dir("VEÍCULOS", xVeiculos, inicioTabela + 27);
 
   r.linhas.forEach((linha, i) => {
-    const y = inicioTabela + 46 + i * alturaLinha;
+    const y = inicioTabela + 42 + i * alturaLinha;
     if (i % 2 === 0) { g.fillStyle = "rgba(255,255,255,0.045)"; g.fillRect(M, y, W - M * 2, alturaLinha); }
-    const base = y + 21;
-    g.font = "bold 15px 'Barlow', 'Segoe UI', sans-serif";
+    const base = y + Math.max(11, Math.min(alturaLinha - 2, alturaLinha * 0.7));
+    g.font = "bold 12px 'Barlow', 'Segoe UI', sans-serif";
     g.fillStyle = branco;
     g.fillText(dataBR(linha.data), xData + 12, base);
     g.fillStyle = i === 0 ? "#ffffff" : "#eef2f5";
-    g.font = "bold 16px 'Barlow Condensed', 'Segoe UI', sans-serif";
+    g.font = "bold 13px 'Barlow Condensed', 'Segoe UI', sans-serif";
     dir(fmt(linha.peso, 2), xPeso, base);
-    g.font = "15px 'Barlow', 'Segoe UI', sans-serif";
+    g.font = "12px 'Barlow', 'Segoe UI', sans-serif";
     dir(fmt(linha.viagens), xViagens, base);
     dir(fmt(linha.nfs), xNfs, base);
     dir(fmt(linha.veiculos), xVeiculos, base);

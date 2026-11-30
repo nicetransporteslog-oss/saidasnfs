@@ -1039,7 +1039,7 @@ div.cartao-azul-corpo div.nota-adicionada button[role="checkbox"][data-state="ch
 }
 div.cartao-azul-corpo div.nota-adicionada button[role="switch"][data-state="checked"] span { background: #ffffff !important; }
 
-/* A aba Programação gera sua própria folha A4; esconde controles de edição na impressão do navegador. */
+/* A aba Programação gera sua própria folha A4 paisagem; esconde controles de edição na impressão do navegador. */
 @media print {
   .no-print { display: none !important; }
 }
