@@ -117,8 +117,7 @@ export default function Programacao({ viagens, listas, onAdicionarLocal }: {
       if (!nome) continue;
       const duplicata = pessoaDuplicada(linhas, campo, nome, linha.placa);
       if (duplicata) {
-        toast.error(`${campo === "motorista" ? "Motorista" : "Ajudante"} ${nome} já está em ${duplicata} nesta data`);
-        return;
+        toast.warning(`${campo === "motorista" ? "Motorista" : "Ajudante"} ${nome} já está sendo usado em ${duplicata} nesta data`);
       }
     }
     const chave = chavePlaca(linha.placa);
