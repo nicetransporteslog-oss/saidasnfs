@@ -192,7 +192,7 @@ export async function imagemProgramacao({ data, linhas, tipos }: ProgramacaoComp
     g.beginPath(); g.moveTo(x, y + 18); g.lineTo(x + larguraTabela, y + 18); g.stroke();
 
     // Motorista e ajudante em destaque: fonte maior e negrito no compartilhamento.
-    g.font = "bold 11px Barlow, sans-serif";
+    g.font = "bold 13px Barlow, sans-serif";
     g.fillStyle = azul;
     g.fillText(cortar(g, linha.motorista, 114), x + 3, y + 32);
     g.fillText(cortar(g, linha.ajudante, 114), x + 123, y + 32);
