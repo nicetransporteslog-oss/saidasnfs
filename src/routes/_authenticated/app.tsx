@@ -20,6 +20,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { CampoData, ListaSuspensa, LocalPicker, Upload } from "@/components/campos";
 import { BotaoLimpar } from "@/components/BotaoLimpar";
 import Programacao from "@/components/Programacao";
+import AvisoRodizio from "@/components/AvisoRodizio";
 import { Ajudante, LocalEntrega, Motorista, PlacaVeiculo } from "@/components/Identificacao";
 import { LeitorDanfe, type ResultadoLeitura } from "@/components/LeitorDanfe";
 import { adicionarCodigo } from "@/lib/codigos-barras";
@@ -467,6 +468,7 @@ function App() {
         </div>
         <div className="hazard" />
       </header>
+      <AvisoRodizio />
       <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); recarregarDados(); }} className="mx-auto w-full max-w-[1920px] px-3 pt-4 sm:px-5 lg:px-8">
         <TabsList ref={navTabsRef} data-pronto={indicadorPronto ? "true" : "false"} className="app-nav fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-4 rounded-none border-t-2 border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:grid-cols-7 md:rounded-xl md:border-2 md:p-1.5 md:shadow-sm">
           <span aria-hidden="true" className="app-nav-indicador" />
