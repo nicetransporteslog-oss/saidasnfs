@@ -13,7 +13,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 /** Dashboard escuro no formato do arquivo dashboard_saidas_junho2026.html. */
 const COR = {
   texto: "#ffffff", dim: "#ffffff", laranja: "#ff6b35", laranja2: "#ffb703",
-  aco: "#00e5ff", ok: "#39ff14", warn: "#ffd166", ruim: "#f72585", grid: "rgba(255,255,255,0.10)",
+  aco: "#00e5ff", ok: "#39ff14", warn: "#ffd166", ruim: "#f72585", grid: "rgba(15,23,42,0.12)",
 };
 /** Paleta do KPI de barras: verde, azul, amarelo, roxo e rosa (cores do print de referência). */
 const CORES_BARRAS = ["#50CD89", "#009EF7", "#FFC700", "#7239EA", "#F1416C"];
@@ -462,11 +462,11 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={dados.porDia} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={COR.grid} vertical={false} />
-                  <XAxis dataKey="data" tickFormatter={diaCurto} tick={{ fill: "#ffffff", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} />
-                  <YAxis yAxisId="peso" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#ffffff", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} width={mobile ? 34 : 42} />
-                  <YAxis yAxisId="viagens" orientation="right" allowDecimals={false} tick={{ fill: "#ffffff", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} width={mobile ? 24 : 28} />
+                  <XAxis dataKey="data" tickFormatter={diaCurto} tick={{ fill: "#334155", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} />
+                  <YAxis yAxisId="peso" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#334155", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} width={mobile ? 34 : 42} />
+                  <YAxis yAxisId="viagens" orientation="right" allowDecimals={false} tick={{ fill: "#334155", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} width={mobile ? 24 : 28} />
                   <Tooltip {...dica} formatter={(valor: number, nome: string) => [nome === "Viagens" ? fmt(valor) : fmt(valor, 2), nome]} />
-                  <Legend wrapperStyle={{ color: "#ffffff", fontSize: mobile ? 10 : 11 }} />
+                  <Legend wrapperStyle={{ color: "#334155", fontSize: mobile ? 10 : 11 }} />
                   <Bar yAxisId="peso" dataKey="peso" name="Peso (kg)" radius={[4, 4, 0, 0]}>
                     {dados.porDia.map((_, i) => <Cell key={i} fill={CORES_BARRAS[i % CORES_BARRAS.length]} />)}
                   </Bar>
@@ -496,8 +496,8 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={dados.porCliente.slice(0, 15)} layout="vertical" margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={COR.grid} horizontal={false} />
-                  <XAxis type="number" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#ffffff", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} />
-                  <YAxis type="category" dataKey="empresa" width={mobile ? 78 : 112} tick={{ fill: "#ffffff", fontSize: mobile ? 9 : 9.5 }} axisLine={false} tickLine={false} />
+                  <XAxis type="number" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#334155", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} />
+                  <YAxis type="category" dataKey="empresa" width={mobile ? 78 : 112} tick={{ fill: "#334155", fontSize: mobile ? 9 : 9.5 }} axisLine={false} tickLine={false} />
                   <Tooltip {...dica} formatter={(valor: number) => [fmt(valor, 2), "Peso (kg)"]} />
                   <Bar dataKey="peso" radius={[0, 4, 4, 0]} barSize={13}>
                     {dados.porCliente.slice(0, 15).map((_, i) => <Cell key={i} fill={CORES_BARRAS[i % CORES_BARRAS.length]} />)}
@@ -512,8 +512,8 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={dados.porMotorista.slice(0, 15)} layout="vertical" margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={COR.grid} horizontal={false} />
-                  <XAxis type="number" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#ffffff", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} />
-                  <YAxis type="category" dataKey="motorista" width={mobile ? 70 : 92} tick={{ fill: "#ffffff", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} />
+                  <XAxis type="number" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#334155", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} />
+                  <YAxis type="category" dataKey="motorista" width={mobile ? 70 : 92} tick={{ fill: "#334155", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} />
                   <Tooltip {...dica} formatter={(valor: number, _nome: string, props: { payload?: { viagens?: number } }) => [fmt(valor, 2), `Peso (kg) · ${props.payload?.viagens ?? 0} viagem(ns)`]} />
                   <Bar dataKey="peso" radius={[0, 4, 4, 0]} barSize={13}>
                     {dados.porMotorista.slice(0, 15).map((_, i) => <Cell key={i} fill={CORES_BARRAS[i % CORES_BARRAS.length]} />)}
@@ -531,7 +531,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
                     {dados.porProduto.map((p, i) => <Cell key={p.produto} fill={[COR.laranja, COR.aco, COR.warn, COR.ok][i % 4]} />)}
                   </Pie>
                   <Tooltip {...dica} formatter={(valor: number) => fmtKg(valor)} />
-                  <Legend wrapperStyle={{ color: "#ffffff", fontSize: mobile ? 9 : 10 }} />
+                  <Legend wrapperStyle={{ color: "#334155", fontSize: mobile ? 9 : 10 }} />
                 </PieChart>
               </ResponsiveContainer>
             </div>
@@ -543,12 +543,12 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={dados.porVeiculo} margin={{ top: mobile ? 18 : 24, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke={COR.grid} vertical={false} />
-                <XAxis dataKey="veiculo" tick={{ fill: "#ffffff", fontSize: mobile ? 8 : 9.5, textAnchor: "end" }} angle={mobile ? -50 : 0} textAnchor="end" interval={0} height={mobile ? 88 : 52} axisLine={false} tickLine={false} />
-                <YAxis tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#ffffff", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} width={mobile ? 34 : 42} />
+                <XAxis dataKey="veiculo" tick={{ fill: "#334155", fontSize: mobile ? 8 : 9.5, textAnchor: "end" }} angle={mobile ? -50 : 0} textAnchor="end" interval={0} height={mobile ? 88 : 52} axisLine={false} tickLine={false} />
+                <YAxis tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#334155", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} width={mobile ? 34 : 42} />
                 <Tooltip {...dica} formatter={(valor: number, _nome: string, props: { payload?: { viagens?: number; nfs?: number } }) => [fmt(valor, 2), `Peso (kg) · ${props.payload?.viagens ?? 0} viagem(ns) · ${props.payload?.nfs ?? 0} NFs`]} />
                 <Bar dataKey="peso" radius={[5, 5, 0, 0]} maxBarSize={34}>
                   {dados.porVeiculo.map((_, i) => <Cell key={i} fill={CORES_BARRAS[i % CORES_BARRAS.length]} />)}
-                  <LabelList dataKey="viagens" position="top" fill="#ffffff" fontSize={mobile ? 9 : 11} fontWeight={700} />
+                  <LabelList dataKey="viagens" position="top" fill="#334155" fontSize={mobile ? 9 : 11} fontWeight={700} />
                 </Bar>
               </BarChart>
             </ResponsiveContainer>

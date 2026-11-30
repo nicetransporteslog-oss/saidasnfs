@@ -659,10 +659,10 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
 /* Dashboard de expedição — formato do dashboard_saidas_junho2026.html */
 .dash-exp {
   --dash-bg: #f3f6fb;
-  --dash-painel: #121826;
-  --dash-linha: #2b3350;
-  --dash-texto: #ffffff;
-  --dash-dim: #ffffff;
+  --dash-painel: #ffffff;
+  --dash-linha: #d8dee9;
+  --dash-texto: #0f172a;
+  --dash-dim: #475569;
   --dash-laranja: #ff8a3d;
   --dash-laranja-2: #ffb35c;
   /* Transições dos KPIs: curva e tempos curtos, com direção por dígito. */
@@ -695,7 +695,7 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
 .dash-exp-marca h1 { font-size: 17px; margin: 0; letter-spacing: 0.3px; font-weight: 700; color: #0f172a; }
 .dash-exp-marca p { font-size: 12px; color: #475569; margin: 2px 0 0; text-transform: uppercase; letter-spacing: 0.5px; }
 .dash-exp-periodo {
-  display: flex; align-items: center; gap: 8px; font-size: 12px; color: #ffffff;
+  display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dash-texto);
   border: 1px solid var(--dash-linha); padding: 8px 14px; border-radius: 999px; background: var(--dash-painel);
 }
 .dash-exp-periodo i { width: 7px; height: 7px; border-radius: 50%; background: #3ddc97; box-shadow: 0 0 8px #3ddc97; }
@@ -845,7 +845,7 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
 .dash-painel { background: var(--dash-painel); border: 1px solid var(--dash-linha); border-radius: 12px; padding: 18px 18px 8px; margin-bottom: 16px; }
 .dash-painel-cabecalho { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
 .dash-painel-cabecalho h3 { font-size: 13.5px; margin: 0; font-weight: 700; letter-spacing: 0.2px; }
-.dash-painel-cabecalho span { font-size: 11px; color: #ffffff; }
+.dash-painel-cabecalho span { font-size: 11px; color: var(--dash-dim); }
 .dash-painel-acoes { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .dash-btn-compartilhar {
   display: inline-flex; align-items: center; gap: 6px;
@@ -871,7 +871,7 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
 .dash-tabela-controles { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
 .dash-ordenacao-mobile { display: none; }
 .dash-tabela-controles input {
-  background: #1a212b; border: 1px solid var(--dash-linha); color: var(--dash-texto);
+  background: #ffffff; border: 1px solid var(--dash-linha); color: var(--dash-texto);
   padding: 9px 12px; border-radius: 8px; font-size: 13px; outline: none; min-width: 240px;
 }
 .dash-tabela-controles input:focus { border-color: var(--dash-laranja); }
@@ -883,7 +883,7 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
   width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent;
   color: var(--dash-texto); cursor: pointer;
 }
-.dash-btn-limpar:hover { background: rgba(255, 255, 255, 0.14); }
+.dash-btn-limpar:hover { background: rgba(15, 23, 42, 0.08); }
 .dash-tabela-rolagem { max-height: 420px; overflow-y: auto; border-radius: 8px; }
 .dash-tabela { width: 100%; border-collapse: collapse; font-size: 13px; }
 .dash-tabela thead th {
@@ -891,15 +891,15 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
   text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--dash-linha);
   cursor: pointer; user-select: none; position: sticky; top: 0; background: var(--dash-painel);
 }
-.dash-tabela thead th:hover { color: var(--dash-laranja-2); }
+.dash-tabela thead th:hover { color: #a3500b; }
 .dash-tabela .num, .dash-tabela td.num { text-align: right; }
-.dash-tabela tbody td { padding: 9px 12px; border-bottom: 1px solid #1f2731; }
+.dash-tabela tbody td { padding: 9px 12px; border-bottom: 1px solid var(--dash-linha); }
 .dash-tabela tbody tr:hover { background: rgba(255, 138, 61, 0.05); }
 .dash-tabela tfoot td { padding: 10px 12px; border-top: 2px solid var(--dash-linha); font-weight: 900; }
 .dash-barra-linha { display: flex; align-items: center; gap: 8px; }
-.dash-barra { flex: 1; height: 6px; background: #1f2731; border-radius: 4px; overflow: hidden; max-width: 120px; }
+.dash-barra { flex: 1; height: 6px; background: #e2e8f0; border-radius: 4px; overflow: hidden; max-width: 120px; }
 .dash-barra i { display: block; height: 100%; background: linear-gradient(90deg, var(--dash-laranja), var(--dash-laranja-2)); border-radius: 4px; }
-.dash-barra-pct { font-size: 11px; color: #ffffff; }
+.dash-barra-pct { font-size: 11px; color: var(--dash-texto); }
 .dash-vazio { text-align: center; color: var(--dash-dim); padding: 20px !important; }
 @media (max-width: 1200px) {
   .dash-kpis { grid-template-columns: repeat(3, 1fr); }
@@ -961,7 +961,7 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
     display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;
   }
   .dash-ordenacao-mobile button {
-    background: #1a212b; border: 1px solid var(--dash-linha); color: var(--dash-texto);
+    background: #ffffff; border: 1px solid var(--dash-linha); color: var(--dash-texto);
     border-radius: 999px; padding: 6px 9px; font-size: 11px; font-weight: 700; cursor: pointer;
   }
   .dash-barra { max-width: none; }
@@ -976,15 +976,15 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
   .lista-cartoes tbody, .lista-cartoes tfoot, .lista-cartoes tr, .lista-cartoes td { display: block; width: 100% !important; }
   .lista-cartoes tr {
     box-sizing: border-box; margin: 0 0 10px; padding: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.24); border-radius: 10px;
-    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--dash-linha); border-radius: 10px;
+    background: #f8fafc;
   }
   .lista-cartoes tfoot tr { border-color: var(--neon-blue); background: rgba(0, 229, 255, 0.08); }
   .lista-cartoes td {
     box-sizing: border-box; border: 0; padding: 5px 6px;
     text-align: left !important; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere;
   }
-  .lista-cartoes td + td { border-top: 1px solid rgba(255, 255, 255, 0.10); }
+  .lista-cartoes td + td { border-top: 1px solid var(--dash-linha); }
   .lista-cartoes td[data-label]:not([data-label=""])::before {
     content: attr(data-label) ":";
     display: block; margin-bottom: 2px; font-size: 10px;
