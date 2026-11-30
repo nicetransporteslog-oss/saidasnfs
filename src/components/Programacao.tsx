@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { CampoData, InputComSugestoes, ListaSuspensa } from "@/components/campos";
+import { CampoData, ListaSuspensa } from "@/components/campos";
 import { PlacaVeiculo } from "@/components/Identificacao";
 import { formatarPlaca, type Listas, type Viagem } from "@/lib/viagens";
 import {
@@ -65,11 +65,13 @@ function EditorTipo({ tipo, emUso, onSalvar, onExcluir }: {
   );
 }
 
-export default function Programacao({ viagens, listas, onAdicionarLocal }: {
+export default function Programacao({ viagens, listas, onAdicionarLocal, onAdicionarPessoa }: {
   viagens: Viagem[];
   listas: Listas;
   /** Persiste na lista mestra um local digitado que ainda não exista. */
   onAdicionarLocal?: (valor: string) => void;
+  /** Persiste na lista mestra um motorista/ajudante digitado que ainda não exista. */
+  onAdicionarPessoa?: (campo: "motorista" | "ajudante", valor: string) => void;
 }) {
   const [data, setData] = useState(hojeISO);
   const [tipos, setTipos] = useState<TipoProgramacao[]>([]);
@@ -255,8 +257,42 @@ export default function Programacao({ viagens, listas, onAdicionarLocal }: {
                 </div>
               </div>
               <div className="grid gap-1.5 sm:grid-cols-3 sm:items-end">
-                <div className="min-w-0 space-y-0.5 rounded p-1" style={linha.motorista ? { backgroundColor: corFundo } : undefined}><Label className="text-[9px] font-black">Motorista</Label><InputComSugestoes sugestoes={listas.motorista} aria-label={`Motorista de ${linha.placa}`} className="h-8 text-center text-[11px] font-black uppercase" placeholder="Motorista" value={linha.motorista} onChange={(e) => atualizar(linha, { motorista: e.target.value.toLocaleUpperCase("pt-BR") })} /></div>
-                <div className="min-w-0 space-y-0.5 rounded p-1" style={linha.ajudante ? { backgroundColor: corFundo } : undefined}><Label className="text-[9px] font-black">Ajudante</Label><InputComSugestoes sugestoes={listas.ajudante} aria-label={`Ajudante de ${linha.placa}`} className="h-8 text-center text-[11px] font-black uppercase" placeholder="Ajudante" value={linha.ajudante} onChange={(e) => atualizar(linha, { ajudante: e.target.value.toLocaleUpperCase("pt-BR") })} /></div>
+                <div className="min-w-0 space-y-0.5 rounded p-1" style={linha.motorista ? { backgroundColor: corFundo } : undefined}>
+                  <Label className="text-[9px] font-black">Motorista</Label>
+                  <ListaSuspensa
+                    valor={linha.motorista}
+                    opcoes={listas.motorista}
+                    aoMudar={(motorista) => atualizar(linha, { motorista })}
+                    aoAdicionar={(valor) => onAdicionarPessoa?.("motorista", valor)}
+                    permitirNovo
+                    compacto
+                    negrito
+                    className="justify-center text-center text-[11px]"
+                    placeholder="Selecione o motorista"
+                    rotuloBusca="Pesquisar motorista..."
+                    rotuloNovo="Novo motorista"
+                    mensagemSucesso="Motorista adicionado com sucesso"
+                    ariaLabel={`Motorista de ${linha.placa}`}
+                  />
+                </div>
+                <div className="min-w-0 space-y-0.5 rounded p-1" style={linha.ajudante ? { backgroundColor: corFundo } : undefined}>
+                  <Label className="text-[9px] font-black">Ajudante</Label>
+                  <ListaSuspensa
+                    valor={linha.ajudante}
+                    opcoes={listas.ajudante}
+                    aoMudar={(ajudante) => atualizar(linha, { ajudante })}
+                    aoAdicionar={(valor) => onAdicionarPessoa?.("ajudante", valor)}
+                    permitirNovo
+                    compacto
+                    negrito
+                    className="justify-center text-center text-[11px]"
+                    placeholder="Selecione o ajudante"
+                    rotuloBusca="Pesquisar ajudante..."
+                    rotuloNovo="Novo ajudante"
+                    mensagemSucesso="Ajudante adicionado com sucesso"
+                    ariaLabel={`Ajudante de ${linha.placa}`}
+                  />
+                </div>
                 <div className="min-w-0 space-y-0.5 rounded p-1" style={linha.tipoLocal ? { backgroundColor: corFundo } : undefined}>
                   <Label className="text-[9px] font-black">Tipo / Local</Label>
                   <div className="flex items-center gap-1">

@@ -484,7 +484,7 @@ function App() {
         </TabsList>
         <TabsContent value="dash"><Suspense fallback={<Carregando />}><Dashboard vs={viagens} listas={listas} motoristas={listas.motorista} locaisViagem={listas.localViagem} abastecimentosLimpos={abastecimentosLimpos} admin={admin} backupEmAndamento={backupEmAndamento} onBackup={enviarBackup} /></Suspense></TabsContent>
         <TabsContent value="kanban"><KanbanFrota viagens={viagens} /></TabsContent>
-        <TabsContent value="prog"><Programacao viagens={viagens} listas={listas} onAdicionarLocal={(valor) => adicionarNaLista("local", valor)} /></TabsContent>
+        <TabsContent value="prog"><Programacao viagens={viagens} listas={listas} onAdicionarLocal={(valor) => adicionarNaLista("local", valor)} onAdicionarPessoa={(campo, valor) => adicionarNaLista(campo, valor)} /></TabsContent>
         <TabsContent value="notas"><Notas vs={viagens} listas={listas} modoOrcamento={modoOrcamentoAtivo} onAlterarSituacao={alterarSituacao} onAdicionarSituacao={adicionarSituacao} onAdicionarLista={adicionarNaLista} onAtualizarOcr={atualizarOcrNota} diasComCadastro={viagens.map((v) => v.data)} /></TabsContent>
         <TabsContent value="novo"><Cadastro key={editando?.id ?? "nova"} listas={listas} inicial={editando} diasComCadastro={viagens.map((v) => v.data)} onCancel={() => { setEditando(null); setTab("lista"); }}
           onAdicionarLista={adicionarNaLista}
