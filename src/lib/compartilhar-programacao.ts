@@ -191,20 +191,22 @@ export async function imagemProgramacao({ data, linhas, tipos }: ProgramacaoComp
     g.strokeStyle = "#e2e8f0"; g.lineWidth = 1;
     g.beginPath(); g.moveTo(x, y + 18); g.lineTo(x + larguraTabela, y + 18); g.stroke();
 
-    // Motorista e ajudante em destaque: fonte maior e negrito no compartilhamento.
+    // Motorista e ajudante em destaque, centralizados nas respectivas colunas.
+    g.textAlign = "center";
     g.font = "bold 13px Barlow, sans-serif";
     g.fillStyle = azul;
-    g.fillText(cortar(g, linha.motorista, 114), x + 3, y + 32);
-    g.fillText(cortar(g, linha.ajudante, 114), x + 123, y + 32);
+    g.fillText(cortar(g, linha.motorista, 114), x + 60, y + 32);
+    g.fillText(cortar(g, linha.ajudante, 114), x + 180, y + 32);
 
     const nomeTipo = cortar(g, tipo?.nome || "—", 95);
     g.font = "bold 8px Barlow, sans-serif";
     const larguraBadge = Math.min(99, g.measureText(nomeTipo).width + 10);
-    arredondado(g, x + 243, y + 23, larguraBadge, 16, 4);
+    const xBadge = x + 240 + (105 - larguraBadge) / 2;
+    arredondado(g, xBadge, y + 23, larguraBadge, 16, 4);
     g.fillStyle = tipo?.fundo || "#e2e8f0";
     g.fill();
     g.fillStyle = tipo?.texto || "#0f172a";
-    g.fillText(nomeTipo, x + 248, y + 35);
+    g.fillText(nomeTipo, xBadge + larguraBadge / 2, y + 35);
 
     // Entregas em negrito, maior e centralizadas em cada coluna.
     g.font = "bold 10px Barlow, sans-serif";
@@ -234,9 +236,11 @@ export async function imagemProgramacao({ data, linhas, tipos }: ProgramacaoComp
 
     g.font = "bold 8px Barlow, sans-serif";
     g.fillStyle = cinza;
+    g.textAlign = "center";
     const [obs1, obs2] = duasLinhas(g, linha.observacao, 120);
-    g.fillText(cortar(g, obs1, 120), x + 949, y + 29);
-    if (obs2) g.fillText(cortar(g, obs2, 120), x + 949, y + 39);
+    g.fillText(cortar(g, obs1, 120), x + 1008, y + 29);
+    if (obs2) g.fillText(cortar(g, obs2, 120), x + 1008, y + 39);
+    g.textAlign = "left";
 
     g.fillStyle = "#e2e8f0";
     g.fillRect(x, y + alturaLinha - 1, larguraTabela, 1);
