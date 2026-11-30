@@ -769,7 +769,7 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, onModoD
   const notaAtual = f.nfs[indiceAtual] ?? nfVazia();
   const adicionadas = f.nfs.slice(0, indiceAtual);
   const renderNota = (n: NF, i: number, atual = false) => (
-    <div key={n.id ?? i} className="grid grid-cols-1 items-end gap-3 rounded-lg border-2 bg-card p-3 shadow-sm sm:grid-cols-3 lg:grid-cols-6">
+    <div key={n.id ?? i} className={`grid grid-cols-1 items-end gap-3 rounded-lg border-2 p-3 shadow-sm sm:grid-cols-3 lg:grid-cols-6 ${atual ? "bg-card" : "nota-adicionada"}`}>
       <div className="col-span-1 flex h-10 flex-wrap items-center gap-2 sm:col-span-3 lg:col-span-6">
         <span className="text-xs font-black uppercase">Documento</span>
         <div className="inline-flex overflow-hidden rounded-md border-2">

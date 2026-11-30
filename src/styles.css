@@ -1005,3 +1005,24 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
   .ficha-clara .cartao-azul-cabecalho > div:last-child > div { justify-content: flex-start; }
   .lista-itens .truncate { overflow: visible; text-overflow: clip; white-space: normal; }
 }
+
+/* Notas já adicionadas no Cadastro: fundo cinza claro para diferenciar da nota em preenchimento. */
+div.cartao-azul-corpo div.nota-adicionada {
+  background: #e9ecef !important;
+  color: #111111 !important;
+  border-color: #adb5bd !important;
+}
+div.cartao-azul-corpo div.nota-adicionada .text-muted-foreground { color: #495057 !important; }
+div.cartao-azul-corpo div.nota-adicionada .text-primary { color: #0b2a4a !important; }
+div.cartao-azul-corpo div.nota-adicionada input,
+div.cartao-azul-corpo div.nota-adicionada textarea,
+div.cartao-azul-corpo div.nota-adicionada [role="combobox"] {
+  background: #f8f9fa !important;
+  color: #111111 !important;
+  border-color: #adb5bd !important;
+}
+div.cartao-azul-corpo div.nota-adicionada button:not(.cartao-selecionado) {
+  background: #f8f9fa !important;
+  color: #111111 !important;
+  border-color: #adb5bd !important;
+}
