@@ -53,12 +53,13 @@ function resumoEntregas(linha: LinhaKanban): string {
   return itens.length ? itens.join(" · ") : "—";
 }
 
-function CartaoVeiculo({ linha, fase, arrastando, onArrastar, onFimArraste, onDetalhes }: {
+function CartaoVeiculo({ linha, fase, arrastando, onArrastar, onFimArraste, onMudarFase, onDetalhes }: {
   linha: LinhaKanban;
   fase: Fase;
   arrastando: boolean;
   onArrastar: () => void;
   onFimArraste: () => void;
+  onMudarFase: (fase: Fase) => void;
   onDetalhes: () => void;
 }) {
   const cor = COR_FASE[fase];
@@ -85,6 +86,17 @@ function CartaoVeiculo({ linha, fase, arrastando, onArrastar, onFimArraste, onDe
           <Plus className="h-4 w-4" />
         </button>
       </div>
+      <select
+        draggable={false}
+        aria-label={`Mudar fase de ${linha.placa}`}
+        title="Mudar fase do veículo"
+        className="mt-1 h-7 w-full rounded-md border border-primary/40 bg-primary/10 px-1 text-center text-[10px] font-bold text-foreground"
+        value={fase}
+        onMouseDown={(e) => e.stopPropagation()}
+        onChange={(e) => onMudarFase(e.target.value as Fase)}
+      >
+        {FASES.map((opcao) => <option key={opcao} value={opcao}>{opcao}</option>)}
+      </select>
       <div className="mt-1 space-y-0.5 text-[10px] font-bold uppercase leading-tight text-foreground">
         <p className="truncate">Motorista: {linha.motorista || "—"}</p>
         <p className="truncate">Ajudante: {linha.ajudante || "—"}</p>
@@ -222,7 +234,7 @@ export default function KanbanFrota({ viagens }: { viagens: Viagem[] }) {
       <Card className="cartao-azul">
         <div className="cartao-azul-cabecalho">
           <div className="flex items-center gap-2"><CalendarDays className="h-5 w-5" /><p className="font-display text-sm font-black uppercase tracking-wide">Kanban Frota</p></div>
-          <span className="text-xs opacity-80">{PLACAS_PROGRAMACAO.length} veículos · arraste para mudar a fase</span>
+          <span className="text-xs opacity-80">{PLACAS_PROGRAMACAO.length} veículos · arraste ou use o seletor para mudar a fase</span>
         </div>
         <CardContent className="cartao-azul-corpo p-2">
           <div className="flex flex-wrap items-end gap-1.5">
@@ -271,6 +283,7 @@ export default function KanbanFrota({ viagens }: { viagens: Viagem[] }) {
                     arrastando={arrastando === chavePlaca(linha.placa)}
                     onArrastar={() => setArrastando(chavePlaca(linha.placa))}
                     onFimArraste={() => { setArrastando(null); setFaseSobre(null); }}
+                    onMudarFase={(nova) => mudarFase(chavePlaca(linha.placa), nova)}
                     onDetalhes={() => setDetalhes(chavePlaca(linha.placa))}
                   />
                 ))}
