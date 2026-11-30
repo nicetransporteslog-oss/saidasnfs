@@ -65,10 +65,15 @@ function nfVazia(): NfKanban {
   return { nf: "", qtde: 0, peso: 0, cliente: "", local: "", tipo: "", conferida: false, valor: 0, obs: "" };
 }
 
-function inicializarDia(viagens: Viagem[]): DiaKanban {
+function viagensDoDia(viagens: Viagem[], data: string): Viagem[] {
+  return viagens.filter((v) => v.data === data);
+}
+
+function inicializarDia(viagens: Viagem[], data: string): DiaKanban {
+  const doDia = viagensDoDia(viagens, data);
   return {
     veiculos: PLACAS_FROTA.map((placa) => {
-      const origem = viagens.find((v) => formatarPlaca(v.veiculo) === formatarPlaca(placa));
+      const origem = doDia.find((v) => formatarPlaca(v.veiculo) === formatarPlaca(placa));
       return {
         placa,
         fase: "Aguardando Nota" as FaseKanban,
@@ -81,10 +86,11 @@ function inicializarDia(viagens: Viagem[]): DiaKanban {
 }
 
 /** Preenche motorista/ajudante/NFs a partir dos cadastros quando o dia ainda não foi editado. */
-function sincronizarComCadastros(dia: DiaKanban, viagens: Viagem[]): DiaKanban {
+function sincronizarComCadastros(dia: DiaKanban, viagens: Viagem[], data: string): DiaKanban {
+  const doDia = viagensDoDia(viagens, data);
   let alterou = false;
   const veiculos = dia.veiculos.map((v) => {
-    const origem = viagens.find((x) => formatarPlaca(x.veiculo) === formatarPlaca(v.placa));
+    const origem = doDia.find((x) => formatarPlaca(x.veiculo) === formatarPlaca(v.placa));
     if (!origem) return v;
     const motorista = v.motorista || origem.motorista;
     const ajudante = v.ajudante || origem.ajudante;
@@ -253,7 +259,7 @@ export default function KanbanFrota({ viagens, listas }: { viagens: Viagem[]; li
     if (!carregado) return;
     setEstado((anterior) => {
       if (anterior[data]) return anterior;
-      return { ...anterior, [data]: inicializarDia(viagens) };
+      return { ...anterior, [data]: inicializarDia(viagens, data) };
     });
   }, [data, carregado, viagens]);
 
@@ -262,17 +268,17 @@ export default function KanbanFrota({ viagens, listas }: { viagens: Viagem[]; li
     setEstado((anterior) => {
       const dia = anterior[data];
       if (!dia) return anterior;
-      const sincronizado = sincronizarComCadastros(dia, viagens);
+      const sincronizado = sincronizarComCadastros(dia, viagens, data);
       return sincronizado === dia ? anterior : { ...anterior, [data]: sincronizado };
     });
   }, [viagens, data, carregado]);
 
-  const dia = estado[data] ?? inicializarDia(viagens);
+  const dia = estado[data] ?? inicializarDia(viagens, data);
   const veiculos = dia.veiculos;
 
   const atualizarVeiculo = (placa: string, patch: Partial<VeiculoKanban>) => {
     setEstado((anterior) => {
-      const atual = anterior[data] ?? inicializarDia(viagens);
+      const atual = anterior[data] ?? inicializarDia(viagens, data);
       return {
         ...anterior,
         [data]: {
@@ -289,7 +295,7 @@ export default function KanbanFrota({ viagens, listas }: { viagens: Viagem[]; li
   };
 
   const salvarNf = (placa: string, nf: NfKanban, indice?: number | undefined) => {
-    const atual = estado[data] ?? inicializarDia(viagens);
+    const atual = estado[data] ?? inicializarDia(viagens, data);
     const veiculo = atual.veiculos.find((v) => v.placa === placa);
     if (!veiculo) return;
     const nfs = [...veiculo.nfs];
@@ -301,7 +307,7 @@ export default function KanbanFrota({ viagens, listas }: { viagens: Viagem[]; li
   };
 
   const removerNf = (placa: string, indice: number) => {
-    const atual = estado[data] ?? inicializarDia(viagens);
+    const atual = estado[data] ?? inicializarDia(viagens, data);
     const veiculo = atual.veiculos.find((v) => v.placa === placa);
     if (!veiculo) return;
     atualizarVeiculo(placa, { nfs: veiculo.nfs.filter((_, i) => i !== indice) });
