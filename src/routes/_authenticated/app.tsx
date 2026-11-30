@@ -18,6 +18,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CampoData, ListaSuspensa, LocalPicker, Upload } from "@/components/campos";
+import { BotaoLimpar } from "@/components/BotaoLimpar";
 import { Ajudante, LocalEntrega, Motorista, PlacaVeiculo } from "@/components/Identificacao";
 import { LeitorDanfe, type ResultadoLeitura } from "@/components/LeitorDanfe";
 import { adicionarCodigo } from "@/lib/codigos-barras";
@@ -598,14 +599,11 @@ function Dashboard({ vs, listas, motoristas, locaisViagem, abastecimentosLimpos,
           negrito
           className="sm:w-44"
         />
-        <button
-          type="button"
-          onClick={() => { setMes("todos"); setCam("todos"); setProduto("todos"); setLocal("todos"); setDia(null); setLonga("todas"); setMotorista("todos"); }}
-          className="cartao-azul col-span-2 flex h-10 w-full items-center justify-center gap-2 px-3 text-[clamp(10px,calc(0.6vw+7px),12px)] font-black uppercase transition hover:bg-primary hover:text-primary-foreground sm:col-span-1 sm:w-44"
-          title="Limpar pesquisa"
-        >
-          <BrushCleaning style={{ width: "clamp(12px,calc(0.6vw+8px),16px)", height: "clamp(12px,calc(0.6vw+8px),16px)" }} />Limpar pesquisa
-        </button>
+        <BotaoLimpar
+          tipo="pesquisa"
+          className="cartao-azul col-span-2 h-10 w-full justify-center px-3 text-[clamp(10px,calc(0.6vw+7px),12px)] font-black uppercase transition hover:bg-primary hover:text-primary-foreground sm:col-span-1 sm:w-44"
+          aoLimpar={() => { setMes("todos"); setCam("todos"); setProduto("todos"); setLocal("todos"); setDia(null); setLonga("todas"); setMotorista("todos"); }}
+        />
         {admin && (
           <Button
             type="button"
@@ -894,7 +892,7 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, onModoD
               <h3 className="font-display text-sm font-black uppercase text-primary">Notas e orçamentos <span className="ml-1">({adicionadas.length})</span></h3>
               <div className="flex items-center gap-2">
                 <Button className="h-9 flex items-center gap-1.5" variant="outline" onClick={() => setLeitorAberto(true)} title="Ler DANFE ou orçamento e preencher o documento"><ScanLine className="h-4 w-4" />Ler documento</Button>
-                <Button className="h-9 flex items-center gap-1.5" variant="ghost" onClick={limparNotaAtual} title="Limpar dados da nota atual"><BrushCleaning className="h-4 w-4" />Limpar dados</Button>
+                <BotaoLimpar tipo="dados" className="h-9" titulo="Limpar dados da nota atual" aoLimpar={limparNotaAtual} />
                 <Button className="h-9 flex items-center gap-1.5 bg-black text-white font-bold hover:bg-black hover:text-white" variant="outline" onClick={adicionarNota}><Plus className="h-4 w-4" />Adicionar</Button>
               </div>
             </div>
@@ -971,7 +969,7 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, onModoD
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-display text-sm font-black uppercase text-primary">Abastecimento <span className="ml-1">({abastAdicionados.length})</span></h3>
               <div className="flex items-center gap-2">
-                <Button className="h-9 flex items-center gap-1.5" variant="ghost" onClick={limparAbastecimentoAtual} title="Limpar dados do abastecimento atual"><BrushCleaning className="h-4 w-4" />Limpar dados</Button>
+                <BotaoLimpar tipo="dados" className="h-9" titulo="Limpar dados do abastecimento atual" aoLimpar={limparAbastecimentoAtual} />
                 <Button className="h-9 flex items-center gap-1.5 bg-black text-white font-bold hover:bg-black hover:text-white" variant="outline" onClick={adicionarAbastecimento}><Plus className="h-4 w-4" />Adicionar</Button>
               </div>
             </div>
@@ -1036,7 +1034,7 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
             placeholder="Pesquisar local..." rotuloBusca="Pesquisar local..." permitirNovo rotuloNovo="Novo local" mensagemSucesso="Filtro aplicado"
             aoAdicionar={(v) => onAdicionarLista("local", v)} />
         </div>
-        <Button variant="outline" className="h-10 self-end gap-2" onClick={() => { setQ(""); setNota(""); setMes("todos"); setData(""); setVeic(""); setLocal(""); }}><BrushCleaning className="h-4 w-4" />Limpar</Button>
+        <BotaoLimpar tipo="pesquisa" className="h-10 self-end" aoLimpar={() => { setQ(""); setNota(""); setMes("todos"); setData(""); setVeic(""); setLocal(""); }} />
       </CardContent></Card>
       <ListaSuspensa ariaLabel="Buscar registro" valor={q} opcoes={sugestoes} aoMudar={setQ}
         placeholder="Buscar placa, motorista, NF, cliente, local..." rotuloBusca="Buscar placa, motorista, NF, cliente, local..."
@@ -1120,7 +1118,7 @@ function Notas({ vs, listas, modoOrcamento, onAlterarSituacao, onAdicionarSituac
               aoMudar={(v) => setMes(v ? mesDeRotulo(v) : "todos")} placeholder="Todos os meses" rotuloBusca="Pesquisar mês..." />
           </div>
           <div className="space-y-1"><Label>Data</Label><CampoData value={data} onChange={setData} diasComCadastro={diasComCadastro} /></div>
-          <Button variant="outline" className="h-10 self-end flex items-center gap-1.5" onClick={() => { setNota(""); setVeic(""); setLocal(""); setMes("todos"); setData(""); }}><BrushCleaning className="h-4 w-4" />Limpar pesquisa</Button>
+          <BotaoLimpar tipo="pesquisa" className="h-10 self-end" aoLimpar={() => { setNota(""); setVeic(""); setLocal(""); setMes("todos"); setData(""); }} />
         </CardContent>
       </Card>
       <Card className="cartao-azul">
