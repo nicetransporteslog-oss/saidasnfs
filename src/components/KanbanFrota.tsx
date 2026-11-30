@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { CampoData } from "@/components/campos";
+import { PlacaVeiculo } from "@/components/Identificacao";
 import {
   carregarDiasProgramacao, chavePlaca, faseProgramacao, formatarPeso, linhaVazia,
   pesoCarregado, PLACAS_PROGRAMACAO, type LinhaProgramacao,
@@ -70,15 +71,13 @@ function CartaoVeiculo({ linha, fase, arrastando, onArrastar, onFimArraste, onDe
         onArrastar();
       }}
       onDragEnd={onFimArraste}
-      className={cn("cursor-grab rounded-lg border-2 bg-card/90 p-2 shadow-sm", cor.borda, arrastando && "opacity-50")}
+      className={cn("cursor-grab rounded-lg border-2 bg-card/90 p-2 font-bold shadow-sm", cor.borda, arrastando && "opacity-50")}
     >
-      <div className="flex items-start gap-1">
-        <span className="min-w-0 flex-1 truncate font-display text-base font-black uppercase leading-tight text-foreground" title={linha.placa}>
-          {linha.placa}
-        </span>
+      <div className="relative flex justify-center">
+        <PlacaVeiculo texto={linha.placa} compacta />
         <button
           type="button"
-          className="shrink-0 rounded-md border border-primary/40 bg-primary/10 p-1 text-primary hover:bg-primary/20"
+          className="absolute right-0 top-0 rounded-md border border-primary/40 bg-primary/10 p-1 text-primary hover:bg-primary/20"
           onClick={onDetalhes}
           aria-label={`Ver detalhes de ${linha.placa}`}
           title="Ver notas e detalhes"
@@ -95,24 +94,41 @@ function CartaoVeiculo({ linha, fase, arrastando, onArrastar, onFimArraste, onDe
   );
 }
 
-function ModalDetalhes({ linha, fase, onFechar }: { linha: LinhaKanban; fase: Fase; onFechar: () => void }) {
+function ModalDetalhes({ linha, fase, onMudarFase, onFechar }: {
+  linha: LinhaKanban;
+  fase: Fase;
+  onMudarFase: (fase: Fase) => void;
+  onFechar: () => void;
+}) {
   const cor = COR_FASE[fase];
   const pesoNfs = linha.nfs.reduce((total, n) => total + (Number(n.peso) || 0), 0);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onFechar(); }}>
-      <div className="max-h-[85vh] w-full max-w-2xl space-y-3 overflow-y-auto rounded-xl border-2 border-primary/60 bg-card p-3 shadow-2xl" role="dialog" aria-modal="true" aria-label={`Detalhes do veículo ${linha.placa}`}>
+      <div className="max-h-[85vh] w-full max-w-2xl space-y-3 overflow-y-auto rounded-xl border-2 border-primary/60 bg-card p-3 font-bold shadow-2xl" role="dialog" aria-modal="true" aria-label={`Detalhes do veículo ${linha.placa}`}>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-border/60 pb-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-display text-lg font-black uppercase text-foreground">{linha.placa}</span>
+            <PlacaVeiculo texto={linha.placa} compacta />
             <span className={cn("rounded border px-1.5 py-0.5 text-[10px] font-black uppercase", cor.borda, cor.texto)}>{fase}</span>
             <span className="text-[11px] font-bold text-muted-foreground">{linha.nfs.length} NF · {kg(pesoNfs)}</span>
           </div>
-          <Button size="icon" variant="ghost" className="h-8 w-8" onClick={onFechar} aria-label="Fechar"><X className="h-4 w-4" /></Button>
+          <div className="flex items-center gap-1.5">
+            <Label className="text-[10px] font-black">Opção Kanban</Label>
+            <select
+              aria-label={`Opção Kanban de ${linha.placa}`}
+              className="h-8 rounded-md border border-input bg-background px-2 text-[11px] font-bold text-foreground"
+              value={fase}
+              onChange={(e) => onMudarFase(e.target.value as Fase)}
+            >
+              {FASES.map((opcao) => <option key={opcao} value={opcao}>{opcao}</option>)}
+            </select>
+            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={onFechar} aria-label="Fechar"><X className="h-4 w-4" /></Button>
+          </div>
         </div>
 
         <section className="space-y-1.5">
           <h3 className="text-[11px] font-black uppercase text-primary">Programação</h3>
           <div className="grid gap-1 rounded-md border border-border/60 bg-background/40 p-2 text-[11px] sm:grid-cols-2">
+            <p className="flex items-center gap-2">Placa: <PlacaVeiculo texto={linha.placa} mini /></p>
             <p>Motorista: <strong className="uppercase">{linha.motorista || "—"}</strong></p>
             <p>Ajudante: <strong className="uppercase">{linha.ajudante || "—"}</strong></p>
             <p>Tipo/local: <strong className="uppercase">{linha.tipoLocal || "—"}</strong></p>
@@ -139,7 +155,10 @@ function ModalDetalhes({ linha, fase, onFechar }: { linha: LinhaKanban; fase: Fa
           {linha.nfs.length === 0 && <p className="rounded-md border border-dashed border-border/60 p-4 text-center text-[11px] text-muted-foreground">Nenhuma nota fiscal para este veículo na data.</p>}
           {linha.nfs.map((n, i) => (
             <div key={n.id ?? `${n.nf}-${i}`} className="space-y-0.5 rounded-md border border-border/60 bg-background/40 p-2 text-[11px]">
-              <p><strong className="uppercase">NF {n.nf || "—"}</strong> · {kg(n.peso)} · {n.qtde || 0} volume(s)</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <PlacaVeiculo texto={linha.placa} mini />
+                <p><strong className="uppercase">NF {n.nf || "—"}</strong> · {kg(n.peso)} · {n.qtde || 0} volume(s)</p>
+              </div>
               {n.cliente && <p>Cliente: <strong className="uppercase">{n.cliente}</strong></p>}
               {n.local && <p>Destino: <strong className="uppercase">{n.local}</strong></p>}
               {n.tipo && <p>Tipo: <strong className="uppercase">{n.tipo}</strong></p>}
@@ -261,7 +280,14 @@ export default function KanbanFrota({ viagens }: { viagens: Viagem[] }) {
         })}
       </div>
 
-      {veiculoDetalhes && <ModalDetalhes linha={veiculoDetalhes} fase={faseAtual(veiculoDetalhes.placa)} onFechar={() => setDetalhes(null)} />}
+      {veiculoDetalhes && (
+        <ModalDetalhes
+          linha={veiculoDetalhes}
+          fase={faseAtual(veiculoDetalhes.placa)}
+          onMudarFase={(fase) => mudarFase(chavePlaca(veiculoDetalhes.placa), fase)}
+          onFechar={() => setDetalhes(null)}
+        />
+      )}
     </div>
   );
 }

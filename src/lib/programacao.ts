@@ -141,18 +141,9 @@ export function pesoCarregado(linha: LinhaProgramacao): number {
   return linha.entregas.reduce((total, entrega) => total + (Number(String(entrega.peso).replace(",", ".")) || 0), 0);
 }
 
-/** Fases do antigo Kanban, reaproveitadas para colorir a programação preenchida. */
+/** Fases usadas para derivar a coluna inicial do Kanban a partir da programação. */
 export const FASES_PROGRAMACAO = ["Vazio", "Aguardando Nota", "Em Rota", "Finalizado", "Manutenção"] as const;
 export type FaseProgramacao = (typeof FASES_PROGRAMACAO)[number];
-
-/** Cores equivalentes às fases do Kanban, usadas na imagem/PDF da programação. */
-export const CORES_FASE_PROGRAMACAO: Record<FaseProgramacao, { borda: string; fundo: string; texto: string }> = {
-  Vazio: { borda: "#cbd5e1", fundo: "#ffffff", texto: "#0f172a" },
-  "Aguardando Nota": { borda: "#fbbf24", fundo: "#fffbeb", texto: "#92400e" },
-  "Em Rota": { borda: "#38bdf8", fundo: "#f0f9ff", texto: "#075985" },
-  "Finalizado": { borda: "#34d399", fundo: "#ecfdf5", texto: "#065f46" },
-  "Manutenção": { borda: "#fb7185", fundo: "#fff1f2", texto: "#9f1239" },
-};
 
 /**
  * Classifica o preenchimento da linha como no Kanban:

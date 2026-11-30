@@ -1,5 +1,5 @@
 import {
-  CORES_FASE_PROGRAMACAO, DIVISOES_PROGRAMACAO, faseProgramacao, pesoCarregado,
+  DIVISOES_PROGRAMACAO, pesoCarregado,
   type EntregaProgramacao, type LinhaProgramacao, type TipoProgramacao,
 } from "./programacao";
 
@@ -11,6 +11,13 @@ type ProgramacaoCompartilhavel = {
 
 const dataBR = (iso: string) => (iso || "").split("-").reverse().join("/");
 const texto = (valor: unknown) => String(valor ?? "").trim();
+
+/** Fundo suave com a cor do tipo escolhido para o veículo. */
+const comAlpha = (hex: string, alpha: number) => {
+  const valor = Number.parseInt(String(hex ?? "").replace("#", ""), 16);
+  if (!Number.isFinite(valor)) return "rgba(226,232,240,0.35)";
+  return `rgba(${(valor >> 16) & 255}, ${(valor >> 8) & 255}, ${valor & 255}, ${alpha})`;
+};
 
 /** Aceita também o formato antigo (string) para não quebrar dados já salvos. */
 function entregaLike(entrega: EntregaProgramacao | string): EntregaProgramacao {
@@ -157,14 +164,13 @@ export async function imagemProgramacao({ data, linhas, tipos }: ProgramacaoComp
 
   linhas.slice(0, 15).forEach((linha, i) => {
     const y = inicioLinhas + i * alturaLinha;
-    const fase = faseProgramacao(linha);
-    const cor = CORES_FASE_PROGRAMACAO[fase];
+    const tipo = tipos.find((t) => t.nome === linha.tipoLocal);
     g.fillStyle = i % 2 === 1 ? "#f8fafc" : "#ffffff";
     g.fillRect(x, y, larguraTabela, alturaLinha);
-    if (fase !== "Vazio") {
-      g.fillStyle = cor.fundo;
+    if (tipo) {
+      g.fillStyle = comAlpha(tipo.fundo, 0.1);
       g.fillRect(x, y, larguraTabela, alturaLinha);
-      g.fillStyle = cor.borda;
+      g.fillStyle = tipo.fundo;
       g.fillRect(x, y, 3, alturaLinha);
     }
 
@@ -185,12 +191,11 @@ export async function imagemProgramacao({ data, linhas, tipos }: ProgramacaoComp
     g.beginPath(); g.moveTo(x, y + 18); g.lineTo(x + larguraTabela, y + 18); g.stroke();
 
     // Motorista e ajudante menores, proporcionais às outras colunas.
-    g.font = "8px Barlow, sans-serif";
-    g.fillStyle = fase === "Vazio" ? cinza : cor.texto;
+    g.font = "bold 8px Barlow, sans-serif";
+    g.fillStyle = cinza;
     g.fillText(cortar(g, linha.motorista, 114), x + 3, y + 31);
     g.fillText(cortar(g, linha.ajudante, 114), x + 123, y + 31);
 
-    const tipo = tipos.find((t) => t.nome === linha.tipoLocal);
     const nomeTipo = cortar(g, tipo?.nome || "—", 95);
     g.font = "bold 8px Barlow, sans-serif";
     const larguraBadge = Math.min(99, g.measureText(nomeTipo).width + 10);
@@ -218,7 +223,7 @@ export async function imagemProgramacao({ data, linhas, tipos }: ProgramacaoComp
         const [, resto] = duasLinhas(g, entrega.local, 142);
         if (resto) {
           g.fillStyle = cinza;
-          g.font = "8px Barlow, sans-serif";
+          g.font = "bold 8px Barlow, sans-serif";
           g.fillText(cortar(g, resto, 142), centro, y + 40);
           g.font = "bold 10px Barlow, sans-serif";
         }
@@ -226,7 +231,7 @@ export async function imagemProgramacao({ data, linhas, tipos }: ProgramacaoComp
     });
     g.textAlign = "left";
 
-    g.font = "8px Barlow, sans-serif";
+    g.font = "bold 8px Barlow, sans-serif";
     g.fillStyle = cinza;
     const [obs1, obs2] = duasLinhas(g, linha.observacao, 120);
     g.fillText(cortar(g, obs1, 120), x + 949, y + 29);

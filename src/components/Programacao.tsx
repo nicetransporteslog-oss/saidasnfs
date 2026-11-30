@@ -7,12 +7,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CampoData, InputComSugestoes, ListaSuspensa } from "@/components/campos";
+import { PlacaVeiculo } from "@/components/Identificacao";
 import { formatarPlaca, type Listas, type Viagem } from "@/lib/viagens";
 import {
   carregarDiasProgramacao, carregarTiposProgramacao, chavePlaca, DIVISOES_PROGRAMACAO,
-  entregaVazia, faseProgramacao, formatarPeso, linhaVazia, pesoCarregado, PLACAS_PROGRAMACAO,
+  entregaVazia, formatarPeso, linhaVazia, pesoCarregado, PLACAS_PROGRAMACAO,
   renomearTipoEmDias, salvarDiasProgramacao, salvarTiposProgramacao, tipoEmUso,
-  type EstadoProgramacao, type EntregaProgramacao, type FaseProgramacao, type LinhaProgramacao, type TipoProgramacao,
+  type EstadoProgramacao, type EntregaProgramacao, type LinhaProgramacao, type TipoProgramacao,
 } from "@/lib/programacao";
 import {
   carregarBackupsProgramacao, datasComBackup, registrarBackupsProgramacao, ultimoBackupPorData,
@@ -23,6 +24,12 @@ import { cn } from "@/lib/utils";
 const hojeISO = () => new Date().toISOString().slice(0, 10);
 const dataBR = (iso: string) => (iso || "").split("-").reverse().join("/");
 
+/** Converte #RRGGBB em rgba para usar a cor do tipo como fundo suave do card. */
+const comAlpha = (hex: string, alpha: number) => {
+  const valor = Number.parseInt(hex.replace("#", ""), 16);
+  return `rgba(${(valor >> 16) & 255}, ${(valor >> 8) & 255}, ${valor & 255}, ${alpha})`;
+};
+
 function deslocarData(iso: string, dias: number): string {
   const data = new Date(`${iso}T00:00:00Z`);
   data.setUTCDate(data.getUTCDate() + dias);
@@ -30,15 +37,6 @@ function deslocarData(iso: string, dias: number): string {
 }
 
 type TipoRascunho = { nome: string; fundo: string; texto: string };
-
-/** Mesmas cores do antigo Kanban, aplicadas quando motorista/ajudante/tipo são preenchidos. */
-const COR_FASE: Record<FaseProgramacao, { borda: string; fundo: string; texto: string }> = {
-  Vazio: { borda: "border-primary/30", fundo: "bg-card/80", texto: "text-foreground" },
-  "Aguardando Nota": { borda: "border-amber-400/60", fundo: "bg-amber-400/10", texto: "text-amber-700" },
-  "Em Rota": { borda: "border-sky-400/60", fundo: "bg-sky-400/10", texto: "text-sky-700" },
-  "Finalizado": { borda: "border-emerald-400/60", fundo: "bg-emerald-400/10", texto: "text-emerald-700" },
-  "Manutenção": { borda: "border-rose-400/60", fundo: "bg-rose-400/10", texto: "text-rose-700" },
-};
 
 function EditorTipo({ tipo, emUso, onSalvar, onExcluir }: {
   tipo: TipoProgramacao;
@@ -217,15 +215,18 @@ export default function Programacao({ viagens, listas, onAdicionarLocal }: {
           const tipo = tipos.find((t) => t.nome === linha.tipoLocal);
           const comObs = !!linha.observacao.trim();
           const emObs = !!modoObs[chave];
-          const fase = faseProgramacao(linha);
-          const cor = COR_FASE[fase];
+          const corFundo = tipo ? comAlpha(tipo.fundo, 0.12) : undefined;
           return (
-            <article key={linha.placa} className={cn("rounded-lg border-2 p-2 shadow-sm", cor.borda, cor.fundo)}>
+            <article
+              key={linha.placa}
+              className={cn("rounded-lg border-2 p-2 font-bold shadow-sm", !tipo && "border-primary/30 bg-card/80")}
+              style={tipo ? { borderColor: tipo.fundo, backgroundColor: corFundo } : undefined}
+            >
               <div className="mb-1.5 flex flex-col items-center border-b border-border/50 pb-1 text-center">
-                <span className="text-[9px] font-black uppercase tracking-wide text-muted-foreground">Veículo</span>
-                <span className="font-display text-lg font-black uppercase leading-tight text-foreground" title={linha.placa}>{linha.placa}</span>
-                <div className="flex flex-wrap items-center justify-center gap-1.5">
-                  {fase !== "Vazio" && <span className={cn("rounded border px-1.5 py-0.5 text-[9px] font-black uppercase", cor.borda, cor.texto)}>{fase}</span>}
+                <span className="text-[9px] font-black uppercase tracking-wide" style={{ color: tipo?.fundo }}>Veículo</span>
+                <PlacaVeiculo texto={linha.placa} compacta />
+                <div className="mt-1 flex flex-wrap items-center justify-center gap-1.5">
+                  {tipo && <span className="rounded px-1.5 py-0.5 text-[9px] font-black uppercase" style={{ backgroundColor: tipo.fundo, color: tipo.texto }}>{tipo.nome}</span>}
                   {pesoCarregado(linha) > 0 && (
                     <span className="text-[9px] font-black text-primary" title={`Peso carregado: ${formatarPeso(pesoCarregado(linha))}`}>
                       Peso: {formatarPeso(pesoCarregado(linha))}
@@ -234,10 +235,10 @@ export default function Programacao({ viagens, listas, onAdicionarLocal }: {
                 </div>
               </div>
               <div className="grid gap-1.5 sm:grid-cols-3 sm:items-end">
-                <div className={cn("min-w-0 space-y-0.5 rounded p-1", linha.motorista && cor.fundo)}><Label className="text-[9px]">Motorista</Label><InputComSugestoes sugestoes={listas.motorista} aria-label={`Motorista de ${linha.placa}`} className="h-8 text-[10px] uppercase" placeholder="Motorista" value={linha.motorista} onChange={(e) => atualizar(linha, { motorista: e.target.value.toLocaleUpperCase("pt-BR") })} /></div>
-                <div className={cn("min-w-0 space-y-0.5 rounded p-1", linha.ajudante && cor.fundo)}><Label className="text-[9px]">Ajudante</Label><InputComSugestoes sugestoes={listas.ajudante} aria-label={`Ajudante de ${linha.placa}`} className="h-8 text-[10px] uppercase" placeholder="Ajudante" value={linha.ajudante} onChange={(e) => atualizar(linha, { ajudante: e.target.value.toLocaleUpperCase("pt-BR") })} /></div>
-                <div className={cn("min-w-0 space-y-0.5 rounded p-1", linha.tipoLocal && cor.fundo)}>
-                  <Label className="text-[9px]">Tipo / Local</Label>
+                <div className="min-w-0 space-y-0.5 rounded p-1" style={linha.motorista ? { backgroundColor: corFundo } : undefined}><Label className="text-[9px] font-black">Motorista</Label><InputComSugestoes sugestoes={listas.motorista} aria-label={`Motorista de ${linha.placa}`} className="h-8 text-[10px] font-bold uppercase" placeholder="Motorista" value={linha.motorista} onChange={(e) => atualizar(linha, { motorista: e.target.value.toLocaleUpperCase("pt-BR") })} /></div>
+                <div className="min-w-0 space-y-0.5 rounded p-1" style={linha.ajudante ? { backgroundColor: corFundo } : undefined}><Label className="text-[9px] font-black">Ajudante</Label><InputComSugestoes sugestoes={listas.ajudante} aria-label={`Ajudante de ${linha.placa}`} className="h-8 text-[10px] font-bold uppercase" placeholder="Ajudante" value={linha.ajudante} onChange={(e) => atualizar(linha, { ajudante: e.target.value.toLocaleUpperCase("pt-BR") })} /></div>
+                <div className="min-w-0 space-y-0.5 rounded p-1" style={linha.tipoLocal ? { backgroundColor: corFundo } : undefined}>
+                  <Label className="text-[9px] font-black">Tipo / Local</Label>
                   <div className="flex items-center gap-1">
                     <select aria-label={`Tipo/local de ${linha.placa}`} className="h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-1.5 text-[10px] font-bold text-foreground" value={linha.tipoLocal} onChange={(e) => atualizar(linha, { tipoLocal: e.target.value })}>
                       <option value="">Sem tipo</option>
@@ -253,13 +254,13 @@ export default function Programacao({ viagens, listas, onAdicionarLocal }: {
                 <button type="button" onClick={() => !emObs && alternarModo(linha)} className={cn("flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-black uppercase", emObs ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
                   Observação {comObs && <span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-label="Observação preenchida" />}
                 </button>
-                {comObs && <span className="ml-auto truncate text-[9px] text-muted-foreground" title={linha.observacao}>{linha.observacao}</span>}
+                {comObs && <span className="ml-auto truncate text-[9px] font-bold text-muted-foreground" title={linha.observacao}>{linha.observacao}</span>}
               </div>
 
               {emObs ? (
                 <div className="mt-1.5 space-y-1">
-                  <Textarea rows={2} aria-label={`Observação de ${linha.placa}`} className="text-[11px] uppercase" placeholder="Janela de descarga, restrição de acesso, pendência de nota, motivo da manutenção..." value={linha.observacao} onChange={(e) => atualizar(linha, { observacao: e.target.value.toLocaleUpperCase("pt-BR") })} />
-                  <Button type="button" size="sm" variant="ghost" className="h-6 px-2 text-[10px]" onClick={() => alternarModo(linha)}>Voltar às entregas</Button>
+                  <Textarea rows={2} aria-label={`Observação de ${linha.placa}`} className="text-[11px] font-bold uppercase" placeholder="Janela de descarga, restrição de acesso, pendência de nota, motivo da manutenção..." value={linha.observacao} onChange={(e) => atualizar(linha, { observacao: e.target.value.toLocaleUpperCase("pt-BR") })} />
+                  <Button type="button" size="sm" variant="ghost" className="h-6 px-2 text-[10px] font-bold" onClick={() => alternarModo(linha)}>Voltar às entregas</Button>
                 </div>
               ) : (
                 <div className="mt-1.5 grid gap-1.5 sm:grid-cols-4">
@@ -284,7 +285,7 @@ export default function Programacao({ viagens, listas, onAdicionarLocal }: {
                           ariaLabel={`Local da ${rotulo} de ${linha.placa}`}
                         />
                         <div className="flex items-center gap-1">
-                          <Label className="shrink-0 text-[9px]">Peso (kg)</Label>
+                          <Label className="shrink-0 text-[9px] font-black">Peso (kg)</Label>
                           <Input
                             type="number"
                             inputMode="decimal"
