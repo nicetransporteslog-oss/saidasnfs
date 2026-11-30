@@ -658,7 +658,7 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
 
 /* Dashboard de expedição — formato do dashboard_saidas_junho2026.html */
 .dash-exp {
-  --dash-bg: #080b1a;
+  --dash-bg: #f3f6fb;
   --dash-painel: #121826;
   --dash-linha: #2b3350;
   --dash-texto: #ffffff;
@@ -670,21 +670,18 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
   --kpi-ease: cubic-bezier(0.23, 1, 0.32, 1);
   --kpi-distancia: 0.14em;
   --kpi-desfoque: 0.042em;
-  background:
-    radial-gradient(900px 500px at 100% 0%, rgba(247, 37, 133, 0.24), transparent 60%),
-    radial-gradient(900px 500px at 0% 10%, rgba(0, 229, 255, 0.20), transparent 60%),
-    radial-gradient(700px 500px at 50% 100%, rgba(255, 123, 0, 0.18), transparent 65%),
-    var(--dash-bg);
-  color: var(--dash-texto);
-  border: 1px solid var(--dash-linha);
+  /* Fundo claro do painel principal; KPIs e cards mantêm as cores originais. */
+  background: var(--dash-bg);
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
   border-radius: 12px;
   overflow: hidden;
   font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
 }
 .dash-exp-topbar {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 22px clamp(20px, 3vw, 56px); border-bottom: 1px solid var(--dash-linha);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent);
+  padding: 22px clamp(20px, 3vw, 56px); border-bottom: 1px solid #cbd5e1;
+  background: #ffffff;
   flex-wrap: wrap;
 }
 .dash-exp-marca { display: flex; align-items: center; gap: 14px; }
@@ -696,7 +693,7 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
   box-shadow: 0 0 0 1px rgba(255, 138, 61, 0.35), 0 8px 20px -6px rgba(255, 138, 61, 0.5);
 }
 .dash-exp-marca h1 { font-size: 17px; margin: 0; letter-spacing: 0.3px; font-weight: 700; }
-.dash-exp-marca p { font-size: 12px; color: var(--dash-dim); margin: 2px 0 0; text-transform: uppercase; letter-spacing: 0.5px; }
+.dash-exp-marca p { font-size: 12px; color: #475569; margin: 2px 0 0; text-transform: uppercase; letter-spacing: 0.5px; }
 .dash-exp-periodo {
   display: flex; align-items: center; gap: 8px; font-size: 12px; color: #ffffff;
   border: 1px solid var(--dash-linha); padding: 8px 14px; border-radius: 999px; background: var(--dash-painel);
