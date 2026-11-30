@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel, unificarNomesNuvem } from "@/lib/viagens-db";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Route as RouteIcon, Scale, Printer, Download, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle, ScanLine, CalendarDays } from "lucide-react";
+import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Route as RouteIcon, Scale, Printer, Download, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle, ScanLine, Kanban, CalendarDays } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { CampoData, ListaSuspensa, LocalPicker, Upload } from "@/components/campos";
 import { BotaoLimpar } from "@/components/BotaoLimpar";
 import Programacao from "@/components/Programacao";
+import KanbanFrota from "@/components/KanbanFrota";
 import AvisoRodizio from "@/components/AvisoRodizio";
 import { Ajudante, LocalEntrega, Motorista, PlacaVeiculo } from "@/components/Identificacao";
 import { LeitorDanfe, type ResultadoLeitura } from "@/components/LeitorDanfe";
@@ -470,9 +471,10 @@ function App() {
       </header>
       <AvisoRodizio />
       <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); recarregarDados(); }} className="mx-auto w-full max-w-[1920px] px-3 pt-4 sm:px-5 lg:px-8">
-        <TabsList ref={navTabsRef} data-pronto={indicadorPronto ? "true" : "false"} className="app-nav fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-4 rounded-none border-t-2 border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:grid-cols-7 md:rounded-xl md:border-2 md:p-1.5 md:shadow-sm">
+        <TabsList ref={navTabsRef} data-pronto={indicadorPronto ? "true" : "false"} className="app-nav fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-4 rounded-none border-t-2 border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:grid-cols-8 md:rounded-xl md:border-2 md:p-1.5 md:shadow-sm">
           <span aria-hidden="true" className="app-nav-indicador" />
           <TabsTrigger value="dash" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-[#0b2a4a] data-[state=active]:bg-[#0b2a4a] data-[state=active]:text-white md:flex-row md:gap-2 md:text-sm"><LayoutDashboard className="h-4 w-4" />Painel</TabsTrigger>
+          <TabsTrigger value="kanban" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-[#0b2a4a] data-[state=active]:bg-[#0b2a4a] data-[state=active]:text-white md:flex-row md:gap-2 md:text-sm"><Kanban className="h-4 w-4" />Kanban Frota</TabsTrigger>
           <TabsTrigger value="prog" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-[#0b2a4a] data-[state=active]:bg-[#0b2a4a] data-[state=active]:text-white md:flex-row md:gap-2 md:text-sm"><CalendarDays className="h-4 w-4" />Programação</TabsTrigger>
           <TabsTrigger value="notas" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-[#0b2a4a] data-[state=active]:bg-[#0b2a4a] data-[state=active]:text-white md:flex-row md:gap-2 md:text-sm"><ListChecks className="h-4 w-4" />{modoOrcamentoAtivo ? "Orçamentos" : "Notas"}</TabsTrigger>
           <TabsTrigger value="novo" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-[#0b2a4a] data-[state=active]:bg-[#0b2a4a] data-[state=active]:text-white md:flex-row md:gap-2 md:text-sm"><Plus className="h-4 w-4" />Cadastro</TabsTrigger>
@@ -481,6 +483,7 @@ function App() {
           <TabsTrigger value="logs" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-[#0b2a4a] data-[state=active]:bg-[#0b2a4a] data-[state=active]:text-white md:flex-row md:gap-2 md:text-sm"><ScrollText className="h-4 w-4" />Logs</TabsTrigger>
         </TabsList>
         <TabsContent value="dash"><Suspense fallback={<Carregando />}><Dashboard vs={viagens} listas={listas} motoristas={listas.motorista} locaisViagem={listas.localViagem} abastecimentosLimpos={abastecimentosLimpos} admin={admin} backupEmAndamento={backupEmAndamento} onBackup={enviarBackup} /></Suspense></TabsContent>
+        <TabsContent value="kanban"><KanbanFrota viagens={viagens} /></TabsContent>
         <TabsContent value="prog"><Programacao viagens={viagens} listas={listas} onAdicionarLocal={(valor) => adicionarNaLista("local", valor)} /></TabsContent>
         <TabsContent value="notas"><Notas vs={viagens} listas={listas} modoOrcamento={modoOrcamentoAtivo} onAlterarSituacao={alterarSituacao} onAdicionarSituacao={adicionarSituacao} onAdicionarLista={adicionarNaLista} onAtualizarOcr={atualizarOcrNota} diasComCadastro={viagens.map((v) => v.data)} /></TabsContent>
         <TabsContent value="novo"><Cadastro key={editando?.id ?? "nova"} listas={listas} inicial={editando} diasComCadastro={viagens.map((v) => v.data)} onCancel={() => { setEditando(null); setTab("lista"); }}

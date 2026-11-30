@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, Download, Printer, Settings2, Share2, Trash2, X } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Download, History, Printer, Settings2, Share2, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,9 +14,14 @@ import {
   renomearTipoEmDias, salvarDiasProgramacao, salvarTiposProgramacao, tipoEmUso,
   type EstadoProgramacao, type EntregaProgramacao, type FaseProgramacao, type LinhaProgramacao, type TipoProgramacao,
 } from "@/lib/programacao";
+import {
+  carregarBackupsProgramacao, datasComBackup, registrarBackupsProgramacao, ultimoBackupPorData,
+  type BackupProgramacao,
+} from "@/lib/programacao-backups";
 import { cn } from "@/lib/utils";
 
 const hojeISO = () => new Date().toISOString().slice(0, 10);
+const dataBR = (iso: string) => (iso || "").split("-").reverse().join("/");
 
 function deslocarData(iso: string, dias: number): string {
   const data = new Date(`${iso}T00:00:00Z`);
@@ -76,6 +81,9 @@ export default function Programacao({ viagens, listas, onAdicionarLocal }: {
   const [gerenciar, setGerenciar] = useState(false);
   const [novo, setNovo] = useState<TipoRascunho>({ nome: "", fundo: "#0b2a4a", texto: "#ffffff" });
   const [ocupado, setOcupado] = useState(false);
+  const [backupsAbertos, setBackupsAbertos] = useState(false);
+  const [backupData, setBackupData] = useState(data);
+  const [backups, setBackups] = useState<BackupProgramacao[]>([]);
 
   useEffect(() => {
     setTipos(carregarTiposProgramacao());
@@ -84,7 +92,11 @@ export default function Programacao({ viagens, listas, onAdicionarLocal }: {
   }, []);
 
   useEffect(() => { if (carregado) salvarTiposProgramacao(tipos); }, [tipos, carregado]);
-  useEffect(() => { if (carregado) salvarDiasProgramacao(dias); }, [dias, carregado]);
+  useEffect(() => {
+    if (!carregado) return;
+    salvarDiasProgramacao(dias);
+    registrarBackupsProgramacao(dias);
+  }, [dias, carregado]);
 
   const doDia = useMemo(() => viagens.filter((v) => v.data === data), [viagens, data]);
   const linhas = useMemo(() => PLACAS_PROGRAMACAO.map((placa) => {
@@ -147,6 +159,14 @@ export default function Programacao({ viagens, listas, onAdicionarLocal }: {
     toast.success("Tipo/local excluído");
   };
 
+  const abrirBackup = (backup: BackupProgramacao) => {
+    setData(backup.data);
+    setBackupData(backup.data);
+    setDias((anterior) => ({ ...anterior, [backup.data]: backup.dia }));
+    setBackupsAbertos(false);
+    toast.success(`Programação de ${dataBR(backup.data)} restaurada`);
+  };
+
   const compartilhar = async (acao: "pdf" | "imagem" | "whatsapp") => {
     try {
       setOcupado(true);
@@ -176,6 +196,7 @@ export default function Programacao({ viagens, listas, onAdicionarLocal }: {
             <Button type="button" variant="outline" className="h-8 w-8" onClick={() => setData((d) => deslocarData(d, 1))} title="Próximo dia" aria-label="Próximo dia"><ChevronRight className="h-3 w-3" /></Button>
             <Button type="button" variant="ghost" className="h-8 px-2 text-xs" onClick={() => setData(hojeISO())}>Hoje</Button>
             <div className="ml-auto flex flex-wrap items-center gap-1.5 no-print">
+              <Button type="button" variant="outline" className="h-8 gap-1 px-2 text-[11px]" onClick={() => { setBackups(carregarBackupsProgramacao()); setBackupData(data); setBackupsAbertos(true); }}><History className="h-3.5 w-3.5" />Backups</Button>
               <Button type="button" variant="outline" className="h-8 gap-1 px-2 text-[11px]" onClick={() => setGerenciar(true)}><Settings2 className="h-3.5 w-3.5" />Gerenciar Tipos</Button>
               <Button type="button" className="h-8 gap-1 px-2 text-[11px]" disabled={ocupado} onClick={() => void compartilhar("pdf")}><Printer className="h-3.5 w-3.5" />PDF</Button>
               <Button type="button" className="h-8 gap-1 px-2 text-[11px]" disabled={ocupado} onClick={() => void compartilhar("imagem")}><Download className="h-3.5 w-3.5" />Imagem</Button>
@@ -285,6 +306,42 @@ export default function Programacao({ viagens, listas, onAdicionarLocal }: {
           );
         })}
       </div>
+
+      {backupsAbertos && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 no-print" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setBackupsAbertos(false); }}>
+          <div className="max-h-[85vh] w-full max-w-2xl space-y-3 overflow-y-auto rounded-xl border-2 border-primary/60 bg-card p-3 shadow-2xl" role="dialog" aria-modal="true" aria-label="Backups da programação">
+            <div className="flex items-center justify-between gap-2 border-b-2 border-border/60 pb-2">
+              <h3 className="flex items-center gap-2 font-display text-sm font-black uppercase text-primary"><History className="h-4 w-4" />Backups da programação</h3>
+              <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setBackupsAbertos(false)} aria-label="Fechar"><X className="h-4 w-4" /></Button>
+            </div>
+            <div className="flex flex-wrap items-end gap-1.5">
+              <div className="space-y-0.5"><Label className="text-[10px]">Pesquisar dia</Label><CampoData value={backupData} onChange={setBackupData} className="h-8 w-40 text-xs" /></div>
+              <Button type="button" className="h-8 px-3 text-xs" onClick={() => {
+                const encontrado = ultimoBackupPorData(backupData, backups);
+                if (!encontrado) { toast.error("Nenhum backup encontrado para essa data"); return; }
+                abrirBackup(encontrado);
+              }}>Buscar dia</Button>
+            </div>
+            <p className="text-[10px] text-muted-foreground">Uma versão é salva automaticamente sempre que um dia preenchido é alterado. Escolha uma data para ver a programação novamente.</p>
+            <div className="space-y-1">
+              {datasComBackup(backups).length === 0 && <p className="py-6 text-center text-xs text-muted-foreground">Nenhum backup ainda. Preencha um dia para criar o primeiro.</p>}
+              {datasComBackup(backups).map((iso) => {
+                const versoes = backups.filter((b) => b.data === iso);
+                const maisRecente = versoes[0]!;
+                return (
+                  <div key={iso} className="flex flex-wrap items-center gap-2 rounded-md border border-border/60 bg-background/40 p-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-black uppercase text-foreground">{dataBR(iso)}</p>
+                      <p className="text-[10px] text-muted-foreground">{versoes.length} versão(ões) · última em {new Date(maisRecente.criadoEm).toLocaleString("pt-BR")}</p>
+                    </div>
+                    <Button type="button" size="sm" className="h-7 text-[11px]" onClick={() => abrirBackup(maisRecente)}>Abrir</Button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {gerenciar && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 no-print" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setGerenciar(false); }}>
