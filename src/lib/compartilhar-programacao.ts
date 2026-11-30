@@ -1,4 +1,7 @@
-import { DIVISOES_PROGRAMACAO, pesoCarregado, type EntregaProgramacao, type LinhaProgramacao, type TipoProgramacao } from "./programacao";
+import {
+  CORES_FASE_PROGRAMACAO, DIVISOES_PROGRAMACAO, faseProgramacao, pesoCarregado,
+  type EntregaProgramacao, type LinhaProgramacao, type TipoProgramacao,
+} from "./programacao";
 
 type ProgramacaoCompartilhavel = {
   data: string;
@@ -127,23 +130,24 @@ export async function imagemProgramacao({ data, linhas, tipos }: ProgramacaoComp
 
   const x = x0 + 8;
   const colunas = [
-    { rotulo: "PLACA", x: x, w: 82 },
-    { rotulo: "MOTORISTA", x: x + 82, w: 120 },
-    { rotulo: "AJUDANTE", x: x + 202, w: 120 },
-    { rotulo: "TIPO / LOCAL", x: x + 322, w: 100 },
-    ...DIVISOES_PROGRAMACAO.map((d, i) => ({ rotulo: `D${i + 1}`, x: x + 422 + i * 130, w: 130 })),
-    { rotulo: "OBSERVAÇÃO", x: x + 942, w: 129 },
+    { rotulo: "MOTORISTA", x: x, w: 120 },
+    { rotulo: "AJUDANTE", x: x + 120, w: 120 },
+    { rotulo: "TIPO / LOCAL", x: x + 240, w: 105 },
+    ...DIVISOES_PROGRAMACAO.map((_, i) => ({ rotulo: `ENTREGA ${i + 1}`, x: x + 345 + i * 150, w: 150 })),
+    { rotulo: "OBSERVAÇÃO", x: x + 945, w: 126 },
   ];
 
   const cabecalhoTabelaY = y0 + cabecalho + 10;
   const alturaCabecalhoTabela = 25;
   g.fillStyle = "#eef2f7";
   g.fillRect(x, cabecalhoTabelaY, larguraTabela, alturaCabecalhoTabela);
-  g.font = "bold 8px Barlow, sans-serif";
+  g.font = "bold 9px Barlow, sans-serif";
+  g.textAlign = "center";
   for (const coluna of colunas) {
     g.fillStyle = azul;
-    g.fillText(cortar(g, coluna.rotulo, coluna.w - 6), coluna.x + 3, cabecalhoTabelaY + 16);
+    g.fillText(cortar(g, coluna.rotulo, coluna.w - 6), coluna.x + coluna.w / 2, cabecalhoTabelaY + 16);
   }
+  g.textAlign = "left";
   g.strokeStyle = borda; g.lineWidth = 1;
   g.beginPath(); g.moveTo(x, cabecalhoTabelaY + alturaCabecalhoTabela); g.lineTo(x + larguraTabela, cabecalhoTabelaY + alturaCabecalhoTabela); g.stroke();
 
@@ -153,59 +157,80 @@ export async function imagemProgramacao({ data, linhas, tipos }: ProgramacaoComp
 
   linhas.slice(0, 15).forEach((linha, i) => {
     const y = inicioLinhas + i * alturaLinha;
-    if (i % 2 === 1) {
-      g.fillStyle = "#f8fafc";
+    const fase = faseProgramacao(linha);
+    const cor = CORES_FASE_PROGRAMACAO[fase];
+    g.fillStyle = i % 2 === 1 ? "#f8fafc" : "#ffffff";
+    g.fillRect(x, y, larguraTabela, alturaLinha);
+    if (fase !== "Vazio") {
+      g.fillStyle = cor.fundo;
       g.fillRect(x, y, larguraTabela, alturaLinha);
+      g.fillStyle = cor.borda;
+      g.fillRect(x, y, 3, alturaLinha);
     }
 
+    // Placa em destaque, centralizada acima dos demais dados do veículo.
+    g.textAlign = "center";
     g.fillStyle = "#0f172a";
-    g.font = "bold 11px 'Barlow Condensed', sans-serif";
-    g.fillText(cortar(g, linha.placa, 76), x + 3, y + 19);
-    g.font = "9px Barlow, sans-serif";
-    g.fillStyle = cinza;
-    g.fillText(cortar(g, linha.motorista, 114), x + 85, y + 18);
-    g.fillText(cortar(g, linha.ajudante, 114), x + 205, y + 18);
+    g.font = "bold 14px 'Barlow Condensed', sans-serif";
+    g.fillText(cortar(g, linha.placa, larguraTabela - 220), x + larguraTabela / 2, y + 14);
     const totalPeso = pesoCarregado(linha);
     if (totalPeso > 0) {
+      g.textAlign = "right";
       g.fillStyle = "#1d4ed8";
-      g.font = "bold 8px Barlow, sans-serif";
-      g.fillText(cortar(g, pesoLegivel(String(totalPeso)), 76), x + 3, y + 34);
-      g.fillStyle = cinza;
-      g.font = "9px Barlow, sans-serif";
+      g.font = "bold 9px Barlow, sans-serif";
+      g.fillText(cortar(g, pesoLegivel(String(totalPeso)), 120), x + larguraTabela - 6, y + 13);
     }
+    g.textAlign = "left";
+    g.strokeStyle = "#e2e8f0"; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x, y + 18); g.lineTo(x + larguraTabela, y + 18); g.stroke();
+
+    // Motorista e ajudante menores, proporcionais às outras colunas.
+    g.font = "8px Barlow, sans-serif";
+    g.fillStyle = fase === "Vazio" ? cinza : cor.texto;
+    g.fillText(cortar(g, linha.motorista, 114), x + 3, y + 31);
+    g.fillText(cortar(g, linha.ajudante, 114), x + 123, y + 31);
 
     const tipo = tipos.find((t) => t.nome === linha.tipoLocal);
-    const nomeTipo = cortar(g, tipo?.nome || "—", 86);
-    g.font = "bold 9px Barlow, sans-serif";
-    const larguraBadge = Math.min(94, g.measureText(nomeTipo).width + 10);
-    arredondado(g, x + 325, y + 9, larguraBadge, 18, 4);
+    const nomeTipo = cortar(g, tipo?.nome || "—", 95);
+    g.font = "bold 8px Barlow, sans-serif";
+    const larguraBadge = Math.min(99, g.measureText(nomeTipo).width + 10);
+    arredondado(g, x + 243, y + 23, larguraBadge, 16, 4);
     g.fillStyle = tipo?.fundo || "#e2e8f0";
     g.fill();
     g.fillStyle = tipo?.texto || "#0f172a";
-    g.fillText(nomeTipo, x + 330, y + 22);
+    g.fillText(nomeTipo, x + 248, y + 35);
 
-    g.font = "8.5px Barlow, sans-serif";
-    g.fillStyle = "#0f172a";
+    // Entregas em negrito, maior e centralizadas em cada coluna.
+    g.font = "bold 10px Barlow, sans-serif";
+    g.textAlign = "center";
     linha.entregas.slice(0, 4).forEach((valor, j) => {
       const entrega = entregaLike(valor);
-      const colunaX = x + 425 + j * 130;
+      const centro = x + 345 + j * 150 + 75;
       g.fillStyle = "#0f172a";
-      g.fillText(cortar(g, entrega.local, 124), colunaX, y + 18);
+      g.fillText(cortar(g, entrega.local, 142), centro, y + 30);
       const kg = pesoLegivel(entrega.peso);
       if (kg) {
         g.fillStyle = "#1d4ed8";
-        g.fillText(cortar(g, kg, 124), colunaX, y + 30);
+        g.font = "bold 9px Barlow, sans-serif";
+        g.fillText(cortar(g, kg, 142), centro, y + 40);
+        g.font = "bold 10px Barlow, sans-serif";
       } else {
-        const [, resto] = duasLinhas(g, entrega.local, 124);
-        if (resto) g.fillText(cortar(g, resto, 124), colunaX, y + 30);
+        const [, resto] = duasLinhas(g, entrega.local, 142);
+        if (resto) {
+          g.fillStyle = cinza;
+          g.font = "8px Barlow, sans-serif";
+          g.fillText(cortar(g, resto, 142), centro, y + 40);
+          g.font = "bold 10px Barlow, sans-serif";
+        }
       }
     });
+    g.textAlign = "left";
 
-    g.font = "8.5px Barlow, sans-serif";
+    g.font = "8px Barlow, sans-serif";
     g.fillStyle = cinza;
-    const [obs1, obs2] = duasLinhas(g, linha.observacao, 123);
-    g.fillText(cortar(g, obs1, 123), x + 945, y + 18);
-    if (obs2) g.fillText(cortar(g, obs2, 123), x + 945, y + 30);
+    const [obs1, obs2] = duasLinhas(g, linha.observacao, 120);
+    g.fillText(cortar(g, obs1, 120), x + 949, y + 29);
+    if (obs2) g.fillText(cortar(g, obs2, 120), x + 949, y + 39);
 
     g.fillStyle = "#e2e8f0";
     g.fillRect(x, y + alturaLinha - 1, larguraTabela, 1);

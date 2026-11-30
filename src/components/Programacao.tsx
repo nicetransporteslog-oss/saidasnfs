@@ -10,9 +10,9 @@ import { CampoData, InputComSugestoes, ListaSuspensa } from "@/components/campos
 import { formatarPlaca, type Listas, type Viagem } from "@/lib/viagens";
 import {
   carregarDiasProgramacao, carregarTiposProgramacao, chavePlaca, DIVISOES_PROGRAMACAO,
-  entregaVazia, formatarPeso, linhaVazia, pesoCarregado, PLACAS_PROGRAMACAO,
+  entregaVazia, faseProgramacao, formatarPeso, linhaVazia, pesoCarregado, PLACAS_PROGRAMACAO,
   renomearTipoEmDias, salvarDiasProgramacao, salvarTiposProgramacao, tipoEmUso,
-  type EstadoProgramacao, type EntregaProgramacao, type LinhaProgramacao, type TipoProgramacao,
+  type EstadoProgramacao, type EntregaProgramacao, type FaseProgramacao, type LinhaProgramacao, type TipoProgramacao,
 } from "@/lib/programacao";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +25,15 @@ function deslocarData(iso: string, dias: number): string {
 }
 
 type TipoRascunho = { nome: string; fundo: string; texto: string };
+
+/** Mesmas cores do antigo Kanban, aplicadas quando motorista/ajudante/tipo são preenchidos. */
+const COR_FASE: Record<FaseProgramacao, { borda: string; fundo: string; texto: string }> = {
+  Vazio: { borda: "border-primary/30", fundo: "bg-card/80", texto: "text-foreground" },
+  "Aguardando Nota": { borda: "border-amber-400/60", fundo: "bg-amber-400/10", texto: "text-amber-700" },
+  "Em Rota": { borda: "border-sky-400/60", fundo: "bg-sky-400/10", texto: "text-sky-700" },
+  "Finalizado": { borda: "border-emerald-400/60", fundo: "bg-emerald-400/10", texto: "text-emerald-700" },
+  "Manutenção": { borda: "border-rose-400/60", fundo: "bg-rose-400/10", texto: "text-rose-700" },
+};
 
 function EditorTipo({ tipo, emUso, onSalvar, onExcluir }: {
   tipo: TipoProgramacao;
@@ -187,24 +196,29 @@ export default function Programacao({ viagens, listas, onAdicionarLocal }: {
           const tipo = tipos.find((t) => t.nome === linha.tipoLocal);
           const comObs = !!linha.observacao.trim();
           const emObs = !!modoObs[chave];
+          const fase = faseProgramacao(linha);
+          const cor = COR_FASE[fase];
           return (
-            <article key={linha.placa} className="rounded-lg border-2 border-primary/30 bg-card/80 p-2 shadow-sm">
-              <div className="grid gap-1.5 sm:grid-cols-[90px_1fr_1fr_170px] sm:items-end">
-                <div className="min-w-0">
-                  <span className="block text-[9px] font-black uppercase text-muted-foreground">Veículo</span>
-                  <span className="block truncate font-display text-sm font-black uppercase text-foreground" title={linha.placa}>{linha.placa}</span>
+            <article key={linha.placa} className={cn("rounded-lg border-2 p-2 shadow-sm", cor.borda, cor.fundo)}>
+              <div className="mb-1.5 flex flex-col items-center border-b border-border/50 pb-1 text-center">
+                <span className="text-[9px] font-black uppercase tracking-wide text-muted-foreground">Veículo</span>
+                <span className="font-display text-lg font-black uppercase leading-tight text-foreground" title={linha.placa}>{linha.placa}</span>
+                <div className="flex flex-wrap items-center justify-center gap-1.5">
+                  {fase !== "Vazio" && <span className={cn("rounded border px-1.5 py-0.5 text-[9px] font-black uppercase", cor.borda, cor.texto)}>{fase}</span>}
                   {pesoCarregado(linha) > 0 && (
-                    <span className="block truncate text-[9px] font-black text-primary" title={`Peso carregado: ${formatarPeso(pesoCarregado(linha))}`}>
+                    <span className="text-[9px] font-black text-primary" title={`Peso carregado: ${formatarPeso(pesoCarregado(linha))}`}>
                       Peso: {formatarPeso(pesoCarregado(linha))}
                     </span>
                   )}
                 </div>
-                <div className="min-w-0 space-y-0.5"><Label className="text-[9px]">Motorista</Label><InputComSugestoes sugestoes={listas.motorista} aria-label={`Motorista de ${linha.placa}`} className="h-8 text-[11px] uppercase" placeholder="Motorista" value={linha.motorista} onChange={(e) => atualizar(linha, { motorista: e.target.value.toLocaleUpperCase("pt-BR") })} /></div>
-                <div className="min-w-0 space-y-0.5"><Label className="text-[9px]">Ajudante</Label><InputComSugestoes sugestoes={listas.ajudante} aria-label={`Ajudante de ${linha.placa}`} className="h-8 text-[11px] uppercase" placeholder="Ajudante" value={linha.ajudante} onChange={(e) => atualizar(linha, { ajudante: e.target.value.toLocaleUpperCase("pt-BR") })} /></div>
-                <div className="min-w-0 space-y-0.5">
+              </div>
+              <div className="grid gap-1.5 sm:grid-cols-3 sm:items-end">
+                <div className={cn("min-w-0 space-y-0.5 rounded p-1", linha.motorista && cor.fundo)}><Label className="text-[9px]">Motorista</Label><InputComSugestoes sugestoes={listas.motorista} aria-label={`Motorista de ${linha.placa}`} className="h-8 text-[10px] uppercase" placeholder="Motorista" value={linha.motorista} onChange={(e) => atualizar(linha, { motorista: e.target.value.toLocaleUpperCase("pt-BR") })} /></div>
+                <div className={cn("min-w-0 space-y-0.5 rounded p-1", linha.ajudante && cor.fundo)}><Label className="text-[9px]">Ajudante</Label><InputComSugestoes sugestoes={listas.ajudante} aria-label={`Ajudante de ${linha.placa}`} className="h-8 text-[10px] uppercase" placeholder="Ajudante" value={linha.ajudante} onChange={(e) => atualizar(linha, { ajudante: e.target.value.toLocaleUpperCase("pt-BR") })} /></div>
+                <div className={cn("min-w-0 space-y-0.5 rounded p-1", linha.tipoLocal && cor.fundo)}>
                   <Label className="text-[9px]">Tipo / Local</Label>
                   <div className="flex items-center gap-1">
-                    <select aria-label={`Tipo/local de ${linha.placa}`} className="h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-1.5 text-[11px] font-bold text-foreground" value={linha.tipoLocal} onChange={(e) => atualizar(linha, { tipoLocal: e.target.value })}>
+                    <select aria-label={`Tipo/local de ${linha.placa}`} className="h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-1.5 text-[10px] font-bold text-foreground" value={linha.tipoLocal} onChange={(e) => atualizar(linha, { tipoLocal: e.target.value })}>
                       <option value="">Sem tipo</option>
                       {tipos.map((t) => <option key={t.id} value={t.nome} style={{ backgroundColor: t.fundo, color: t.texto }}>{t.nome}</option>)}
                     </select>
@@ -232,7 +246,7 @@ export default function Programacao({ viagens, listas, onAdicionarLocal }: {
                     const entrega = linha.entregas[i] ?? entregaVazia();
                     return (
                       <div key={rotulo} className="min-w-0 space-y-0.5 rounded-md border border-border/60 bg-background/40 p-1">
-                        <Label className="text-[9px]">{rotulo}</Label>
+                        <Label className="block text-center text-[11px] font-black uppercase text-primary">{rotulo}</Label>
                         <ListaSuspensa
                           valor={entrega.local}
                           opcoes={listas.local}
@@ -240,6 +254,8 @@ export default function Programacao({ viagens, listas, onAdicionarLocal }: {
                           aoAdicionar={onAdicionarLocal}
                           permitirNovo
                           compacto
+                          negrito
+                          className="justify-center text-center"
                           placeholder="Selecione o local"
                           rotuloBusca="Pesquisar local..."
                           rotuloNovo="Novo local"
@@ -254,7 +270,7 @@ export default function Programacao({ viagens, listas, onAdicionarLocal }: {
                             min="0"
                             step="0.01"
                             aria-label={`Peso carregado na ${rotulo} de ${linha.placa}`}
-                            className="h-7 min-w-0 flex-1 text-[11px]"
+                            className="h-7 min-w-0 flex-1 text-center text-[11px] font-bold"
                             placeholder="0"
                             value={entrega.peso}
                             onChange={(e) => atualizarEntrega(linha, i, { peso: e.target.value })}

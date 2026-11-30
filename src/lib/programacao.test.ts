@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  carregarDiasProgramacao, carregarTiposProgramacao, DIVISOES_PROGRAMACAO, linhaVazia,
-  PLACAS_PROGRAMACAO, renomearTipoEmDias, salvarDiasProgramacao, salvarTiposProgramacao,
-  tipoEmUso, TIPOS_PROGRAMACAO_PADRAO, pesoCarregado,
+  carregarDiasProgramacao, carregarTiposProgramacao, DIVISOES_PROGRAMACAO, faseProgramacao,
+  linhaVazia, PLACAS_PROGRAMACAO, renomearTipoEmDias, salvarDiasProgramacao,
+  salvarTiposProgramacao, tipoEmUso, TIPOS_PROGRAMACAO_PADRAO, pesoCarregado,
 } from "./programacao";
 import { textoProgramacao } from "./compartilhar-programacao";
 
@@ -57,6 +57,19 @@ describe("programação diária", () => {
     expect(texto).toContain("CLIENTE A (500 KG)");
     expect(texto).toContain("250,5 KG");
     expect(texto).toContain("Obs.: JANELA DAS 14H");
+  });
+
+  it("colora a linha conforme o preenchimento, como no Kanban", () => {
+    expect(faseProgramacao(linhaVazia("BYY3J82"))).toBe("Vazio");
+    expect(faseProgramacao({ ...linhaVazia("BYY3J82"), tipoLocal: "DIRETA" })).toBe("Aguardando Nota");
+    expect(faseProgramacao({
+      ...linhaVazia("BYY3J82"), motorista: "JOÃO", ajudante: "PEDRO", tipoLocal: "DIRETA",
+    })).toBe("Em Rota");
+    expect(faseProgramacao({
+      ...linhaVazia("BYY3J82"), motorista: "JOÃO", ajudante: "PEDRO", tipoLocal: "DIRETA",
+      entregas: DIVISOES_PROGRAMACAO.map(() => ({ local: "CLIENTE A", peso: "100" })),
+    })).toBe("Finalizado");
+    expect(faseProgramacao({ ...linhaVazia("BYY3J82"), tipoLocal: "MANUTENCAO" })).toBe("Manutenção");
   });
 
   it("converte programações salvas no formato antigo sem perder os locais", () => {

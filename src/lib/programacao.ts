@@ -141,6 +141,36 @@ export function pesoCarregado(linha: LinhaProgramacao): number {
   return linha.entregas.reduce((total, entrega) => total + (Number(String(entrega.peso).replace(",", ".")) || 0), 0);
 }
 
+/** Fases do antigo Kanban, reaproveitadas para colorir a programação preenchida. */
+export const FASES_PROGRAMACAO = ["Vazio", "Aguardando Nota", "Em Rota", "Finalizado", "Manutenção"] as const;
+export type FaseProgramacao = (typeof FASES_PROGRAMACAO)[number];
+
+/** Cores equivalentes às fases do Kanban, usadas na imagem/PDF da programação. */
+export const CORES_FASE_PROGRAMACAO: Record<FaseProgramacao, { borda: string; fundo: string; texto: string }> = {
+  Vazio: { borda: "#cbd5e1", fundo: "#ffffff", texto: "#0f172a" },
+  "Aguardando Nota": { borda: "#fbbf24", fundo: "#fffbeb", texto: "#92400e" },
+  "Em Rota": { borda: "#38bdf8", fundo: "#f0f9ff", texto: "#075985" },
+  "Finalizado": { borda: "#34d399", fundo: "#ecfdf5", texto: "#065f46" },
+  "Manutenção": { borda: "#fb7185", fundo: "#fff1f2", texto: "#9f1239" },
+};
+
+/**
+ * Classifica o preenchimento da linha como no Kanban:
+ * tipo isolado → Aguardando Nota; motorista + ajudante + tipo → Em Rota;
+ * quatro divisões preenchidas → Finalizado; tipo MANUTENCAO → Manutenção.
+ */
+export function faseProgramacao(linha: LinhaProgramacao): FaseProgramacao {
+  const tipo = linha.tipoLocal.trim().toLocaleUpperCase("pt-BR");
+  if (tipo.includes("MANUTEN")) return "Manutenção";
+  const temMotorista = !!linha.motorista.trim();
+  const temAjudante = !!linha.ajudante.trim();
+  const divisoesPreenchidas = linha.entregas.filter((e) => !!e.local.trim() || !!e.peso.trim()).length;
+  if (!tipo && !temMotorista && !temAjudante && divisoesPreenchidas === 0) return "Vazio";
+  if (divisoesPreenchidas >= DIVISOES_PROGRAMACAO.length) return "Finalizado";
+  if (temMotorista && temAjudante && tipo) return "Em Rota";
+  return "Aguardando Nota";
+}
+
 export function formatarPeso(kg: number): string {
   return kg ? `${kg.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} KG` : "—";
 }
