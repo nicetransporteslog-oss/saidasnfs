@@ -147,6 +147,22 @@ export default function Programacao({ viagens, listas, onAdicionarLocal, onAdici
     setModoObs((anterior) => ({ ...anterior, [chave]: !anterior[chave] }));
   };
 
+  /** Limpa todos os dados do veículo na data atual, mantendo o restante do dia. */
+  const limparLinha = (linha: LinhaProgramacao) => {
+    const temDados = !!linha.motorista || !!linha.ajudante || !!linha.tipoLocal || !!linha.observacao.trim()
+      || linha.entregas.some((e) => !!e.local || !!e.peso);
+    if (!temDados) { toast.info(`${linha.placa} já está vazio em ${dataBR(data)}`); return; }
+    if (!confirm(`Limpar todas as informações de ${linha.placa} em ${dataBR(data)}?`)) return;
+    const chave = chavePlaca(linha.placa);
+    setDias((anterior) => {
+      const dia = anterior[data] ?? {};
+      return { ...anterior, [data]: { ...dia, [chave]: linhaVazia(linha.placa) } };
+    });
+    setModoObs((anterior) => ({ ...anterior, [chave]: false }));
+    setFocoPlaca(chave);
+    toast.success(`Card de ${linha.placa} limpo`);
+  };
+
   /** Atalho do índice de placas: rola até o card e destaca por alguns instantes. */
   const irParaVeiculo = (placa: string) => {
     const chave = chavePlaca(placa);
@@ -243,11 +259,11 @@ export default function Programacao({ viagens, listas, onAdicionarLocal, onAdici
                   type="button"
                   onClick={() => irParaVeiculo(linha.placa)}
                   title={`${chavePlaca(linha.placa)} · ${linha.motorista || "sem motorista"}${linha.ajudante ? ` · ${linha.ajudante}` : ""} · ${preenchidas}/${DIVISOES_PROGRAMACAO.length} entregas`}
-                  className={cn("rounded border px-1.5 py-0.5 text-[10px] font-black uppercase transition-colors hover:opacity-80", !tipo && "border-border/60 bg-muted text-foreground", focoPlaca === chavePlaca(linha.placa) && "ring-2 ring-primary")}
+                  className={cn("rounded border px-2 py-1 text-[11px] font-black uppercase transition-colors hover:opacity-80", !tipo && "border-border/60 bg-muted text-foreground", focoPlaca === chavePlaca(linha.placa) && "ring-2 ring-primary")}
                   style={tipo ? { borderColor: tipo.fundo, backgroundColor: tipo.fundo, color: tipo.texto } : undefined}
                 >
                   {chavePlaca(linha.placa)}
-                  <span className="ml-1 text-[9px] font-bold opacity-70">{preenchidas}/{DIVISOES_PROGRAMACAO.length}</span>
+                  <span className="ml-1 text-[10px] font-bold opacity-70">{preenchidas}/{DIVISOES_PROGRAMACAO.length}</span>
                 </button>
               );
             })}
@@ -271,21 +287,35 @@ export default function Programacao({ viagens, listas, onAdicionarLocal, onAdici
           const tipo = tipos.find((t) => t.nome === linha.tipoLocal);
           const comObs = !!linha.observacao.trim();
           const emObs = !!modoObs[chave];
-          const corFundo = tipo ? comAlpha(tipo.fundo, 0.12) : undefined;
+          const preenchidas = linha.entregas.filter((e) => e.local.trim()).length;
+          const corFundo = tipo ? comAlpha(tipo.fundo, 0.18) : undefined;
           return (
             <article
               key={linha.placa}
               id={`programacao-${chave}`}
-              className={cn("@container scroll-mt-4 rounded-lg border-2 p-2 font-bold shadow-sm transition-shadow", !tipo && "border-primary/30 bg-card/80", focoPlaca === chave && "ring-4 ring-primary/60")}
-              style={tipo ? { borderColor: tipo.fundo, backgroundColor: corFundo } : undefined}
+              className={cn("@container scroll-mt-4 overflow-hidden rounded-xl border-[3px] bg-card/90 font-bold shadow-lg transition-shadow", !tipo && "border-primary/40", focoPlaca === chave && "ring-4 ring-primary/70")}
+              style={tipo ? { borderColor: tipo.fundo } : undefined}
             >
-              <div className="mb-1.5 flex flex-col items-center border-b border-border/50 pb-1 text-center">
-                <span className="text-[9px] font-black uppercase tracking-wide" style={{ color: tipo?.fundo }}>Veículo</span>
-                <PlacaVeiculo texto={linha.placa} compacta />
+              <div className="flex items-center justify-between gap-1 px-2 py-1" style={{ backgroundColor: tipo?.fundo ?? "#334155", color: tipo?.texto ?? "#ffffff" }}>
+                <span className="text-[10px] font-black uppercase tracking-wider">Veículo</span>
+                <button
+                  type="button"
+                  onClick={() => limparLinha(linha)}
+                  className="flex items-center gap-1 rounded border border-current bg-black/25 px-1.5 py-0.5 text-[10px] font-black uppercase hover:bg-black/45"
+                  title={`Limpar todas as informações de ${linha.placa} em ${dataBR(data)}`}
+                  aria-label={`Limpar card de ${linha.placa}`}
+                >
+                  <Trash2 className="h-3 w-3" />Limpar
+                </button>
+              </div>
+              <div className="p-2" style={tipo ? { backgroundColor: corFundo } : undefined}>
+              <div className="mb-1.5 flex flex-col items-center border-b border-border/50 pb-1.5 text-center">
+                <PlacaVeiculo texto={linha.placa} />
                 <div className="mt-1 flex flex-wrap items-center justify-center gap-1.5">
-                  {tipo && <span className="rounded px-1.5 py-0.5 text-[9px] font-black uppercase" style={{ backgroundColor: tipo.fundo, color: tipo.texto }}>{tipo.nome}</span>}
+                  {tipo && <span className="rounded px-2 py-0.5 text-[10px] font-black uppercase" style={{ backgroundColor: tipo.fundo, color: tipo.texto }}>{tipo.nome}</span>}
+                  <span className="rounded border border-border/60 bg-background/70 px-2 py-0.5 text-[10px] font-black uppercase text-foreground">{preenchidas}/{DIVISOES_PROGRAMACAO.length} entregas</span>
                   {pesoCarregado(linha) > 0 && (
-                    <span className="text-[9px] font-black text-primary" title={`Peso carregado: ${formatarPeso(pesoCarregado(linha))}`}>
+                    <span className="text-[10px] font-black text-primary" title={`Peso carregado: ${formatarPeso(pesoCarregado(linha))}`}>
                       Peso: {formatarPeso(pesoCarregado(linha))}
                     </span>
                   )}
@@ -293,7 +323,7 @@ export default function Programacao({ viagens, listas, onAdicionarLocal, onAdici
               </div>
               <div className="grid gap-1.5 @md:grid-cols-3 @md:items-end">
                 <div className="min-w-0 space-y-0.5 rounded p-1" style={linha.motorista ? { backgroundColor: corFundo } : undefined}>
-                  <Label className="text-[9px] font-black">Motorista</Label>
+                  <Label className="text-[10px] font-black">Motorista</Label>
                   <ListaSuspensa
                     valor={linha.motorista}
                     opcoes={listas.motorista}
@@ -311,7 +341,7 @@ export default function Programacao({ viagens, listas, onAdicionarLocal, onAdici
                   />
                 </div>
                 <div className="min-w-0 space-y-0.5 rounded p-1" style={linha.ajudante ? { backgroundColor: corFundo } : undefined}>
-                  <Label className="text-[9px] font-black">Ajudante</Label>
+                  <Label className="text-[10px] font-black">Ajudante</Label>
                   <ListaSuspensa
                     valor={linha.ajudante}
                     opcoes={listas.ajudante}
@@ -329,7 +359,7 @@ export default function Programacao({ viagens, listas, onAdicionarLocal, onAdici
                   />
                 </div>
                 <div className="min-w-0 space-y-0.5 rounded p-1" style={linha.tipoLocal ? { backgroundColor: corFundo } : undefined}>
-                  <Label className="text-[9px] font-black">Tipo / Local</Label>
+                  <Label className="text-[10px] font-black">Tipo / Local</Label>
                   <div className="flex items-center gap-1">
                     <select aria-label={`Tipo/local de ${linha.placa}`} className="h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-1.5 text-[10px] font-bold text-foreground" value={linha.tipoLocal} onChange={(e) => atualizar(linha, { tipoLocal: e.target.value })}>
                       <option value="">Sem tipo</option>
@@ -341,16 +371,16 @@ export default function Programacao({ viagens, listas, onAdicionarLocal, onAdici
               </div>
 
               <div className="mt-1.5 flex items-center gap-1 border-t border-border/50 pt-1.5">
-                <button type="button" onClick={() => emObs && alternarModo(linha)} className={cn("rounded px-2 py-0.5 text-[10px] font-black uppercase", !emObs ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>Entregas ({DIVISOES_PROGRAMACAO.length} divisões)</button>
-                <button type="button" onClick={() => !emObs && alternarModo(linha)} className={cn("flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-black uppercase", emObs ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+                <button type="button" onClick={() => emObs && alternarModo(linha)} className={cn("rounded px-2 py-1 text-[11px] font-black uppercase", !emObs ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>Entregas ({DIVISOES_PROGRAMACAO.length} divisões)</button>
+                <button type="button" onClick={() => !emObs && alternarModo(linha)} className={cn("flex items-center gap-1 rounded px-2 py-1 text-[11px] font-black uppercase", emObs ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
                   Observação {comObs && <span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-label="Observação preenchida" />}
                 </button>
-                {comObs && <span className="ml-auto truncate text-[9px] font-bold text-muted-foreground" title={linha.observacao}>{linha.observacao}</span>}
+                {comObs && !emObs && <span className="ml-auto truncate text-[10px] font-bold text-muted-foreground" title={linha.observacao}>{linha.observacao}</span>}
               </div>
 
               {emObs ? (
                 <div className="mt-1.5 space-y-1">
-                  <Textarea rows={2} aria-label={`Observação de ${linha.placa}`} className="text-[11px] font-bold uppercase" placeholder="Janela de descarga, restrição de acesso, pendência de nota, motivo da manutenção..." value={linha.observacao} onChange={(e) => atualizar(linha, { observacao: e.target.value.toLocaleUpperCase("pt-BR") })} />
+                  <Textarea rows={2} aria-label={`Observação de ${linha.placa}`} className="text-[12px] font-bold uppercase" placeholder="Janela de descarga, restrição de acesso, pendência de nota, motivo da manutenção..." value={linha.observacao} onChange={(e) => atualizar(linha, { observacao: e.target.value.toLocaleUpperCase("pt-BR") })} />
                   <Button type="button" size="sm" variant="ghost" className="h-6 px-2 text-[10px] font-bold" onClick={() => alternarModo(linha)}>Voltar às entregas</Button>
                 </div>
               ) : (
@@ -358,8 +388,8 @@ export default function Programacao({ viagens, listas, onAdicionarLocal, onAdici
                   {DIVISOES_PROGRAMACAO.map((rotulo, i) => {
                     const entrega = linha.entregas[i] ?? entregaVazia();
                     return (
-                      <div key={rotulo} className="min-w-0 space-y-0.5 rounded-md border border-border/60 bg-background/40 p-1">
-                        <Label className="block text-center text-[11px] font-black uppercase text-primary">{rotulo}</Label>
+                      <div key={rotulo} className="min-w-0 space-y-0.5 rounded-md border-2 border-border/70 bg-background/60 p-1">
+                        <Label className="block text-center text-[12px] font-black uppercase text-primary">{rotulo}</Label>
                         <ListaSuspensa
                           valor={entrega.local}
                           opcoes={listas.local}
@@ -376,14 +406,14 @@ export default function Programacao({ viagens, listas, onAdicionarLocal, onAdici
                           ariaLabel={`Local da ${rotulo} de ${linha.placa}`}
                         />
                         <div className="flex items-center gap-1">
-                          <Label className="shrink-0 text-[9px] font-black">Peso (kg)</Label>
+                          <Label className="shrink-0 text-[10px] font-black">Peso (kg)</Label>
                           <Input
                             type="number"
                             inputMode="decimal"
                             min="0"
                             step="0.01"
                             aria-label={`Peso carregado na ${rotulo} de ${linha.placa}`}
-                            className="h-7 min-w-0 flex-1 text-center text-[11px] font-bold"
+                            className="h-7 min-w-0 flex-1 text-center text-[12px] font-bold"
                             placeholder="0"
                             value={entrega.peso}
                             onChange={(e) => atualizarEntrega(linha, i, { peso: e.target.value })}
@@ -394,6 +424,7 @@ export default function Programacao({ viagens, listas, onAdicionarLocal, onAdici
                   })}
                 </div>
               )}
+              </div>
             </article>
           );
         })}
