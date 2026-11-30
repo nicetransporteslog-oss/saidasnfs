@@ -43,7 +43,7 @@ export const ordenarNotasPorEntrega = (nfs: NF[]) => [...nfs].sort((a, b) => {
 export const concluidas = (vs: Viagem[]) => vs;
 export const pesoViagem = (v: Pick<Viagem, "nfs">) => nfsValidas(v).reduce((s, n) => s + (Number(n.peso) || 0), 0);
 
-export const TIPOS = ["ENTREGA 1", "ENTREGA 2", "ENTREGA 3", "ENTREGA 4", "ENTREGA PARCIAL 1", "ENTREGA PARCIAL 2", "ENTREGA PARCIAL 3", "ENTREGA PARCIAL 4", "RETIRA PARCIAL", "COLETA", "REAGENDADA", "CANCELADA", "DEVOLUÇÃO"];
+export const TIPOS = ["ENTREGA 1", "ENTREGA 2", "ENTREGA 3", "ENTREGA 4", "ENTREGA PARCIAL 1", "ENTREGA PARCIAL 2", "ENTREGA PARCIAL 3", "ENTREGA PARCIAL 4", "RETIRA PARCIAL", "COLETA", "TARUGOS", "REAGENDADA", "CANCELADA", "DEVOLUÇÃO"];
 export const pesoLiquido = (v: Pick<Viagem, "entrada" | "saida">) => Math.abs((Number(v.saida) || 0) - (Number(v.entrada) || 0));
 /** Diferença = saída − peso total das NFs − entrada */
 export const diferenca = (entrada: number, saida: number, pesoNfs: number) => (Number(saida) || 0) - (Number(pesoNfs) || 0) - (Number(entrada) || 0);

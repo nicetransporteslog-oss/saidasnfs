@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, GripVertical, Kanban, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, GripVertical, Info, Kanban, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -120,7 +120,7 @@ function ModalNf({ nf, aoSalvar, aoFechar }: ModalNfProps) {
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1"><Label>Número da NF</Label><Input value={form.nf} onChange={(e) => set("nf", e.target.value.toLocaleUpperCase("pt-BR"))} /></div>
-          <div className="space-y-1"><Label>Status</Label>
+          <div className="space-y-1"><Label>Tipo / Coleta</Label>
             <select className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={form.tipo ?? ""} onChange={(e) => set("tipo", e.target.value)}>
               <option value="">Sem status</option>
               {TIPOS.map((t) => <option key={t} value={t}>{t}</option>)}
@@ -147,6 +147,57 @@ function ModalNf({ nf, aoSalvar, aoFechar }: ModalNfProps) {
   );
 }
 
+type ModalNfsProps = {
+  veiculo: VeiculoKanban;
+  aoFechar: () => void;
+  onAdicionarNf: () => void;
+  onEditarNf: (indice: number) => void;
+  onRemoverNf: (indice: number) => void;
+};
+
+/** Painel com todas as informações do veículo e das NFs, sem ocupar espaço no quadro. */
+function ModalNfs({ veiculo, aoFechar, onAdicionarNf, onEditarNf, onRemoverNf }: ModalNfsProps) {
+  const cor = COR_FASE[veiculo.fase];
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) aoFechar(); }}>
+      <div className="max-h-[85vh] w-full max-w-2xl space-y-2 overflow-y-auto rounded-xl border-2 border-primary/60 bg-card p-3 shadow-2xl" role="dialog" aria-modal="true" aria-label={`NFs do veículo ${veiculo.placa}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-border/60 pb-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-display text-sm font-black uppercase text-foreground">{veiculo.placa}</span>
+            <span className={cn("rounded border px-1.5 py-0.5 text-[10px] font-black uppercase", cor.borda, cor.texto)}>{veiculo.fase}</span>
+            <span className="text-[11px] font-bold text-muted-foreground">{veiculo.nfs.length} NFs · {kg(pesoVeiculo(veiculo))}</span>
+            {veiculo.faseAlteradaEm && <span className="text-[10px] text-muted-foreground">Fase alterada às {hora(veiculo.faseAlteradaEm)}</span>}
+          </div>
+          <div className="flex items-center gap-1">
+            <Button size="sm" className="h-7 gap-1 px-2 text-[11px]" onClick={onAdicionarNf}><Plus className="h-3 w-3" />NF</Button>
+            <Button size="icon" variant="ghost" className="h-7 w-7" onClick={aoFechar} aria-label="Fechar"><X className="h-4 w-4" /></Button>
+          </div>
+        </div>
+        {veiculo.nfs.length === 0 && <p className="py-6 text-center text-xs text-muted-foreground">Nenhuma NF neste dia.</p>}
+        {veiculo.nfs.map((n, i) => (
+          <div key={n.id ?? i} className="grid gap-1 rounded-md border border-border/60 bg-background/60 p-2 text-[11px] sm:grid-cols-2">
+            <p className="sm:col-span-2">
+              <span className="font-black uppercase text-foreground">{n.nf || "SEM NF"}</span>
+              <span className="ml-2 font-bold text-foreground">{kg(n.peso)}</span>
+              {n.tipo && <span className="ml-2 text-muted-foreground">{n.tipo}</span>}
+              {n.conferida && <span className="ml-2 font-bold text-emerald-400">CONFERIDA</span>}
+            </p>
+            <p className="truncate text-muted-foreground" title={n.cliente}>Cliente: <span className="font-bold text-foreground">{n.cliente || "—"}</span></p>
+            <p className="truncate text-muted-foreground" title={n.local}>Destino: <span className="font-bold text-foreground">{n.local || "—"}</span></p>
+            <p className="text-muted-foreground">Volumes: <span className="font-bold text-foreground">{n.qtde || 0}</span></p>
+            <p className="text-muted-foreground">Valor: <span className="font-bold text-foreground">{n.valor ? `R$ ${n.valor.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—"}</span></p>
+            {n.obs && <p className="text-muted-foreground sm:col-span-2">Obs: <span className="font-bold text-foreground">{n.obs}</span></p>}
+            <div className="flex justify-end gap-1 sm:col-span-2">
+              <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => onEditarNf(i)} aria-label={`Editar NF ${n.nf || i + 1}`}><Pencil className="h-3 w-3" /></Button>
+              <Button size="icon" variant="ghost" className="h-6 w-6 text-destructive" onClick={() => onRemoverNf(i)} aria-label={`Remover NF ${n.nf || i + 1}`}><Trash2 className="h-3 w-3" /></Button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 type CartaoProps = {
   veiculo: VeiculoKanban;
   motoristas: string[];
@@ -156,76 +207,44 @@ type CartaoProps = {
   onFimArraste: () => void;
   onFase: (fase: FaseKanban) => void;
   onEditar: (patch: Partial<VeiculoKanban>) => void;
-  onNf: (nf: NfKanban) => void;
+  onVerDetalhes: () => void;
   onAdicionarNf: () => void;
-  onEditarNf: (indice: number) => void;
-  onRemoverNf: (indice: number) => void;
 };
 
-function CartaoVeiculo({ veiculo, motoristas, ajudantes, arrastando, onArrastar, onFimArraste, onFase, onEditar, onNf, onAdicionarNf, onEditarNf, onRemoverNf }: CartaoProps) {
-  const [expandido, setExpandido] = useState(false);
+/** Cartão compacto: duas linhas com placa, peso, NFs, fase, motorista e ajudante. */
+function CartaoVeiculo({ veiculo, motoristas, ajudantes, arrastando, onArrastar, onFimArraste, onFase, onEditar, onVerDetalhes, onAdicionarNf }: CartaoProps) {
   const cor = COR_FASE[veiculo.fase];
+  const alterado = veiculo.faseAlteradaEm ? hora(veiculo.faseAlteradaEm) : "";
+  const numeros = veiculo.nfs.map((n) => n.nf).filter(Boolean).join(" · ") || "Sem NFs";
   return (
     <article
       draggable
       onDragStart={(e) => { e.dataTransfer.setData("text/plain", veiculo.placa); e.dataTransfer.effectAllowed = "move"; onArrastar(); }}
       onDragEnd={onFimArraste}
-      className={cn("cursor-grab rounded-lg border-2 bg-card/85 p-3 shadow-sm transition active:cursor-grabbing", cor.borda, arrastando && "opacity-50")}
+      title={alterado ? `Fase alterada às ${alterado} · ${numeros}` : numeros}
+      className={cn("rounded border-2 bg-card/85 p-1 shadow-sm", cor.borda, arrastando && "opacity-50")}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="font-display text-sm font-black uppercase tracking-wide text-foreground">{veiculo.placa}</p>
-          <p className="text-[10px] text-muted-foreground">{veiculo.faseAlteradaEm ? `Fase alterada às ${hora(veiculo.faseAlteradaEm)}` : "Sem alteração de fase"}</p>
-        </div>
-        <GripVertical className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <div className="flex items-center gap-1">
+        <GripVertical className="h-3 w-3 shrink-0 text-muted-foreground/50" aria-hidden="true" />
+        <span className="min-w-0 flex-1 truncate font-display text-[10px] font-black uppercase tracking-wide text-foreground">{veiculo.placa}</span>
+        <span className="shrink-0 font-display text-[10px] font-black text-foreground" title="Peso total das NFs">{kg(pesoVeiculo(veiculo))}</span>
+        <button type="button" className="shrink-0 text-muted-foreground hover:text-primary" onClick={onVerDetalhes} aria-label={`Ver detalhes de ${veiculo.placa}`} title="Ver todas as NFs"><Info className="h-3 w-3" /></button>
       </div>
-
-      <select
-        aria-label={`Fase do veículo ${veiculo.placa}`}
-        className="mt-2 h-8 w-full rounded-md border border-input bg-background px-2 text-xs font-bold text-foreground"
-        value={veiculo.fase}
-        onChange={(e) => onFase(e.target.value as FaseKanban)}
-      >
-        {FASES.map((f) => <option key={f} value={f}>{f}</option>)}
-      </select>
-
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <div className="min-w-0 space-y-0.5"><Label className="text-[10px]">Motorista</Label><InputComSugestoes sugestoes={motoristas} className="h-8 text-xs uppercase" value={veiculo.motorista} onChange={(e) => onEditar({ motorista: e.target.value.toLocaleUpperCase("pt-BR") })} /></div>
-        <div className="min-w-0 space-y-0.5"><Label className="text-[10px]">Ajudante</Label><InputComSugestoes sugestoes={ajudantes} className="h-8 text-xs uppercase" value={veiculo.ajudante} onChange={(e) => onEditar({ ajudante: e.target.value.toLocaleUpperCase("pt-BR") })} /></div>
+      <div className="mt-0.5 flex items-center gap-1">
+        <select
+          aria-label={`Fase do veículo ${veiculo.placa}`}
+          className="h-[22px] w-[104px] shrink-0 rounded border border-input bg-background px-0.5 text-[9px] font-bold text-foreground"
+          value={veiculo.fase}
+          onChange={(e) => onFase(e.target.value as FaseKanban)}
+        >
+          {FASES.map((f) => <option key={f} value={f}>{f}</option>)}
+        </select>
+        <InputComSugestoes sugestoes={motoristas} className="h-[22px] min-w-0 flex-1 px-1 text-[9px] uppercase" placeholder="MOTORISTA" aria-label={`Motorista de ${veiculo.placa}`} value={veiculo.motorista} onChange={(e) => onEditar({ motorista: e.target.value.toLocaleUpperCase("pt-BR") })} />
+        <InputComSugestoes sugestoes={ajudantes} className="h-[22px] min-w-0 flex-1 px-1 text-[9px] uppercase" placeholder="AJUDANTE" aria-label={`Ajudante de ${veiculo.placa}`} value={veiculo.ajudante} onChange={(e) => onEditar({ ajudante: e.target.value.toLocaleUpperCase("pt-BR") })} />
+        <button type="button" className={cn("shrink-0 text-[9px] font-black uppercase", cor.texto)} onClick={onVerDetalhes} title={numeros}>{veiculo.nfs.length}NF</button>
+        <button type="button" className="shrink-0 text-primary hover:text-primary/80" onClick={onAdicionarNf} aria-label={`Adicionar NF a ${veiculo.placa}`} title="Adicionar NF"><Plus className="h-3 w-3" /></button>
       </div>
-
-      <div className="mt-2 flex items-center justify-between rounded-md bg-muted/40 px-2 py-1">
-        <span className="text-[10px] font-bold uppercase text-muted-foreground">Peso total das NFs</span>
-        <span className="font-display text-sm font-black text-foreground">{kg(pesoVeiculo(veiculo))}</span>
-      </div>
-
-      <div className="mt-2 flex items-center justify-between gap-2">
-        <button type="button" className={cn("text-[11px] font-bold hover:underline", cor.texto)} onClick={() => setExpandido((v) => !v)}>
-          {expandido ? "Ocultar NFs" : "Ver NFs"} ({veiculo.nfs.length})
-        </button>
-        <Button size="sm" variant="outline" className="h-7 gap-1 px-2 text-[11px]" onClick={onAdicionarNf}><Plus className="h-3 w-3" />NF</Button>
-      </div>
-
-      {expandido && (
-        <div className="mt-2 space-y-2 border-t border-border/60 pt-2">
-          {veiculo.nfs.length === 0 && <p className="py-2 text-center text-[11px] text-muted-foreground">Nenhuma NF neste dia.</p>}
-          {veiculo.nfs.map((n, i) => (
-            <div key={n.id ?? i} className="rounded border border-border/60 bg-background/60 p-2 text-[11px]">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-black text-foreground">{n.nf || "SEM NF"}</span>
-                <span className="font-bold text-foreground">{kg(n.peso)}</span>
-              </div>
-              <p className="truncate text-muted-foreground">{n.cliente || n.local || "Sem destino"}</p>
-              <p className="text-muted-foreground">Volumes: {n.qtde || 0}{n.valor ? ` · Valor: R$ ${n.valor.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : ""}</p>
-              <p className="text-muted-foreground">{n.tipo || "Sem status"}{n.obs ? ` · ${n.obs}` : ""}</p>
-              <div className="mt-1 flex justify-end gap-1">
-                <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => onEditarNf(i)} aria-label={`Editar NF ${n.nf || i + 1}`}><Pencil className="h-3 w-3" /></Button>
-                <Button size="icon" variant="ghost" className="h-6 w-6 text-destructive" onClick={() => onRemoverNf(i)} aria-label={`Remover NF ${n.nf || i + 1}`}><Trash2 className="h-3 w-3" /></Button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      {alterado && <span className="sr-only">Fase alterada às {alterado}</span>}
     </article>
   );
 }
@@ -238,6 +257,7 @@ export default function KanbanFrota({ viagens, listas }: { viagens: Viagem[]; li
   const [arrastando, setArrastando] = useState<string | null>(null);
   const [faseSobre, setFaseSobre] = useState<FaseKanban | null>(null);
   const [modal, setModal] = useState<{ placa: string; indice: number | undefined; nf: NfKanban } | null>(null);
+  const [detalhes, setDetalhes] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -314,6 +334,12 @@ export default function KanbanFrota({ viagens, listas }: { viagens: Viagem[]; li
     toast.success("NF removida do veículo.");
   };
 
+  const abrirNf = (placa: string) => setModal({ placa, indice: undefined, nf: nfVazia() });
+  const editarNf = (placa: string, indice: number) => {
+    const nf = veiculos.find((v) => v.placa === placa)?.nfs[indice];
+    if (nf) setModal({ placa, indice, nf: { ...nf } });
+  };
+
   const termo = busca.trim().toLocaleUpperCase("pt-BR");
   const visiveis = useMemo(() => veiculos.filter((v) => !termo || [v.placa, v.motorista, v.ajudante, ...v.nfs.map((n) => n.nf)].some((valor) => valor.toLocaleUpperCase("pt-BR").includes(termo))), [veiculos, termo]);
 
@@ -322,6 +348,7 @@ export default function KanbanFrota({ viagens, listas }: { viagens: Viagem[]; li
     const itens = veiculos.filter((v) => v.fase === fase);
     return { fase, quantidade: itens.length, peso: itens.reduce((soma, v) => soma + pesoVeiculo(v), 0) };
   });
+  const veiculoDetalhes = detalhes ? veiculos.find((v) => v.placa === detalhes) : undefined;
 
   return (
     <div className="space-y-4">
@@ -330,37 +357,37 @@ export default function KanbanFrota({ viagens, listas }: { viagens: Viagem[]; li
           <div className="flex items-center gap-2"><Kanban className="h-5 w-5" /><p className="font-display text-sm font-black uppercase tracking-wide">Kanban Frota</p></div>
           <span className="text-xs opacity-80">Acompanhamento diário dos veículos</span>
         </div>
-        <CardContent className="cartao-azul-corpo space-y-3">
-          <div className="flex flex-wrap items-end gap-2">
-            <div className="space-y-1"><Label>Data do quadro</Label><CampoData value={data} onChange={setData} className="h-10 w-40" /></div>
-            <Button type="button" variant="outline" className="h-10 w-10" onClick={() => setData((d) => deslocarData(d, -1))} title="Dia anterior" aria-label="Dia anterior"><ChevronLeft className="h-4 w-4" /></Button>
-            <Button type="button" variant="outline" className="h-10 w-10" onClick={() => setData((d) => deslocarData(d, 1))} title="Próximo dia" aria-label="Próximo dia"><ChevronRight className="h-4 w-4" /></Button>
-            <Button type="button" variant="ghost" className="h-10" onClick={() => setData(hojeISO())}>Hoje</Button>
-            <div className="min-w-[220px] flex-1 space-y-1"><Label>Busca rápida</Label>
-              <div className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input className="h-10 pl-9" placeholder="Placa, motorista, ajudante ou NF..." value={busca} onChange={(e) => setBusca(e.target.value)} /></div>
+        <CardContent className="cartao-azul-corpo space-y-1.5 p-2">
+          <div className="flex flex-wrap items-end gap-1.5">
+            <div className="space-y-0.5"><Label className="text-[10px]">Data do quadro</Label><CampoData value={data} onChange={setData} className="h-8 w-36 text-xs" /></div>
+            <Button type="button" variant="outline" className="h-8 w-8" onClick={() => setData((d) => deslocarData(d, -1))} title="Dia anterior" aria-label="Dia anterior"><ChevronLeft className="h-3 w-3" /></Button>
+            <Button type="button" variant="outline" className="h-8 w-8" onClick={() => setData((d) => deslocarData(d, 1))} title="Próximo dia" aria-label="Próximo dia"><ChevronRight className="h-3 w-3" /></Button>
+            <Button type="button" variant="ghost" className="h-8 px-2 text-xs" onClick={() => setData(hojeISO())}>Hoje</Button>
+            <div className="min-w-[180px] flex-1 space-y-0.5"><Label className="text-[10px]">Busca rápida</Label>
+              <div className="relative"><Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" /><Input className="h-8 pl-7 text-xs" placeholder="Placa, motorista, ajudante ou NF..." value={busca} onChange={(e) => setBusca(e.target.value)} /></div>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-            <div className="rounded-lg border-2 border-primary/40 bg-card px-3 py-2">
-              <span className="block text-[10px] font-black uppercase text-muted-foreground">Veículos no dia</span>
-              <p className="font-display text-xl font-black text-foreground">{veiculos.length}</p>
+          <div className="grid grid-cols-3 gap-1 lg:grid-cols-6">
+            <div className="rounded border-2 border-primary/40 bg-card px-1.5 py-1">
+              <span className="block truncate text-[9px] font-black uppercase text-muted-foreground">Veículos</span>
+              <p className="font-display text-sm font-black text-foreground">{veiculos.length}</p>
             </div>
             {resumo.map(({ fase, quantidade, peso }) => (
-              <div key={fase} className={cn("rounded-lg border-2 px-3 py-2", COR_FASE[fase].borda, COR_FASE[fase].fundo)}>
-                <span className={cn("block text-[10px] font-black uppercase", COR_FASE[fase].texto)}>{fase}</span>
-                <p className="font-display text-xl font-black text-foreground">{quantidade} <span className="text-[11px] font-bold text-muted-foreground">{kg(peso)}</span></p>
+              <div key={fase} className={cn("rounded border-2 px-1.5 py-1", COR_FASE[fase].borda, COR_FASE[fase].fundo)}>
+                <span className={cn("block truncate text-[9px] font-black uppercase", COR_FASE[fase].texto)} title={fase}>{fase}</span>
+                <p className="font-display text-sm font-black text-foreground">{quantidade} <span className="text-[9px] font-bold text-muted-foreground">{kg(peso)}</span></p>
               </div>
             ))}
-            <div className="rounded-lg border-2 border-primary/40 bg-card px-3 py-2 sm:col-span-3 lg:col-span-1">
-              <span className="block text-[10px] font-black uppercase text-muted-foreground">Peso total do dia</span>
-              <p className="font-display text-xl font-black text-foreground">{kg(totalDia)}</p>
+            <div className="rounded border-2 border-primary/40 bg-card px-1.5 py-1">
+              <span className="block truncate text-[9px] font-black uppercase text-muted-foreground">Peso total</span>
+              <p className="font-display text-sm font-black text-foreground">{kg(totalDia)}</p>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      <div className="grid gap-3 lg:grid-cols-4">
+      <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
         {FASES.map((fase) => {
           const itens = visiveis.filter((v) => v.fase === fase);
           const todos = veiculos.filter((v) => v.fase === fase);
@@ -368,7 +395,7 @@ export default function KanbanFrota({ viagens, listas }: { viagens: Viagem[]; li
           return (
             <section
               key={fase}
-              className={cn("flex min-h-[420px] flex-col rounded-xl border-2", cor.borda, cor.fundo, faseSobre === fase && "ring-2 ring-primary")}
+              className={cn("flex min-h-[280px] flex-col rounded-lg border-2 xl:max-h-[calc(100vh-250px)]", cor.borda, cor.fundo, faseSobre === fase && "ring-2 ring-primary")}
               onDragOver={(e) => e.preventDefault()}
               onDragEnter={() => setFaseSobre(fase)}
               onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setFaseSobre(null); }}
@@ -380,15 +407,12 @@ export default function KanbanFrota({ viagens, listas }: { viagens: Viagem[]; li
                 setFaseSobre(null);
               }}
             >
-              <header className={cn("flex items-center justify-between gap-2 border-b-2 px-3 py-2", cor.borda)}>
-                <div className="flex items-center gap-2"><span className={cn("h-2.5 w-2.5 rounded-full", cor.ponto)} /><h2 className={cn("text-xs font-black uppercase tracking-wide", cor.texto)}>{fase}</h2></div>
-                <div className="text-right">
-                  <p className="font-display text-sm font-black text-foreground">{todos.length}</p>
-                  <p className="text-[10px] font-bold text-muted-foreground">{kg(todos.reduce((soma, v) => soma + pesoVeiculo(v), 0))}</p>
-                </div>
+              <header className={cn("flex items-center justify-between gap-2 border-b-2 px-2 py-1", cor.borda)}>
+                <div className="flex min-w-0 items-center gap-1"><span className={cn("h-2 w-2 shrink-0 rounded-full", cor.ponto)} /><h2 className={cn("truncate text-[10px] font-black uppercase tracking-wide", cor.texto)} title={fase}>{fase}</h2></div>
+                <p className="shrink-0 font-display text-[11px] font-black text-foreground">{todos.length} <span className="text-[9px] font-bold text-muted-foreground">{kg(todos.reduce((soma, v) => soma + pesoVeiculo(v), 0))}</span></p>
               </header>
-              <div className="flex-1 space-y-2 overflow-y-auto p-2">
-                {itens.length === 0 && <p className="py-8 text-center text-[11px] text-muted-foreground">{busca ? "Nenhum veículo encontrado nesta fase." : "Nenhum veículo nesta fase."}</p>}
+              <div className="flex-1 space-y-1 overflow-y-auto p-1">
+                {itens.length === 0 && <p className="py-6 text-center text-[10px] text-muted-foreground">{busca ? "Nenhum veículo encontrado nesta fase." : "Nenhum veículo nesta fase."}</p>}
                 {itens.map((v) => (
                   <CartaoVeiculo
                     key={v.placa}
@@ -400,10 +424,8 @@ export default function KanbanFrota({ viagens, listas }: { viagens: Viagem[]; li
                     onFimArraste={() => { setArrastando(null); setFaseSobre(null); }}
                     onFase={(faseNova) => mudarFase(v.placa, faseNova)}
                     onEditar={(patch) => atualizarVeiculo(v.placa, patch)}
-                    onNf={(nf) => salvarNf(v.placa, nf)}
-                    onAdicionarNf={() => setModal({ placa: v.placa, indice: undefined, nf: nfVazia() })}
-                    onEditarNf={(indice) => { const nf = v.nfs[indice]; if (nf) setModal({ placa: v.placa, indice, nf: { ...nf } }); }}
-                    onRemoverNf={(indice) => removerNf(v.placa, indice)}
+                    onVerDetalhes={() => setDetalhes(v.placa)}
+                    onAdicionarNf={() => abrirNf(v.placa)}
                   />
                 ))}
               </div>
@@ -411,6 +433,16 @@ export default function KanbanFrota({ viagens, listas }: { viagens: Viagem[]; li
           );
         })}
       </div>
+
+      {veiculoDetalhes && (
+        <ModalNfs
+          veiculo={veiculoDetalhes}
+          aoFechar={() => setDetalhes(null)}
+          onAdicionarNf={() => { setDetalhes(null); abrirNf(veiculoDetalhes.placa); }}
+          onEditarNf={(indice) => { setDetalhes(null); editarNf(veiculoDetalhes.placa, indice); }}
+          onRemoverNf={(indice) => removerNf(veiculoDetalhes.placa, indice)}
+        />
+      )}
 
       {modal && (
         <ModalNf
