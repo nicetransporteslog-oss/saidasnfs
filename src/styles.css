@@ -672,7 +672,7 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
   --kpi-desfoque: 0.042em;
   /* Fundo claro do painel principal; KPIs e cards mantêm as cores originais. */
   background: var(--dash-bg);
-  color: #0f172a;
+  color: var(--dash-texto);
   border: 1px solid #cbd5e1;
   border-radius: 12px;
   overflow: hidden;
@@ -692,7 +692,7 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
   font-weight: 800; color: #ffffff; font-size: 18px;
   box-shadow: 0 0 0 1px rgba(255, 138, 61, 0.35), 0 8px 20px -6px rgba(255, 138, 61, 0.5);
 }
-.dash-exp-marca h1 { font-size: 17px; margin: 0; letter-spacing: 0.3px; font-weight: 700; }
+.dash-exp-marca h1 { font-size: 17px; margin: 0; letter-spacing: 0.3px; font-weight: 700; color: #0f172a; }
 .dash-exp-marca p { font-size: 12px; color: #475569; margin: 2px 0 0; text-transform: uppercase; letter-spacing: 0.5px; }
 .dash-exp-periodo {
   display: flex; align-items: center; gap: 8px; font-size: 12px; color: #ffffff;
