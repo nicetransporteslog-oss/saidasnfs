@@ -1250,9 +1250,10 @@ function Notas({ vs, listas, modoOrcamento, onAlterarSituacao, onAdicionarSituac
 /** Suspensa com busca para escolher itens já cadastrados em Locais de entrega. */
 function SeletorLocaisViagem({ opcoes, selecionados, onAdicionar }: { opcoes: string[]; selecionados: string[]; onAdicionar: (valor: string) => void }) {
   const [busca, setBusca] = useState("");
+  const [aberto, setAberto] = useState(false);
   const filtradas = opcoes.filter((o) => !busca || o.toLocaleUpperCase("pt-BR").includes(busca.toLocaleUpperCase("pt-BR")));
   return (
-    <Popover>
+    <Popover open={aberto} onOpenChange={setAberto}>
       <PopoverTrigger asChild>
         <Button type="button" variant="outline" className="w-full justify-start font-normal"><Search className="mr-2 h-4 w-4 shrink-0" /> Selecionar de Locais de entrega</Button>
       </PopoverTrigger>
@@ -1268,7 +1269,7 @@ function SeletorLocaisViagem({ opcoes, selecionados, onAdicionar }: { opcoes: st
           {filtradas.map((o) => {
             const jaExiste = selecionados.includes(o);
             return (
-              <button key={o} type="button" disabled={jaExiste} onClick={() => { onAdicionar(o); setBusca(""); }}
+              <button key={o} type="button" disabled={jaExiste} onClick={() => { onAdicionar(o); setBusca(""); setAberto(false); }}
                 className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-accent disabled:opacity-50">
                 <LocalEntrega local={o} className="min-w-0" />{jaExiste && <Check className="h-4 w-4 shrink-0" />}
               </button>

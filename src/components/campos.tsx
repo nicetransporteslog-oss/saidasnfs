@@ -50,8 +50,14 @@ export function ListaSuspensa({
 }: SuspensaProps) {
   const [busca, setBusca] = useState("");
   const [novo, setNovo] = useState("");
+  const [aberto, setAberto] = useState(false);
   const sel = multiplo ? separar(valor ?? "") : valor ? [valor] : [];
-  const aplicar = (proximos: string[]) => aoMudar(multiplo ? proximos.join(SEP) : proximos[0] ?? "");
+  /** Fecha a lista no mesmo clique em que o valor é escolhido. */
+  const aplicar = (proximos: string[]) => {
+    aoMudar(multiplo ? proximos.join(SEP) : proximos[0] ?? "");
+    setBusca("");
+    setAberto(false);
+  };
   const alternar = (o: string) => {
     if (multiplo) {
       if (sel.includes(o)) return aplicar(sel.filter((x) => x !== o));
@@ -71,11 +77,11 @@ export function ListaSuspensa({
       aoAdicionar?.(v);
       toast.success(mensagemSucesso);
     }
-    setNovo(""); setBusca("");
+    setNovo(""); setBusca(""); setAberto(false);
   };
   const filtradas = ordenar([...opcoes, ...sel]).filter((o) => o.toLocaleUpperCase("pt-BR").includes(busca.toLocaleUpperCase("pt-BR")));
   return (
-    <Popover>
+    <Popover open={aberto} onOpenChange={setAberto}>
       <PopoverTrigger asChild>
         <button type="button" disabled={disabled} aria-label={ariaLabel ?? placeholder} className={`flex w-full min-w-0 flex-wrap items-center rounded-md border-2 border-primary/40 bg-primary/10 text-left disabled:cursor-not-allowed disabled:opacity-60 ${negrito ? "font-bold" : ""} ${compacto ? "min-h-7 gap-1 px-1.5 py-0.5 text-[11px] leading-tight" : "min-h-10 gap-2 px-3 py-2 text-sm leading-tight"} ${className}`}>
           {sel.length === 0
