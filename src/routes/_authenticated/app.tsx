@@ -572,13 +572,19 @@ function Dashboard({ vs, listas, motoristas, locaisViagem, abastecimentosLimpos,
           negrito
           className="sm:w-44"
         />
-        <ListaSuspensa
-          ariaLabel="Filtrar dia" placeholder="Todos os dias" rotuloBusca="Pesquisar dia..."
-          valor={dia ?? ""} opcoes={dias.map(fmtDataCheio)}
-          aoMudar={(v) => setDia(v ? v.split("/").reverse().join("-") : null)}
-          negrito
-          className="sm:w-44"
-        />
+        <div className="w-full sm:w-44">
+          <CampoData
+            aria-label="Filtrar dia"
+            placeholder="Todos os dias"
+            value={dia ?? ""}
+            onChange={(v) => {
+              setDia(v || null);
+              if (v && mes !== "todos" && !v.startsWith(mes)) setMes("todos");
+            }}
+            diasComCadastro={dias}
+            className="h-10 border-2 border-primary/40 bg-primary/10 text-sm font-bold placeholder:text-muted-foreground"
+          />
+        </div>
         <ListaSuspensa
           ariaLabel="Filtrar produto" placeholder="Todos os produtos" rotuloBusca="Pesquisar produto..."
           valor={produto === "todos" ? "" : produto} opcoes={produtos}
