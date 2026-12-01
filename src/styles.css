@@ -680,8 +680,9 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
 }
 .dash-exp-topbar {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 22px clamp(20px, 3vw, 56px); border-bottom: 1px solid #cbd5e1;
-  background: #ffffff;
+  padding: 14px clamp(20px, 3vw, 56px) 0;
+  border-bottom: 0;
+  background: transparent;
   flex-wrap: wrap;
 }
 .dash-exp-marca { display: flex; align-items: center; gap: 14px; }
