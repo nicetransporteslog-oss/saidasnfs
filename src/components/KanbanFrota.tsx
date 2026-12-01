@@ -43,16 +43,6 @@ function carregarFases(): EstadoFases {
   } catch { return {}; }
 }
 
-function resumoEntregas(linha: LinhaKanban): string {
-  const itens = linha.entregas.map((entrega, i) => {
-    const local = entrega.local.trim();
-    if (!local) return "";
-    const peso = Number(String(entrega.peso).replace(",", "."));
-    return `${i + 1}:${local}${peso > 0 ? ` ${formatarPeso(peso)}` : ""}`;
-  }).filter(Boolean);
-  return itens.length ? itens.join(" · ") : "—";
-}
-
 function CartaoVeiculo({ linha, fase, arrastando, onArrastar, onFimArraste, onMudarFase, onDetalhes }: {
   linha: LinhaKanban;
   fase: Fase;
@@ -80,8 +70,8 @@ function CartaoVeiculo({ linha, fase, arrastando, onArrastar, onFimArraste, onMu
           type="button"
           className="absolute right-0 top-0 rounded-md border border-primary/40 bg-primary/10 p-1 text-primary hover:bg-primary/20"
           onClick={onDetalhes}
-          aria-label={`Ver detalhes de ${linha.placa}`}
-          title="Ver notas e detalhes"
+          aria-label={`Ver motorista, ajudante e entregas de ${linha.placa}`}
+          title="Motorista, ajudante, entregas e notas"
         >
           <Plus className="h-4 w-4" />
         </button>
@@ -97,11 +87,6 @@ function CartaoVeiculo({ linha, fase, arrastando, onArrastar, onFimArraste, onMu
       >
         {FASES.map((opcao) => <option key={opcao} value={opcao}>{opcao}</option>)}
       </select>
-      <div className="mt-1 space-y-0.5 text-[10px] font-bold uppercase leading-tight text-foreground">
-        <p className="truncate">Motorista: {linha.motorista || "—"}</p>
-        <p className="truncate">Ajudante: {linha.ajudante || "—"}</p>
-        <p className="truncate" title={resumoEntregas(linha)}>Entregas: {resumoEntregas(linha)}</p>
-      </div>
     </article>
   );
 }
