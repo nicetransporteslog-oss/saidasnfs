@@ -1033,3 +1033,7 @@ html:not(.tema-claro) :is(td, label, [data-slot="card-description"], [data-slot=
   [data-slot="dialog-footer"] > *, [data-slot="alert-dialog-footer"] > * { width: 100%; }
   [class*="grid-cols-2"]:not(.dash-kpis):not(.dash-combustivel-detalhes), [class*="grid-cols-3"], [class*="grid-cols-4"] { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Tema escuro: textos azuis em tom claro para ficarem legíveis no fundo escuro. */
+html:not(.tema-claro) :is(.text-primary, .text-blue-500, .text-blue-600, .text-blue-700, .text-sky-600, .text-sky-700, .text-sky-800) { color: oklch(0.82 0.12 245) !important; }
+html:not(.tema-claro) a:not([class*="bg-"]) { color: oklch(0.85 0.11 245); }
