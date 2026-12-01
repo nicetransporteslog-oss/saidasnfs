@@ -297,6 +297,9 @@ function App() {
   useEffect(() => { listasRef.current = listas; }, [listas]);
   useEffect(() => {
     document.documentElement.classList.toggle("tema-claro", modoClaro);
+    // Mantém o seletor `dark:` do Tailwind sincronizado: sem esta classe, textos
+    // com variantes escuras (como os selos do Kanban) ficam com contraste baixo.
+    document.documentElement.classList.toggle("dark", !modoClaro);
     localStorage.setItem("nc-tema", modoClaro ? "claro" : "escuro");
   }, [modoClaro]);
   /** Mede a aba ativa para deslizar a pílula; em layout/recarga ela salta sem animar. */
@@ -781,7 +784,7 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, onModoD
         <div className="inline-flex overflow-hidden rounded-md border-2">
           {(["NOTA", "ORÇAMENTO"] as const).map((d) => (
             <button key={d} type="button" aria-label={`Documento ${d === "NOTA" ? "nota" : "orçamento"} ${i + 1}`} onClick={() => setNf(i, "tipoDocumento", d)}
-              className={`px-3 py-1 font-black uppercase transition ${(n.tipoDocumento ?? "NOTA") === d ? "cartao-selecionado text-sm" : "bg-card text-xs text-white hover:bg-muted"}`}>
+              className={`px-3 py-1 font-black uppercase transition ${(n.tipoDocumento ?? "NOTA") === d ? "cartao-selecionado text-sm" : "bg-card text-xs text-foreground hover:bg-muted"}`}>
               {d === "NOTA" ? "Nota" : "Orçamento"}
             </button>
           ))}

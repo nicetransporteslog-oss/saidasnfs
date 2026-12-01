@@ -111,8 +111,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
       <head>
+        {/* Aplica o tema antes da primeira pintura para não mostrar fonte clara sobre fundo claro. */}
+        <script dangerouslySetInnerHTML={{ __html: `(function(){try{var c=localStorage.getItem('nc-tema')==='claro';document.documentElement.classList.toggle('tema-claro',c);document.documentElement.classList.toggle('dark',!c)}catch(e){document.documentElement.classList.add('dark')}})();` }} />
         <HeadContent />
       </head>
       <body>
@@ -137,7 +139,7 @@ function RootComponent() {
 
   // O SplashCursor é um efeito WebGL: só em mouse, e nunca para quem pediu menos movimento.
   const [splashAtivo, setSplashAtivo] = useState(false);
-  const [temaClaro, setTemaClaro] = useState(false);
+  const [temaClaro, setTemaClaro] = useState(() => typeof document !== "undefined" && document.documentElement.classList.contains("tema-claro"));
   useEffect(() => {
     const semMovimento = window.matchMedia("(prefers-reduced-motion: reduce)");
     const comMouse = window.matchMedia("(hover: hover) and (pointer: fine)");
