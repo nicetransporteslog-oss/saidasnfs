@@ -678,28 +678,6 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
   overflow: hidden;
   font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
 }
-.dash-exp-topbar {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 14px clamp(20px, 3vw, 56px) 0;
-  border-bottom: 0;
-  background: transparent;
-  flex-wrap: wrap;
-}
-.dash-exp-marca { display: flex; align-items: center; gap: 14px; }
-.dash-exp-selo {
-  width: 40px; height: 40px; border-radius: 8px; flex: none;
-  background: linear-gradient(135deg, var(--dash-laranja), #c95d1d);
-  display: flex; align-items: center; justify-content: center;
-  font-weight: 800; color: #ffffff; font-size: 18px;
-  box-shadow: 0 0 0 1px rgba(255, 138, 61, 0.35), 0 8px 20px -6px rgba(255, 138, 61, 0.5);
-}
-.dash-exp-marca h1 { font-size: 17px; margin: 0; letter-spacing: 0.3px; font-weight: 700; color: #0f172a; }
-.dash-exp-marca p { font-size: 12px; color: #475569; margin: 2px 0 0; text-transform: uppercase; letter-spacing: 0.5px; }
-.dash-exp-periodo {
-  display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dash-texto);
-  border: 1px solid var(--dash-linha); padding: 8px 14px; border-radius: 999px; background: var(--dash-painel);
-}
-.dash-exp-periodo i { width: 7px; height: 7px; border-radius: 50%; background: #3ddc97; box-shadow: 0 0 8px #3ddc97; }
 .dash-exp-corpo { padding: 26px clamp(20px, 3vw, 56px) 40px; }
 .dash-kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin-bottom: 22px; }
 .dash-kpi {
@@ -926,12 +904,6 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
   .cartao-azul-cabecalho { padding: 0.6rem 0.75rem; }
   .cartao-azul-corpo { padding: 0.75rem; }
 
-  .dash-exp-topbar { padding: 14px; gap: 10px; }
-  .dash-exp-marca { gap: 10px; }
-  .dash-exp-selo { width: 34px; height: 34px; font-size: 15px; }
-  .dash-exp-marca h1 { font-size: 15px; line-height: 1.2; }
-  .dash-exp-marca p { font-size: 11px; }
-  .dash-exp-periodo { width: 100%; justify-content: center; padding: 7px 10px; font-size: 11px; }
   .dash-exp-corpo { padding: 14px 12px 24px; }
   .dash-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
   .dash-kpi { padding: 11px; border-radius: 10px; }

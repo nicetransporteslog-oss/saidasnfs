@@ -400,17 +400,6 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
 
   return (
     <div className="dash-exp">
-      <header className="dash-exp-topbar">
-        <div className="dash-exp-marca">
-          <span className="dash-exp-selo">SA</span>
-          <div>
-            <h1>Dashboard de Expedição &amp; Transporte</h1>
-            <p>Saídas · dados do período filtrado</p>
-          </div>
-        </div>
-        <span className="dash-exp-periodo"><i /> Filtros do painel aplicados</span>
-      </header>
-
       <div className="dash-exp-corpo">
         <div className="dash-kpis" ref={blocoKpis.ref}>
           {[
