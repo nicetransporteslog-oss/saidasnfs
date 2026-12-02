@@ -276,7 +276,6 @@ function App() {
   const [admin, setAdmin] = useState(false);
   const [semAcesso, setSemAcesso] = useState(false);
   const [usuario, setUsuario] = useState("");
-  const [buscaMenu, setBuscaMenu] = useState("");
   const [menuRecolhido, setMenuRecolhido] = useState(() => localStorage.getItem("nc-menu-recolhido") === "1");
   const [modoClaro, setModoClaro] = useState(() => localStorage.getItem("nc-tema") !== "escuro");
   const [abastecimentosLimpos, setAbastecimentosLimpos] = useState<string[]>(carregarAbastecimentosLimpos);
@@ -465,10 +464,6 @@ function App() {
     { valor: "listas", rotulo: "Listas", Icone: Users },
     { valor: "logs", rotulo: "Logs", Icone: ScrollText },
   ];
-  const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const termoMenu = semAcento(buscaMenu.trim());
-  const correspondeMenu = (rotulo: string) => !termoMenu || semAcento(rotulo).includes(termoMenu);
-  const menusEncontrados = abasMenu.filter((a) => correspondeMenu(a.rotulo)).length;
 
   return (
     <div className="app-casca min-h-screen bg-background pb-36 md:h-[100dvh] md:min-h-0 md:overflow-hidden md:pb-0">
@@ -522,7 +517,7 @@ function App() {
                   type="button"
                   size="icon"
                   variant="ghost"
-                  onClick={() => { if (!menuRecolhido) setBuscaMenu(""); setMenuRecolhido(!menuRecolhido); }}
+                  onClick={() => setMenuRecolhido(!menuRecolhido)}
                   title={menuRecolhido ? "Expandir menu" : "Recolher menu"}
                   aria-label={menuRecolhido ? "Expandir menu" : "Recolher menu"}
                   aria-expanded={!menuRecolhido}
@@ -531,24 +526,6 @@ function App() {
                   {menuRecolhido ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
                 </Button>
               </div>
-
-              {!menuRecolhido && (
-                <div className="relative hidden md:block">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                  <Input
-                    value={buscaMenu}
-                    onChange={(e) => setBuscaMenu(e.target.value)}
-                    placeholder="Buscar no menu"
-                    aria-label="Buscar no menu"
-                    className="h-9 border border-[#e3e8ef] bg-[#f8fafc] pl-9 text-[13px] dark:border-border dark:bg-muted"
-                  />
-                </div>
-              )}
-              {menuRecolhido && (
-                <Button type="button" variant="ghost" size="icon" title="Buscar no menu" aria-label="Buscar no menu" onClick={() => setMenuRecolhido(false)} className="mx-auto hidden h-9 w-9 text-muted-foreground hover:text-foreground md:flex">
-                  <Search className="h-4 w-4" />
-                </Button>
-              )}
 
               {!menuRecolhido && <p className="hidden px-2 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground md:block">Principal</p>}
 
@@ -559,12 +536,11 @@ function App() {
                     key={valor}
                     value={valor}
                     title={rotulo}
-                    className={`${classeAba} ${menuRecolhido ? "md:justify-center md:px-0" : ""} ${correspondeMenu(rotulo) || valor === tab ? "" : "md:hidden"}`}
+                    className={`${classeAba} ${menuRecolhido ? "md:justify-center md:px-0" : ""}`}
                   >
                     <Icone className="h-4 w-4 shrink-0" /><span className={`min-w-0 truncate ${menuRecolhido ? "md:hidden" : ""}`}>{rotulo}</span>
                   </TabsTrigger>
                 ))}
-                {termoMenu && menusEncontrados === 0 && <p className="hidden px-3 py-2 text-xs text-muted-foreground md:block">Nenhum menu encontrado.</p>}
               </TabsList>
 
               <div className="hidden md:mt-auto md:block">
