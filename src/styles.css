@@ -1056,3 +1056,174 @@ html:not(.tema-claro) a:not([class*="bg-"]):not(:is(.dash-exp, .ficha-clara, .no
   html:not(.tema-claro) .lista-cartoes:not(.dash-exp *) tr { background: oklch(0.26 0 0); color: oklch(0.96 0 0); border-color: oklch(1 0 0 / 0.18); }
   html:not(.tema-claro) .dash-ordenacao-mobile button { background: oklch(0.28 0 0); color: oklch(0.96 0 0); }
 }
+
+/* ==========================================================================
+   Painel logístico: barra lateral fixa, área direita rolável, cards claros
+   ========================================================================== */
+.tema-claro {
+  --fundo-app: #f4f6f9;
+}
+
+@media (min-width: 768px) {
+  /* A barra lateral acompanha a altura da janela; só o painel da direita rola. */
+  .painel-principal {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+  .painel-principal::-webkit-scrollbar { width: 10px; }
+  .painel-principal::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; border: 3px solid #f4f6f9; }
+
+  .tema-claro .barra-lateral-card {
+    background: #ffffff;
+    border: 1px solid #e5eaf1;
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 18px 40px -38px rgba(15, 23, 42, 0.55);
+  }
+  html:not(.tema-claro) .barra-lateral-card {
+    background: var(--sidebar);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+  }
+}
+
+.tema-claro .barra-lateral-usuario {
+  background: #f6f8fb;
+  border: 1px solid #e5eaf1;
+  border-radius: 12px;
+}
+html:not(.tema-claro) .barra-lateral-usuario {
+  background: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+/* Item ativo do menu: garante texto branco sobre a pílula azul escura. */
+.tema-claro .app-nav [role="tab"][data-state="active"] { color: #ffffff !important; }
+.tema-claro .app-nav [role="tab"] { font-weight: 700; }
+
+/* Cards do painel: fundo branco, borda fina e cabeçalho claro e legível. */
+.tema-claro div.cartao-azul.cartao-painel {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #e5eaf1 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 18px 40px -36px rgba(15, 23, 42, 0.45) !important;
+}
+.tema-claro div.cartao-azul.cartao-painel > .cartao-azul-cabecalho {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-bottom: 1px solid #eef2f7 !important;
+  padding: 0.8rem 1rem !important;
+}
+.tema-claro div.cartao-azul.cartao-painel > .cartao-azul-cabecalho .text-muted-foreground {
+  color: #64748b !important;
+  opacity: 1 !important;
+}
+.tema-claro div.cartao-azul.cartao-painel > .cartao-azul-cabecalho .text-primary {
+  color: #0b2a4a !important;
+}
+.tema-claro div.cartao-azul.cartao-painel > .cartao-azul-corpo {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  padding: 0.9rem 1rem !important;
+}
+.tema-claro div.cartao-azul.cartao-painel > .cartao-azul-corpo .text-muted-foreground {
+  color: #64748b !important;
+}
+.tema-claro div.cartao-azul.cartao-painel > .cartao-azul-corpo .text-foreground {
+  color: #0f172a !important;
+}
+.tema-claro div.cartao-azul.cartao-painel > .cartao-azul-corpo input,
+.tema-claro div.cartao-azul.cartao-painel > .cartao-azul-corpo textarea,
+.tema-claro div.cartao-azul.cartao-painel > .cartao-azul-corpo [role="combobox"] {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #e2e8f0 !important;
+}
+.tema-claro div.cartao-azul.cartao-painel > .cartao-azul-corpo input::placeholder { color: #94a3b8 !important; }
+
+/* Tabela de registros: linhas leves, cabeçalho legível e filtros compactos. */
+.tabela-registros { font-size: 0.8125rem; }
+.tabela-registros thead th { background: #f8fafc !important; }
+.tema-claro .tabela-registros thead th {
+  background: #f8fafc !important;
+  border-color: #e8edf4 !important;
+  color: #334155 !important;
+}
+.tema-claro .tabela-registros thead th .text-muted-foreground { color: #475569 !important; }
+.tema-claro .tabela-registros tbody td { border-color: #eef2f7 !important; color: #1e293b !important; }
+.tema-claro .tabela-registros tbody tr:hover { background: #f8fbff !important; }
+.tema-claro .tabela-registros input {
+  border: 1px solid #e2e8f0 !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+.tema-claro .tabela-registros input::placeholder { color: #94a3b8 !important; font-weight: 500 !important; }
+html:not(.tema-claro) .tabela-registros thead th { background: oklch(0.26 0 0) !important; border-color: oklch(0.42 0 0) !important; }
+html:not(.tema-claro) .tabela-registros tbody td { border-color: oklch(0.34 0 0) !important; }
+html:not(.tema-claro) .tabela-registros tbody tr:hover { background: oklch(0.24 0 0) !important; }
+
+/* Destaque do último cadastro nas linhas da tabela. */
+.tema-claro tr.registro-ultimo > td { background: #eef5ff !important; }
+html:not(.tema-claro) tr.registro-ultimo > td { background: oklch(0.26 0.03 245) !important; }
+.tema-claro tr.registro-detalhe > td { background: #f8fafc !important; }
+html:not(.tema-claro) tr.registro-detalhe > td { background: oklch(0.22 0 0) !important; }
+
+/* Painel de mapa expansível, com aviso de ausência de coordenadas. */
+.painel-mapa {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  margin-top: -0.75rem;
+  transition: grid-template-rows 300ms ease, opacity 300ms ease, margin-top 300ms ease;
+}
+.painel-mapa.aberto { grid-template-rows: 1fr; opacity: 1; margin-top: 0; }
+.painel-mapa > * { min-height: 0; }
+
+.mapa-logistico-vazio {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: #0f172a;
+}
+html:not(.tema-claro) .mapa-logistico-vazio {
+  background: oklch(0.22 0 0);
+  border-color: oklch(0.42 0 0);
+  color: #ffffff;
+}
+html:not(.tema-claro) .mapa-logistico-vazio p { color: oklch(0.9 0 0) !important; }
+
+/* Barra de rolagem horizontal da tabela sempre visível e discreta. */
+.overflow-x-auto { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+.overflow-x-auto::-webkit-scrollbar { height: 9px; }
+.overflow-x-auto::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+html:not(.tema-claro) .overflow-x-auto::-webkit-scrollbar-thumb { background: oklch(0.45 0 0); }
+
+/* Menu lateral: itens alinhados, legíveis e com rolagem própria se faltar altura. */
+@media (min-width: 768px) {
+  .app-nav { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+  .app-nav::-webkit-scrollbar { width: 6px; }
+  .app-nav::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+  .app-nav::-webkit-scrollbar-track { background: transparent; }
+
+  html.tema-claro .app-nav [role="tab"] { color: #334155 !important; }
+  html.tema-claro .app-nav [role="tab"]:not([data-state="active"]):hover {
+    background: #f1f5f9 !important;
+    color: #0b2a4a !important;
+  }
+  html:not(.tema-claro) .app-nav [role="tab"] { color: #e5e7eb !important; }
+  html:not(.tema-claro) .app-nav [role="tab"]:not([data-state="active"]):hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: #ffffff !important;
+  }
+  .tema-claro .app-nav [role="tab"][data-state="active"] { color: #ffffff !important; }
+  .app-nav [role="tab"] > span:last-child { flex: 1 1 auto; min-width: 0; text-align: left; }
+}
+

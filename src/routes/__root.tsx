@@ -114,7 +114,7 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="pt-BR" suppressHydrationWarning>
       <head>
         {/* Aplica o tema antes da primeira pintura para não mostrar fonte clara sobre fundo claro. */}
-        <script dangerouslySetInnerHTML={{ __html: `(function(){try{var c=localStorage.getItem('nc-tema')==='claro';document.documentElement.classList.toggle('tema-claro',c);document.documentElement.classList.toggle('dark',!c)}catch(e){document.documentElement.classList.add('dark')}})();` }} />
+        <script dangerouslySetInnerHTML={{ __html: `(function(){try{var c=localStorage.getItem('nc-tema')!=='escuro';document.documentElement.classList.toggle('tema-claro',c);document.documentElement.classList.toggle('dark',!c)}catch(e){document.documentElement.classList.add('tema-claro')}})();` }} />
         <HeadContent />
       </head>
       <body>

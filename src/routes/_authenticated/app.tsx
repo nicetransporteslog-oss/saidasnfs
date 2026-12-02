@@ -3,8 +3,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel, unificarNomesNuvem } from "@/lib/viagens-db";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Route as RouteIcon, Scale, Printer, Download, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle, ScanLine, Kanban, CalendarDays } from "lucide-react";
+import { lazy, Suspense, Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Route as RouteIcon, Scale, Printer, Download, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle, ScanLine, Kanban, CalendarDays, ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronsLeft, ChevronsRight, Map as MapIcon, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -277,7 +277,8 @@ function App() {
   const [semAcesso, setSemAcesso] = useState(false);
   const [usuario, setUsuario] = useState("");
   const [buscaMenu, setBuscaMenu] = useState("");
-  const [modoClaro, setModoClaro] = useState(() => localStorage.getItem("nc-tema") === "claro");
+  const [menuRecolhido, setMenuRecolhido] = useState(() => localStorage.getItem("nc-menu-recolhido") === "1");
+  const [modoClaro, setModoClaro] = useState(() => localStorage.getItem("nc-tema") !== "escuro");
   const [abastecimentosLimpos, setAbastecimentosLimpos] = useState<string[]>(carregarAbastecimentosLimpos);
   const [ultimoCadastroId, setUltimoCadastroId] = useState<string>(carregarUltimoCadastro);
   const [backupEmAndamento, setBackupEmAndamento] = useState(false);
@@ -299,6 +300,9 @@ function App() {
     return () => window.removeEventListener("focus", aoFocar);
   }, []);
   useEffect(() => { listasRef.current = listas; }, [listas]);
+  useEffect(() => {
+    try { localStorage.setItem("nc-menu-recolhido", menuRecolhido ? "1" : "0"); } catch { /* sem armazenamento local */ }
+  }, [menuRecolhido]);
   useEffect(() => {
     document.documentElement.classList.toggle("tema-claro", modoClaro);
     // Mantém o seletor `dark:` do Tailwind sincronizado: sem esta classe, textos
@@ -450,7 +454,7 @@ function App() {
   if (semAcesso) return <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-4 text-center"><p>Seu acesso ao app foi desativado. Fale com o administrador.</p><Button onClick={sair}>Sair</Button></div>;
 
   /** Aba do menu: botão no rodapé no celular e linha alinhada na sidebar no desktop. */
-  const classeAba = "h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-[#0b2a4a] data-[state=active]:bg-[#0b2a4a] data-[state=active]:text-white md:h-11 md:flex-row md:items-center md:justify-start md:gap-2.5 md:whitespace-nowrap md:rounded-lg md:px-3 md:text-sm";
+  const classeAba = "h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white md:h-9 md:flex-row md:items-center md:justify-start md:gap-2 md:whitespace-nowrap md:rounded-lg md:px-3 md:text-[13px] md:font-semibold md:text-muted-foreground data-[state=active]:border-[#0b2a4a] data-[state=active]:bg-[#0b2a4a] data-[state=active]:text-white";
   const abasMenu = [
     { valor: "dash", rotulo: "Painel", Icone: LayoutDashboard },
     { valor: "kanban", rotulo: "Kanban Frota", Icone: Kanban },
@@ -467,7 +471,7 @@ function App() {
   const menusEncontrados = abasMenu.filter((a) => correspondeMenu(a.rotulo)).length;
 
   return (
-    <div className="app-casca min-h-screen bg-background pb-36 md:pb-8">
+    <div className="app-casca min-h-screen bg-background pb-36 md:h-[100dvh] md:min-h-0 md:overflow-hidden md:pb-0">
       <header className="sticky top-0 z-30 bg-secondary text-secondary-foreground shadow-md md:hidden">
         <div className="mx-auto flex w-full max-w-[1920px] items-center gap-3 px-3 py-2.5 sm:px-5 sm:py-3 lg:px-8">
           <div className="flex items-center gap-2" title="HERA METAIS">
@@ -495,66 +499,117 @@ function App() {
         </div>
         <div className="hazard" />
       </header>
-      <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); recarregarDados(); }} className="mx-auto w-full max-w-[1920px] px-3 pt-4 sm:px-5 lg:px-8">
-        <div className="flex w-full items-stretch gap-6">
-          <aside className="md:flex md:w-64 md:shrink-0 md:flex-col lg:w-72">
-            <div className="md:sticky md:top-4 md:flex md:h-[calc(100vh-2rem)] md:flex-col md:gap-3 md:overflow-y-auto md:pb-2">
-              <div className="hidden items-center gap-2 rounded-xl border-2 border-primary/30 bg-secondary px-3 py-2.5 text-secondary-foreground md:flex" title="HERA METAIS">
+      <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); recarregarDados(); }} className="mx-auto w-full max-w-[1920px] px-3 pt-4 sm:px-5 lg:px-8 md:flex md:h-full md:min-h-0 md:flex-col md:overflow-hidden md:pb-4">
+        <div className="flex w-full items-stretch gap-4 md:h-full md:min-h-0 lg:gap-6">
+          <aside className={`w-full transition-[width] duration-300 ease-out md:shrink-0 ${menuRecolhido ? "md:w-[5.5rem]" : "md:w-64 lg:w-72"}`}>
+            <div className="barra-lateral-card md:flex md:h-full md:min-h-0 md:flex-col md:gap-2.5 md:overflow-hidden md:p-3">
+              <div className={`hidden md:flex ${menuRecolhido ? "flex-col items-center gap-2" : "items-center gap-2"}`} title="HERA METAIS">
                 <img
                   src="/logo-hera.png"
                   alt="HERA METAIS"
-                  className="h-9 w-auto max-w-[70px] rounded-lg border border-primary/30 bg-secondary/50 object-contain"
+                  className="h-8 w-auto max-w-[40px] rounded-lg object-contain"
                   onError={(e) => {
                     (e.target as HTMLImageElement).style.display = "none";
                   }}
                 />
-                <div className="min-w-0">
-                  <p className="font-display text-lg font-bold uppercase leading-none tracking-wide text-neon-blue">NC Service</p>
-                  <p className="text-[10px] leading-tight opacity-70">Transportes · Cargas</p>
+                {!menuRecolhido && (
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display text-base font-bold uppercase leading-none tracking-wide text-neon-blue">NC Service</p>
+                    <p className="text-[9px] leading-tight text-muted-foreground">Transportes · Cargas</p>
+                  </div>
+                )}
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  onClick={() => { if (!menuRecolhido) setBuscaMenu(""); setMenuRecolhido(!menuRecolhido); }}
+                  title={menuRecolhido ? "Expandir menu" : "Recolher menu"}
+                  aria-label={menuRecolhido ? "Expandir menu" : "Recolher menu"}
+                  aria-expanded={!menuRecolhido}
+                  className={`h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground ${menuRecolhido ? "" : "ml-auto"}`}
+                >
+                  {menuRecolhido ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
+                </Button>
+              </div>
+
+              {!menuRecolhido && (
+                <div className="relative hidden md:block">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                  <Input
+                    value={buscaMenu}
+                    onChange={(e) => setBuscaMenu(e.target.value)}
+                    placeholder="Buscar no menu"
+                    aria-label="Buscar no menu"
+                    className="h-9 border border-[#e3e8ef] bg-[#f8fafc] pl-9 text-[13px] dark:border-border dark:bg-muted"
+                  />
                 </div>
-              </div>
+              )}
+              {menuRecolhido && (
+                <Button type="button" variant="ghost" size="icon" title="Buscar no menu" aria-label="Buscar no menu" onClick={() => setMenuRecolhido(false)} className="mx-auto hidden h-9 w-9 text-muted-foreground hover:text-foreground md:flex">
+                  <Search className="h-4 w-4" />
+                </Button>
+              )}
 
-              <div className="relative hidden md:block">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                <Input
-                  value={buscaMenu}
-                  onChange={(e) => setBuscaMenu(e.target.value)}
-                  placeholder="Buscar no menu"
-                  aria-label="Buscar no menu"
-                  className="h-10 border-2 border-primary/40 bg-primary/10 pl-9 text-sm"
-                />
-              </div>
+              {!menuRecolhido && <p className="hidden px-2 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground md:block">Principal</p>}
 
-              <p className="hidden px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground md:block">Principal</p>
-
-              <TabsList ref={navTabsRef} data-pronto={indicadorPronto ? "true" : "false"} className="app-nav fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-4 rounded-none border-t-2 border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:flex md:h-auto md:w-full md:flex-col md:items-stretch md:gap-1 md:rounded-xl md:border-2 md:p-2 md:shadow-sm">
+              <TabsList ref={navTabsRef} data-pronto={indicadorPronto ? "true" : "false"} className="app-nav fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-4 rounded-none border-t-2 border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:flex md:h-auto md:min-h-0 md:w-full md:flex-1 md:flex-col md:items-stretch md:gap-0.5 md:overflow-y-auto md:rounded-xl md:border-0 md:p-1 md:shadow-none">
                 <span aria-hidden="true" className="app-nav-indicador" />
                 {abasMenu.map(({ valor, rotulo, Icone }) => (
-                  <TabsTrigger key={valor} value={valor} className={`${classeAba} ${correspondeMenu(rotulo) || valor === tab ? "" : "md:hidden"}`}>
-                    <Icone className="h-4 w-4 shrink-0" />{rotulo}
+                  <TabsTrigger
+                    key={valor}
+                    value={valor}
+                    title={rotulo}
+                    className={`${classeAba} ${menuRecolhido ? "md:justify-center md:px-0" : ""} ${correspondeMenu(rotulo) || valor === tab ? "" : "md:hidden"}`}
+                  >
+                    <Icone className="h-4 w-4 shrink-0" /><span className={`min-w-0 truncate ${menuRecolhido ? "md:hidden" : ""}`}>{rotulo}</span>
                   </TabsTrigger>
                 ))}
                 {termoMenu && menusEncontrados === 0 && <p className="hidden px-3 py-2 text-xs text-muted-foreground md:block">Nenhum menu encontrado.</p>}
               </TabsList>
 
               <div className="hidden md:mt-auto md:block">
-                <div className="rounded-xl border-2 border-primary/30 bg-secondary px-3 py-2.5 text-secondary-foreground">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] opacity-60">{admin ? "Administrador" : "Membro"}</p>
-                  <p className="truncate text-sm font-semibold leading-tight">HERA METAIS</p>
-                  <p className="truncate text-xs leading-tight opacity-70">{usuario || "Usuário"}</p>
-                </div>
-                <div className="mt-2 flex flex-col gap-0.5">
-                  <Button size="sm" variant="ghost" onClick={() => setModoClaro((v) => !v)} className="justify-start text-secondary-foreground hover:bg-sidebar-accent hover:text-secondary-foreground">
-                    {modoClaro ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-                    {modoClaro ? "Tema escuro" : "Tema claro"}
-                  </Button>
-                  {admin && <Button asChild size="sm" variant="ghost" className="justify-start text-secondary-foreground hover:bg-sidebar-accent hover:text-secondary-foreground"><Link to="/equipe"><UserCog className="h-4 w-4" />Equipe</Link></Button>}
-                  <Button size="sm" variant="ghost" onClick={sair} className="justify-start text-secondary-foreground hover:bg-sidebar-accent hover:text-secondary-foreground"><LogOut className="h-4 w-4" />Encerrar sessão</Button>
-                </div>
+                {menuRecolhido ? (
+                  <div className="flex flex-col items-center gap-1.5">
+                    <div
+                      className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-[11px] font-black text-primary-foreground"
+                      title={`${admin ? "Administrador" : "Membro"} · HERA METAIS · ${usuario || "Usuário"}`}
+                    >
+                      {(usuario || "NC").slice(0, 2).toUpperCase()}
+                    </div>
+                    <Button size="icon" variant="ghost" onClick={() => setModoClaro((v) => !v)} title={modoClaro ? "Tema escuro" : "Tema claro"} aria-label={modoClaro ? "Ativar tema escuro" : "Ativar tema claro"} className="h-9 w-9 text-muted-foreground hover:text-foreground">
+                      {modoClaro ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+                    </Button>
+                    {admin && <Button asChild size="icon" variant="ghost" title="Equipe" className="h-9 w-9 text-muted-foreground hover:text-foreground"><Link to="/equipe" aria-label="Equipe"><UserCog className="h-4 w-4" /></Link></Button>}
+                    <Button size="icon" variant="ghost" onClick={sair} title="Encerrar sessão" aria-label="Encerrar sessão" className="h-9 w-9 text-muted-foreground hover:text-foreground"><LogOut className="h-4 w-4" /></Button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="barra-lateral-usuario px-2.5 py-2">
+                      <div className="flex items-center gap-2">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-black text-primary-foreground">
+                          {(usuario || "NC").slice(0, 2).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">{admin ? "Administrador" : "Membro"}</p>
+                          <p className="truncate text-sm font-semibold leading-tight text-foreground">HERA METAIS</p>
+                          <p className="truncate text-xs leading-tight text-muted-foreground">{usuario || "Usuário"}</p>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="mt-1.5 flex flex-col gap-0.5">
+                      <Button size="sm" variant="ghost" onClick={() => setModoClaro((v) => !v)} className="h-8 justify-start text-foreground hover:bg-muted hover:text-foreground">
+                        {modoClaro ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+                        {modoClaro ? "Tema escuro" : "Tema claro"}
+                      </Button>
+                      {admin && <Button asChild size="sm" variant="ghost" className="h-8 justify-start text-foreground hover:bg-muted hover:text-foreground"><Link to="/equipe"><UserCog className="h-4 w-4" />Equipe</Link></Button>}
+                      <Button size="sm" onClick={sair} className="mt-1 h-8 justify-start"><LogOut className="h-4 w-4" />Encerrar sessão</Button>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           </aside>
-          <div className="min-w-0 flex-1">
+          <div className="painel-principal min-w-0 flex-1 md:h-full md:min-h-0 md:overflow-y-auto md:pb-6 md:pr-1">
         <AvisoRodizio />
         <TabsContent value="dash"><Suspense fallback={<Carregando />}><Dashboard vs={viagens} listas={listas} motoristas={listas.motorista} locaisViagem={listas.localViagem} abastecimentosLimpos={abastecimentosLimpos} admin={admin} backupEmAndamento={backupEmAndamento} onBackup={enviarBackup} /></Suspense></TabsContent>
         <TabsContent value="kanban"><KanbanFrota viagens={viagens} /></TabsContent>
@@ -574,7 +629,10 @@ function App() {
           catch (e) { erro(e); throw e; }
         }} /></TabsContent>
         <TabsContent value="lista">
-          <Lista vs={viagens} listas={listas} onAdicionarLista={adicionarNaLista} diasComCadastro={viagens.map((v) => v.data)} ultimoId={ultimoCadastroId} onEdit={(v) => { setEditando(v); setTab("novo"); window.scrollTo({ top: 0, behavior: "smooth" }); }} onDel={(id) => {
+          <Lista vs={viagens} listas={listas} onAdicionarLista={adicionarNaLista} diasComCadastro={viagens.map((v) => v.data)} ultimoId={ultimoCadastroId}
+            onAtualizar={recarregarDados}
+            onNavegar={(aba) => { setTab(aba); if (aba !== "novo") setEditando(null); recarregarDados(); }}
+            onEdit={(v) => { setEditando(v); setTab("novo"); window.scrollTo({ top: 0, behavior: "smooth" }); }} onDel={(id) => {
             const alvo = viagens.find((v) => v.id === id);
             return apagarViagem(id).then(async () => {
               await registrarLog("Excluiu viagem", alvo ? detalhesViagem(alvo) : `ID ${id}`, "EXCLUSAO");
@@ -817,7 +875,7 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, onModoD
   const fmtComSinal = (n: number) => (n === 0 ? "" : n > 0 ? "+" + fmt(n) : fmt(n));
   const kgSaldo = (n: number) => (n === 0 ? "" : `${n > 0 ? "+" : ""}${kg(n)}`);
   const suspensa = (label: string, k: "veiculo" | "motorista" | "ajudante" | "produto") => (
-    <div className="space-y-1"><Label>{label}</Label>
+    <div className="space-y-1"><Label className="flex h-5 items-center whitespace-nowrap">{label}</Label>
       <ListaSuspensa
         ariaLabel={label} valor={f[k] ?? ""} opcoes={listas[k]} aoMudar={(v) => set(k, v)}
         placeholder={listas[k].length ? `Selecione ${label.toLowerCase()}` : "Adicione na aba Listas"}
@@ -932,9 +990,9 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, onModoD
           <CardTitle className="font-display uppercase">{inicial ? "Editar viagem" : "Dados da viagem"}</CardTitle>
         </CardHeader>
         <CardContent className="cartao-azul-corpo space-y-4">
-          <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
-            <div className="space-y-1"><Label>Data</Label><CampoData value={f.data} onChange={(v) => set("data", v)} diasComCadastro={diasComCadastro} /></div>
-            <div className="space-y-1"><Label>Veículo (placa)</Label>
+          <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+            <div className="space-y-1"><Label className="flex h-5 items-center whitespace-nowrap">Data</Label><CampoData value={f.data} onChange={(v) => set("data", v)} diasComCadastro={diasComCadastro} /></div>
+            <div className="space-y-1"><Label className="flex h-5 items-center whitespace-nowrap">Veículo (placa)</Label>
               <ListaSuspensa
                 ariaLabel="Veículo (placa)" valor={f.veiculo} opcoes={listas.veiculo.map(formatarPlaca)} aoMudar={(v) => set("veiculo", formatarPlaca(v))}
                 placeholder="ABC-1D23" rotuloBusca="Pesquisar placa..." rotuloNovo="Nova placa" permitirNovo
@@ -944,13 +1002,16 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, onModoD
             </div>
             {suspensa("Motorista", "motorista")}{suspensa("Ajudante", "ajudante")}
             {suspensa("Produto", "produto")}
-            <div className="space-y-1"><Label>Paletes</Label><Input type="number" inputMode="numeric" value={f.paletes || ""} onChange={(e) => set("paletes", Number(e.target.value))} /></div>
-            <div className="space-y-1"><Label>Peso entrada (kg)</Label><Input type="number" inputMode="decimal" value={f.entrada || ""} onChange={(e) => set("entrada", Number(e.target.value))} /></div>
-            <div className="space-y-1"><Label>Peso saída (kg)</Label><Input type="number" inputMode="decimal" value={f.saida || ""} onChange={(e) => set("saida", Number(e.target.value))} /></div>
-            <div className="space-y-1"><Label>Diferença (kg)</Label><Input readOnly value={kg(diferencaViagem(f))} className="bg-muted" /></div>
-            <div className="space-y-1"><Label>Peso líquido</Label><Input readOnly value={kg(pesoLiquido(f))} className="bg-muted font-semibold" /></div>
+            <div className="space-y-1"><Label className="flex h-5 items-center whitespace-nowrap">Paletes</Label><Input type="number" inputMode="numeric" value={f.paletes || ""} onChange={(e) => set("paletes", Number(e.target.value))} /></div>
+            <div className="space-y-1"><Label className="flex h-5 items-center whitespace-nowrap">Peso entrada (kg)</Label><Input type="number" inputMode="decimal" value={f.entrada || ""} onChange={(e) => set("entrada", Number(e.target.value))} /></div>
+            <div className="space-y-1"><Label className="flex h-5 items-center whitespace-nowrap">Peso saída (kg)</Label><Input type="number" inputMode="decimal" value={f.saida || ""} onChange={(e) => set("saida", Number(e.target.value))} /></div>
+            <div className="space-y-1"><Label className="flex h-5 items-center whitespace-nowrap">Diferença (kg)</Label><Input readOnly value={kg(diferencaViagem(f))} className="bg-muted" /></div>
+            <div className="space-y-1"><Label className="flex h-5 items-center whitespace-nowrap">Peso líquido</Label><Input readOnly value={kg(pesoLiquido(f))} className="bg-muted font-semibold" /></div>
             {(["celular", "cartao", "rastreado", "viagemLonga"] as const).map((k) => (
-              <label key={k} className={`flex min-h-11 items-center justify-between gap-2 rounded-md border-2 px-3 text-sm font-semibold ${f[k] ? "border-primary bg-primary/20 text-foreground" : "border-primary/35 bg-card"}`}>{({ celular: "Celular", cartao: "Cartão", rastreado: "Rastreado", viagemLonga: "Viagem longa" })[k]}<Switch checked={!!f[k]} onCheckedChange={(c) => set(k, c)} /></label>
+              <div key={k} className="space-y-1">
+                <span aria-hidden="true" className="block h-5" />
+                <label className={`flex h-10 items-center justify-between gap-2 rounded-md border-2 px-3 text-sm font-semibold ${f[k] ? "border-primary bg-primary/20 text-foreground" : "border-primary/35 bg-card"}`}>{({ celular: "Celular", cartao: "Cartão", rastreado: "Rastreado", viagemLonga: "Viagem longa" })[k]}<Switch checked={!!f[k]} onCheckedChange={(c) => set(k, c)} /></label>
+              </div>
             ))}
           </div>
 
@@ -1077,70 +1138,360 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, onModoD
   );
 }
 
-function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit, onDel }: { vs: Viagem[]; listas: Listas; onAdicionarLista: (chave: keyof Listas, valor: string) => void; diasComCadastro: string[]; ultimoId?: string; onEdit: (v: Viagem) => void; onDel: (id: string) => void }) {
+type ColunaRegistro = {
+  chave: string;
+  rotulo: string;
+  largura?: number;
+  alinhar?: "left" | "center" | "right";
+  valor: (v: Viagem) => string;
+  ordenar?: (v: Viagem) => string | number;
+  render: (v: Viagem) => ReactNode;
+};
+
+function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit, onDel, onAtualizar, onNavegar }: {
+  vs: Viagem[]; listas: Listas; onAdicionarLista: (chave: keyof Listas, valor: string) => void; diasComCadastro: string[]; ultimoId?: string;
+  onEdit: (v: Viagem) => void; onDel: (id: string) => void; onAtualizar: () => void; onNavegar: (aba: string) => void;
+}) {
   const [q, setQ] = useState("");
   const [nota, setNota] = useState("");
   const [mes, setMes] = useState("todos");
   const [data, setData] = useState("");
   const [veic, setVeic] = useState("");
   const [local, setLocal] = useState("");
+  const [filtros, setFiltros] = useState<Record<string, string>>({});
+  const [ordem, setOrdem] = useState<{ chave: string; dir: "asc" | "desc" }>({ chave: "data", dir: "desc" });
+  const [porPagina, setPorPagina] = useState(10);
+  const [pagina, setPagina] = useState(1);
+  const [expandida, setExpandida] = useState<string | null>(null);
+  const [mapaAberto, setMapaAberto] = useState(true);
+  const [atualizacaoAutomatica, setAtualizacaoAutomatica] = useState(false);
+  const [atualizadoEm, setAtualizadoEm] = useState<Date | null>(null);
+  const atualizarRef = useRef(onAtualizar);
+  useEffect(() => { atualizarRef.current = onAtualizar; }, [onAtualizar]);
+
   const meses = useMemo(() => [...new Set(vs.map((v) => v.data.slice(0, 7)))].sort().reverse(), [vs]);
-  const sugestoes = ordenarAlfabetico([...new Set([
-    ...vs.flatMap((v) => [v.veiculo, v.motorista, v.ajudante, v.produto, ...v.nfs.map((n) => n.nf), ...v.nfs.map((n) => n.local)]),
-    ...listas.veiculo, ...listas.motorista, ...listas.ajudante, ...listas.produto, ...listas.local,
-  ].filter(Boolean))]);
   const sugestoesNf = vs.flatMap((v) => v.nfs.map((n) => n.nf));
   const sugestoesVeiculo = ordenarAlfabetico([...new Set([...vs.map((v) => formatarPlaca(v.veiculo)), ...listas.veiculo].filter(Boolean))]);
   const sugestoesLocal = ordenarAlfabetico([...new Set([...vs.flatMap((v) => v.nfs.map((n) => n.local)), ...listas.local].filter(Boolean))]);
-  const l = [...vs]
-    .sort((a, b) => (a.id === ultimoId ? -1 : b.id === ultimoId ? 1 : 0) || b.data.localeCompare(a.data))
-    .filter((v) => JSON.stringify(v).toLowerCase().includes(q.toLowerCase()))
-    .filter((v) => !nota.trim() || v.nfs.some((n) => n.nf.toUpperCase().includes(nota.trim().toUpperCase())))
-    .filter((v) => (mes === "todos" || v.data.startsWith(mes)))
-    .filter((v) => !data || v.data === data)
-    .filter((v) => !veic.trim() || v.veiculo.toUpperCase().includes(veic.trim().toUpperCase()))
-    .filter((v) => !local.trim() || v.nfs.some((n) => [n.local, n.cliente].some((campo) => campo.toUpperCase().includes(local.trim().toUpperCase()))));
+
+  const colunas: ColunaRegistro[] = useMemo(() => [
+    {
+      chave: "data", rotulo: "Data", largura: 112, valor: (v) => `${fmtDataCheio(v.data)} ${v.data}`, ordenar: (v) => v.data,
+      render: (v) => (
+        <div className="flex flex-col items-start gap-1">
+          <span className="font-bold">{fmtDataCheio(v.data)}</span>
+          {v.id === ultimoId && <span className="selo-ultimo-cadastro">Último</span>}
+        </div>
+      ),
+    },
+    {
+      chave: "veiculo", rotulo: "Veículo", largura: 104, valor: (v) => formatarPlaca(v.veiculo), ordenar: (v) => v.veiculo,
+      render: (v) => <PlacaVeiculo texto={v.veiculo || "—"} mini />,
+    },
+    {
+      chave: "motorista", rotulo: "Motorista", largura: 150, valor: (v) => v.motorista, ordenar: (v) => v.motorista,
+      render: (v) => <span className="block max-w-[11rem] truncate" title={v.motorista}>{v.motorista || "—"}</span>,
+    },
+    {
+      chave: "ajudante", rotulo: "Ajudante", largura: 130, valor: (v) => v.ajudante, ordenar: (v) => v.ajudante,
+      render: (v) => <span className="block max-w-[10rem] truncate" title={v.ajudante}>{v.ajudante || "—"}</span>,
+    },
+    {
+      chave: "produto", rotulo: "Produto", largura: 130, valor: (v) => v.produto, ordenar: (v) => v.produto,
+      render: (v) => <span className="block max-w-[10rem] truncate font-semibold" title={v.produto}>{v.produto || "SEM PRODUTO"}</span>,
+    },
+    {
+      chave: "locais", rotulo: "Locais", largura: 190, valor: (v) => [...new Set(v.nfs.map((n) => n.local || n.cliente).filter(Boolean))].join(" · "),
+      render: (v) => {
+        const locais = [...new Set(v.nfs.map((n) => n.local || n.cliente).filter(Boolean))];
+        return <span className="block max-w-[16rem] truncate" title={locais.join(" · ")}>{locais.join(" · ") || "—"}</span>;
+      },
+    },
+    {
+      chave: "nfs", rotulo: "NFs", largura: 90, alinhar: "center", valor: (v) => v.nfs.map((n) => n.nf).filter(Boolean).join(", "),
+      render: (v) => <span className="inline-flex min-w-7 justify-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-black text-primary" title={v.nfs.map((n) => n.nf || "—").join(", ")}>{v.nfs.length}</span>,
+    },
+    {
+      chave: "peso", rotulo: "Peso NFs", largura: 100, alinhar: "right", valor: (v) => kg(pesoViagem(v)), ordenar: (v) => pesoViagem(v),
+      render: (v) => <span className="whitespace-nowrap font-bold">{kg(pesoViagem(v))}</span>,
+    },
+    {
+      chave: "saida", rotulo: "Saída", largura: 94, alinhar: "right", valor: (v) => kg(v.saida), ordenar: (v) => Number(v.saida) || 0,
+      render: (v) => <span className="whitespace-nowrap">{kg(v.saida)}</span>,
+    },
+    {
+      chave: "diferenca", rotulo: "Diferença", largura: 100, alinhar: "right", valor: (v) => kgComSinal(diferencaViagem(v)), ordenar: (v) => diferencaViagem(v),
+      render: (v) => {
+        const d = diferencaViagem(v);
+        return <span className={`whitespace-nowrap font-bold ${d >= 0 ? "text-blue-600 dark:text-blue-400" : "text-red-600 dark:text-red-400"}`}>{kgComSinal(d)}</span>;
+      },
+    },
+    {
+      chave: "paletes", rotulo: "Paletes", largura: 76, alinhar: "right", valor: (v) => String(v.paletes || 0), ordenar: (v) => Number(v.paletes) || 0,
+      render: (v) => <span className="tabular-nums">{Number(v.paletes) || 0}</span>,
+    },
+  ], [ultimoId]);
+
+  const limparTudo = () => {
+    setQ(""); setNota(""); setMes("todos"); setData(""); setVeic(""); setLocal("");
+    setFiltros({}); setPagina(1);
+  };
+
+  const filtradas = useMemo(() => {
+    const base = vs
+      .filter((v) => JSON.stringify(v).toLowerCase().includes(q.trim().toLowerCase()))
+      .filter((v) => !nota.trim() || v.nfs.some((n) => n.nf.toUpperCase().includes(nota.trim().toUpperCase())))
+      .filter((v) => mes === "todos" || v.data.startsWith(mes))
+      .filter((v) => !data || v.data === data)
+      .filter((v) => !veic.trim() || v.veiculo.toUpperCase().includes(veic.trim().toUpperCase()))
+      .filter((v) => !local.trim() || v.nfs.some((n) => [n.local, n.cliente].some((campo) => campo.toUpperCase().includes(local.trim().toUpperCase()))))
+      .filter((v) => colunas.every((c) => {
+        const f = (filtros[c.chave] ?? "").trim().toLowerCase();
+        return !f || c.valor(v).toLowerCase().includes(f);
+      }));
+    const coluna = colunas.find((c) => c.chave === ordem.chave);
+    const dir = ordem.dir === "asc" ? 1 : -1;
+    return base.sort((a, b) => {
+      if (ordem.chave === "data" && ordem.dir === "desc" && (a.id === ultimoId || b.id === ultimoId)) return a.id === ultimoId ? -1 : 1;
+      if (!coluna) return 0;
+      const va = coluna.ordenar ? coluna.ordenar(a) : coluna.valor(a);
+      const vb = coluna.ordenar ? coluna.ordenar(b) : coluna.valor(b);
+      if (typeof va === "number" && typeof vb === "number") return (va - vb) * dir;
+      return String(va).localeCompare(String(vb), "pt-BR", { numeric: true }) * dir;
+    });
+  }, [vs, q, nota, mes, data, veic, local, filtros, ordem, ultimoId, colunas]);
+
+  const totalPaginas = Math.max(1, Math.ceil(filtradas.length / porPagina));
+  const paginaAtual = Math.min(Math.max(1, pagina), totalPaginas);
+  const inicio = (paginaAtual - 1) * porPagina;
+  const visiveis = filtradas.slice(inicio, inicio + porPagina);
+  const locaisDistintos = useMemo(() => new Set(filtradas.flatMap((v) => v.nfs.map((n) => n.local || n.cliente).filter(Boolean))).size, [filtradas]);
+
+  useEffect(() => { setPagina(1); }, [q, nota, mes, data, veic, local, filtros, ordem, porPagina]);
+  useEffect(() => {
+    if (!atualizacaoAutomatica) return;
+    const id = setInterval(() => { atualizarRef.current(); setAtualizadoEm(new Date()); }, 30000);
+    return () => clearInterval(id);
+  }, [atualizacaoAutomatica]);
+
+  const paginas = (() => {
+    const marcadas = new Set<number>([1, totalPaginas]);
+    for (let p = Math.max(1, paginaAtual - 1); p <= Math.min(totalPaginas, paginaAtual + 1); p += 1) marcadas.add(p);
+    if (paginaAtual <= 3) { marcadas.add(2); marcadas.add(3); marcadas.add(4); }
+    if (paginaAtual >= totalPaginas - 2) { marcadas.add(totalPaginas - 1); marcadas.add(totalPaginas - 2); marcadas.add(totalPaginas - 3); }
+    return [...marcadas].filter((p) => p >= 1 && p <= totalPaginas).sort((a, b) => a - b);
+  })();
+
+  const ordenarPor = (chave: string) => setOrdem((o) => o.chave === chave ? { chave, dir: o.dir === "asc" ? "desc" : "asc" } : { chave, dir: "asc" });
+  const atalhos = [
+    { rotulo: "Painel", Icone: LayoutDashboard, aba: "dash" },
+    { rotulo: "Novo cadastro", Icone: Plus, aba: "novo" },
+    { rotulo: "Notas", Icone: ListChecks, aba: "notas" },
+    { rotulo: "Kanban da frota", Icone: Kanban, aba: "kanban" },
+    { rotulo: "Programação", Icone: CalendarDays, aba: "prog" },
+    { rotulo: "Listas", Icone: Users, aba: "listas" },
+  ];
+
   return (
     <div className="space-y-3">
-      <Card className="cartao-azul"><div className="cartao-azul-cabecalho"><p className="font-display text-sm font-black uppercase tracking-wide">Pesquisa e filtros</p><span className="text-xs opacity-80">NF · Mês · Data · Veículo · Local</span></div><CardContent className="cartao-azul-corpo filtros-horizontais flex flex-wrap items-end gap-2.5">
-        <div className="min-w-[8.5rem] flex-1 space-y-1"><Label>Nota fiscal</Label>
-          <ListaSuspensa ariaLabel="Nota fiscal" valor={nota} opcoes={sugestoesNf} aoMudar={setNota} className="h-10"
-            placeholder="Pesquisar nota fiscal..." rotuloBusca="Pesquisar nota fiscal..." permitirNovo rotuloNovo="Número da nota" mensagemSucesso="Nota adicionada com sucesso" />
-        </div>
-        <div className="min-w-[8.5rem] flex-1 space-y-1"><Label>Mês</Label>
-          <ListaSuspensa ariaLabel="Filtrar mês dos registros" valor={mes === "todos" ? "" : fmtMes(mes)} opcoes={meses.map(fmtMes)} className="h-10"
-            aoMudar={(v) => setMes(v ? mesDeRotulo(v) : "todos")} placeholder="Todos os meses" rotuloBusca="Pesquisar mês..." />
-        </div>
-        <div className="min-w-[8.5rem] flex-1 space-y-1"><Label>Data</Label><CampoData value={data} onChange={setData} diasComCadastro={diasComCadastro} className="h-10" /></div>
-        <div className="min-w-[8.5rem] flex-1 space-y-1"><Label>Veículo</Label>
-          <ListaSuspensa ariaLabel="Veículo" valor={veic} opcoes={sugestoesVeiculo} aoMudar={setVeic} className="h-10"
-            placeholder="Pesquisar placa..." rotuloBusca="Pesquisar placa..." permitirNovo rotuloNovo="Nova placa" mensagemSucesso="Placa adicionada com sucesso"
-            aoAdicionar={(v) => onAdicionarLista("veiculo", v)} renderizar={(o) => <PlacaVeiculo texto={o} compacta />} formatarNovo={formatarPlaca} />
-        </div>
-        <div className="min-w-[8.5rem] flex-1 space-y-1"><Label>Local</Label>
-          <ListaSuspensa ariaLabel="Local" valor={local} opcoes={sugestoesLocal} aoMudar={setLocal} className="h-10"
-            placeholder="Pesquisar local..." rotuloBusca="Pesquisar local..." permitirNovo rotuloNovo="Novo local" mensagemSucesso="Filtro aplicado"
-            aoAdicionar={(v) => onAdicionarLista("local", v)} />
-        </div>
-        <BotaoLimpar tipo="pesquisa" className="h-10 shrink-0 whitespace-nowrap" aoLimpar={() => { setQ(""); setNota(""); setMes("todos"); setData(""); setVeic(""); setLocal(""); }} />
-      </CardContent></Card>
-      <ListaSuspensa ariaLabel="Buscar registro" valor={q} opcoes={sugestoes} aoMudar={setQ}
-        placeholder="Buscar placa, motorista, NF, cliente, local..." rotuloBusca="Buscar placa, motorista, NF, cliente, local..."
-        permitirNovo rotuloNovo="Novo termo" mensagemSucesso="Pesquisa aplicada" />
-      {l.length === 0 && <p className="py-8 text-center text-muted-foreground">Nenhum registro.</p>}
-      {l.map((v) => (
-        <Card key={v.id} className={`cartao-azul ${v.id === ultimoId ? "cartao-ultimo-cadastro" : ""}`}><CardContent className="cartao-azul-corpo space-y-3">
-          {v.id === ultimoId && <p className="selo-ultimo-cadastro">Último cadastro</p>}
-          <Suspense fallback={<Carregando />}><FichaViagem v={v} /></Suspense>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-            <Button size="sm" variant="outline" className="h-10" onClick={() => onEdit(v)}><Pencil className="h-4 w-4" />Editar</Button>
-            <Button size="sm" className="h-10" onClick={() => import("@/lib/compartilhar").then((m) => m.baixarImagemViagem(v)).catch(() => toast.error("Não foi possível gerar a imagem"))}><Download className="h-4 w-4" />Imagem</Button>
-            <Button size="sm" variant="outline" className="h-10" onClick={() => import("@/lib/compartilhar").then((m) => m.imprimirViagem(v)).catch(() => toast.error("Não foi possível abrir a impressão"))}><Printer className="h-4 w-4" />PDF / Imprimir</Button>
-            <Button size="sm" className="h-10" onClick={() => import("@/lib/compartilhar").then((m) => m.compartilharViagem(v)).catch(() => toast.error("Não foi possível compartilhar"))}><Share2 className="h-4 w-4" />WhatsApp</Button>
-            <Button size="icon" variant="outline" className="h-10 w-10" onClick={() => confirm("Excluir viagem?") && onDel(v.id)} aria-label="Excluir viagem"><Trash2 className="h-4 w-4" /></Button>
+      <Card className="cartao-azul cartao-painel">
+        <CardContent className="cartao-azul-corpo flex flex-wrap items-center justify-between gap-3 py-2.5">
+          <div className="flex flex-wrap items-center gap-1">
+            {atalhos.map(({ rotulo, Icone, aba }) => (
+              <Button key={aba} type="button" size="icon" variant="ghost" className="h-9 w-9" title={rotulo} aria-label={rotulo} onClick={() => onNavegar(aba)}>
+                <Icone className="h-4 w-4" />
+              </Button>
+            ))}
+            <span className="mx-1 hidden h-6 w-px bg-border sm:block" aria-hidden="true" />
+            <span className="hidden text-xs font-bold text-muted-foreground sm:inline">{filtradas.length} registro(s)</span>
           </div>
-        </CardContent></Card>
-      ))}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold">
+              <Switch checked={atualizacaoAutomatica} onCheckedChange={(v) => { setAtualizacaoAutomatica(v); if (v) { atualizarRef.current(); setAtualizadoEm(new Date()); } }} aria-label="Atualizar grid automaticamente" />
+              <span>Atualizar grid</span>
+              <span className="hidden text-[11px] font-semibold text-muted-foreground sm:inline">{atualizadoEm ? `· ${atualizadoEm.toLocaleTimeString("pt-BR")}` : "· a cada 30s"}</span>
+            </label>
+            <Button type="button" size="icon" variant="outline" className="h-8 w-8" title="Atualizar agora" aria-label="Atualizar agora" onClick={() => { atualizarRef.current(); setAtualizadoEm(new Date()); }}>
+              <RefreshCw className="h-3.5 w-3.5" />
+            </Button>
+            <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5" onClick={() => setMapaAberto((v) => !v)} aria-expanded={mapaAberto}>
+              <MapIcon className="h-4 w-4" />{mapaAberto ? "Ocultar mapa" : "Ver mapa"}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className={`painel-mapa ${mapaAberto ? "aberto" : ""}`} aria-hidden={!mapaAberto}>
+        <div className="min-h-0 overflow-hidden">
+          <Card className="cartao-azul cartao-painel">
+            <div className="cartao-azul-cabecalho">
+              <div className="min-w-0">
+                <p className="font-display text-sm font-black uppercase tracking-wide">Mapa da frota</p>
+                <p className="text-xs text-muted-foreground">Clusters por localização das viagens</p>
+              </div>
+              <span className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-amber-700">Aguardando coordenadas</span>
+            </div>
+            <CardContent className="cartao-azul-corpo">
+              <div className="mapa-logistico-vazio">
+                <MapIcon className="h-8 w-8 text-primary" aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="font-display text-base font-black uppercase tracking-wide">Mapa pronto para receber latitude e longitude</p>
+                  <p className="mt-1 max-w-2xl text-xs text-muted-foreground">
+                    Nenhuma viagem possui coordenadas hoje. Quando os registros tiverem GPS, os marcadores numerados aparecem aqui e filtram a tabela ao serem clicados. Nenhum dado foi removido: todos os registros continuam na tabela abaixo.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2 text-[11px] font-bold">
+                  <span className="rounded-full bg-muted px-2.5 py-1">{filtradas.length} registros</span>
+                  <span className="rounded-full bg-muted px-2.5 py-1">{locaisDistintos} locais</span>
+                  <span className="rounded-full bg-muted px-2.5 py-1">0 com GPS</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      <Card className="cartao-azul cartao-painel">
+        <div className="cartao-azul-cabecalho">
+          <div className="min-w-0">
+            <p className="font-display text-sm font-black uppercase tracking-wide">Pesquisa e filtros</p>
+            <p className="text-xs text-muted-foreground">Busca geral · NF · Mês · Data · Veículo · Local</p>
+          </div>
+          <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">{filtradas.length} de {vs.length}</span>
+        </div>
+        <CardContent className="cartao-azul-corpo filtros-horizontais flex flex-wrap items-end gap-2.5">
+          <div className="min-w-[14rem] flex-[2] space-y-1">
+            <Label htmlFor="busca-registros">Busca geral</Label>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Input id="busca-registros" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Placa, motorista, NF, cliente, local..." className="h-10 pl-9" />
+            </div>
+          </div>
+          <div className="min-w-[8.5rem] flex-1 space-y-1"><Label>Nota fiscal</Label>
+            <ListaSuspensa ariaLabel="Nota fiscal" valor={nota} opcoes={sugestoesNf} aoMudar={setNota} className="h-10"
+              placeholder="Pesquisar nota fiscal..." rotuloBusca="Pesquisar nota fiscal..." permitirNovo rotuloNovo="Número da nota" mensagemSucesso="Nota adicionada com sucesso" />
+          </div>
+          <div className="min-w-[8.5rem] flex-1 space-y-1"><Label>Mês</Label>
+            <ListaSuspensa ariaLabel="Filtrar mês dos registros" valor={mes === "todos" ? "" : fmtMes(mes)} opcoes={meses.map(fmtMes)} className="h-10"
+              aoMudar={(v) => setMes(v ? mesDeRotulo(v) : "todos")} placeholder="Todos os meses" rotuloBusca="Pesquisar mês..." />
+          </div>
+          <div className="min-w-[8.5rem] flex-1 space-y-1"><Label>Data</Label><CampoData value={data} onChange={setData} diasComCadastro={diasComCadastro} className="h-10" /></div>
+          <div className="min-w-[8.5rem] flex-1 space-y-1"><Label>Veículo</Label>
+            <ListaSuspensa ariaLabel="Veículo" valor={veic} opcoes={sugestoesVeiculo} aoMudar={setVeic} className="h-10"
+              placeholder="Pesquisar placa..." rotuloBusca="Pesquisar placa..." permitirNovo rotuloNovo="Nova placa" mensagemSucesso="Placa adicionada com sucesso"
+              aoAdicionar={(v) => onAdicionarLista("veiculo", v)} renderizar={(o) => <PlacaVeiculo texto={o} compacta />} formatarNovo={formatarPlaca} />
+          </div>
+          <div className="min-w-[8.5rem] flex-1 space-y-1"><Label>Local</Label>
+            <ListaSuspensa ariaLabel="Local" valor={local} opcoes={sugestoesLocal} aoMudar={setLocal} className="h-10"
+              placeholder="Pesquisar local..." rotuloBusca="Pesquisar local..." permitirNovo rotuloNovo="Novo local" mensagemSucesso="Filtro aplicado"
+              aoAdicionar={(v) => onAdicionarLista("local", v)} />
+          </div>
+          <BotaoLimpar tipo="pesquisa" className="h-10 shrink-0 whitespace-nowrap" aoLimpar={limparTudo} />
+        </CardContent>
+      </Card>
+
+      <Card className="cartao-azul cartao-painel">
+        <div className="cartao-azul-cabecalho">
+          <div className="min-w-0">
+            <p className="font-display text-sm font-black uppercase tracking-wide">Registros</p>
+            <p className="text-xs text-muted-foreground">Filtre em cada coluna, clique no cabeçalho para ordenar e abra os detalhes sem perder dados.</p>
+          </div>
+          <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">{filtradas.length} resultado(s)</span>
+        </div>
+        <CardContent className="cartao-azul-corpo space-y-3">
+          <div className="overflow-x-auto rounded-lg border border-border/70">
+            <table className="tabela-registros w-full min-w-[1240px] border-separate border-spacing-0 text-xs">
+              <thead>
+                <tr>
+                  {colunas.map((c) => {
+                    const ativa = ordem.chave === c.chave;
+                    return (
+                      <th key={c.chave} style={{ width: c.largura }} className={`border-b border-border/70 bg-muted/60 px-2 py-1.5 align-middle ${c.alinhar === "right" ? "text-right" : c.alinhar === "center" ? "text-center" : "text-left"}`}>
+                        <button type="button" onClick={() => ordenarPor(c.chave)} className={`flex w-full items-center gap-1 text-[10px] font-black uppercase tracking-wide ${ativa ? "text-primary" : "text-muted-foreground"} ${c.alinhar === "right" ? "justify-end" : c.alinhar === "center" ? "justify-center" : "justify-start"}`} title={`Ordenar por ${c.rotulo}`}>
+                          {c.rotulo}
+                          {ativa ? (ordem.dir === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />) : <ArrowUpDown className="h-3 w-3 opacity-40" />}
+                        </button>
+                        <Input
+                          value={filtros[c.chave] ?? ""}
+                          onChange={(e) => { const valor = e.target.value; setFiltros((f) => ({ ...f, [c.chave]: valor })); }}
+                          placeholder="Filtrar"
+                          aria-label={`Filtrar por ${c.rotulo}`}
+                          className="mt-1 h-7 min-w-[4.5rem] rounded border border-border/70 bg-background px-1.5 text-[11px] font-semibold"
+                        />
+                      </th>
+                    );
+                  })}
+                  <th className="border-b border-border/70 bg-muted/60 px-2 py-1.5 text-right text-[10px] font-black uppercase tracking-wide text-muted-foreground">
+                    Ações
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {visiveis.map((v) => (
+                  <Fragment key={v.id}>
+                    <tr className={`registro-linha transition-colors hover:bg-primary/5 ${v.id === ultimoId ? "registro-ultimo" : ""}`}>
+                      {colunas.map((c) => (
+                        <td key={c.chave} className={`border-b border-border/50 px-2 py-2 align-middle ${c.alinhar === "right" ? "text-right" : c.alinhar === "center" ? "text-center" : "text-left"}`}>
+                          {c.render(v)}
+                        </td>
+                      ))}
+                      <td className="border-b border-border/50 px-1.5 py-1 align-middle">
+                        <div className="flex items-center justify-end gap-0.5">
+                          <Button type="button" size="icon" variant="ghost" className="h-7 w-7" title={expandida === v.id ? "Ocultar detalhes" : "Ver todos os detalhes"} aria-label={expandida === v.id ? "Ocultar detalhes" : "Ver todos os detalhes"} aria-expanded={expandida === v.id} onClick={() => setExpandida((atual) => atual === v.id ? null : v.id)}>
+                            <ChevronDown className={`h-4 w-4 transition-transform ${expandida === v.id ? "rotate-180" : ""}`} />
+                          </Button>
+                          <Button type="button" size="icon" variant="ghost" className="h-7 w-7" title="Editar viagem" aria-label="Editar viagem" onClick={() => onEdit(v)}><Pencil className="h-3.5 w-3.5" /></Button>
+                          <Button type="button" size="icon" variant="ghost" className="h-7 w-7" title="Baixar imagem" aria-label="Baixar imagem" onClick={() => import("@/lib/compartilhar").then((m) => m.baixarImagemViagem(v)).catch(() => toast.error("Não foi possível gerar a imagem"))}><Download className="h-3.5 w-3.5" /></Button>
+                          <Button type="button" size="icon" variant="ghost" className="h-7 w-7" title="PDF / Imprimir" aria-label="PDF / Imprimir" onClick={() => import("@/lib/compartilhar").then((m) => m.imprimirViagem(v)).catch(() => toast.error("Não foi possível abrir a impressão"))}><Printer className="h-3.5 w-3.5" /></Button>
+                          <Button type="button" size="icon" variant="ghost" className="h-7 w-7" title="Compartilhar no WhatsApp" aria-label="Compartilhar no WhatsApp" onClick={() => import("@/lib/compartilhar").then((m) => m.compartilharViagem(v)).catch(() => toast.error("Não foi possível compartilhar"))}><Share2 className="h-3.5 w-3.5" /></Button>
+                          <Button type="button" size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive" title="Excluir viagem" aria-label="Excluir viagem" onClick={() => confirm("Excluir viagem?") && onDel(v.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                        </div>
+                      </td>
+                    </tr>
+                    {expandida === v.id && (
+                      <tr className="registro-detalhe">
+                        <td colSpan={colunas.length + 1} className="border-b border-border/60 bg-muted/20 p-2">
+                          <Suspense fallback={<Carregando />}><FichaViagem v={v} /></Suspense>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                ))}
+                {visiveis.length === 0 && (
+                  <tr><td colSpan={colunas.length + 1} className="px-3 py-10 text-center text-sm text-muted-foreground">Nenhum registro encontrado com os filtros atuais.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="text-muted-foreground">Resultados por página</span>
+              <select
+                value={porPagina}
+                onChange={(e) => setPorPagina(Number(e.target.value))}
+                aria-label="Resultados por página"
+                className="h-8 rounded-md border border-border bg-background px-2 text-xs font-bold text-foreground"
+              >
+                {[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+              <span className="text-muted-foreground">
+                {filtradas.length === 0 ? "0" : `${inicio + 1}–${Math.min(inicio + porPagina, filtradas.length)}`} de {filtradas.length}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1">
+              <Button type="button" size="sm" variant="outline" className="h-8" disabled={paginaAtual === 1} onClick={() => setPagina(Math.max(1, paginaAtual - 1))}>Anterior</Button>
+              {paginas.map((p, i) => (
+                <Fragment key={p}>
+                  {i > 0 && paginas[i - 1] !== p - 1 && <span className="px-0.5 text-muted-foreground">…</span>}
+                  <Button type="button" size="sm" variant={p === paginaAtual ? "default" : "outline"} className="h-8 min-w-8 px-2" aria-label={`Página ${p}`} aria-current={p === paginaAtual ? "page" : undefined} onClick={() => setPagina(p)}>{p}</Button>
+                </Fragment>
+              ))}
+              <Button type="button" size="sm" variant="outline" className="h-8" disabled={paginaAtual === totalPaginas} onClick={() => setPagina(Math.min(totalPaginas, paginaAtual + 1))}>Próxima</Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
