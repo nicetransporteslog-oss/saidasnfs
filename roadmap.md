@@ -1,4 +1,7 @@
 # Ajustes solicitados
+- [x] Aumentar e centralizar NC Service no menu lateral e colocar Equipe abaixo do tema.
+- [x] Adicionar modo de arrastar as abas para reorganizar o menu.
+- [x] Retirar a Busca geral de todas as abas.
 - [x] Padronizar proporções e alinhamento no Cadastro; mover acompanhamento e conclusão para Notas fiscais.
 - [x] Pesquisar qualquer nota, preservando as regras de cálculo.
 - [x] Editar viagens na aba Por viagem e salvar sem duplicar.

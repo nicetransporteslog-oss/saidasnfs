@@ -6,6 +6,8 @@ import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, grava
 import { lazy, Suspense, Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Route as RouteIcon, Scale, Printer, Download, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle, ScanLine, Kanban, CalendarDays, ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronsLeft, ChevronsRight, Map as MapIcon, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import { moverAba, normalizarOrdemMenu, ORDEM_MENU } from "@/lib/menu-ordem";
+import { GripVertical } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -268,6 +270,20 @@ function App() {
   /** Uma leitura de orçamento troca o rótulo da aba de Notas para Orçamentos. */
   const [modoOrcamentoAtivo, setModoOrcamentoAtivo] = useState(false);
   const [indicadorPronto, setIndicadorPronto] = useState(false);
+  const [ordemMenu, setOrdemMenu] = useState(ORDEM_MENU);
+  const [organizandoMenu, setOrganizandoMenu] = useState(false);
+  const abaArrastada = useRef<string | null>(null);
+  useEffect(() => {
+    try { setOrdemMenu(normalizarOrdemMenu(JSON.parse(localStorage.getItem("nc-ordem-menu") ?? "null"))); }
+    catch { /* Usa a ordem padrão quando o armazenamento não está disponível. */ }
+  }, []);
+  const reorganizarMenu = (origem: string, destino: string) => {
+    setOrdemMenu((anterior) => {
+      const nova = moverAba(anterior, origem, destino);
+      try { localStorage.setItem("nc-ordem-menu", JSON.stringify(nova)); } catch { /* sem armazenamento */ }
+      return nova;
+    });
+  };
   const navTabsRef = useRef<HTMLDivElement>(null);
   const primeiraMedicaoNav = useRef(true);
   const [editando, setEditando] = useState<Viagem | null>(null);
@@ -332,7 +348,7 @@ function App() {
     const observer = new ResizeObserver(() => mover(false));
     observer.observe(lista);
     return () => observer.disconnect();
-  }, [tab, modoOrcamentoAtivo]);
+  }, [tab, modoOrcamentoAtivo, ordemMenu, menuRecolhido]);
   const aplicarListas = (l0: Listas, registrar = true) => {
     const l = comPadroes(l0);
     const antes = listasRef.current;
@@ -453,7 +469,7 @@ function App() {
   if (semAcesso) return <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-4 text-center"><p>Seu acesso ao app foi desativado. Fale com o administrador.</p><Button onClick={sair}>Sair</Button></div>;
 
   /** Aba do menu: botão no rodapé no celular e linha alinhada na sidebar no desktop. */
-  const classeAba = "h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white md:h-8 md:flex-row md:items-center md:justify-start md:gap-2.5 md:whitespace-nowrap md:rounded-lg md:px-3 md:text-[13px] md:font-semibold md:text-[#334155] data-[state=active]:border-[#0b2a4a] data-[state=active]:bg-[#0b2a4a] data-[state=active]:text-white";
+  const classeAba = "h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white md:h-8 md:shrink-0 md:flex-row md:items-center md:justify-start md:gap-2.5 md:whitespace-nowrap md:rounded-lg md:px-3 md:text-[13px] md:font-semibold md:text-[#334155] data-[state=active]:border-[#0b2a4a] data-[state=active]:bg-[#0b2a4a] data-[state=active]:text-white";
   const abasMenu = [
     { valor: "dash", rotulo: "Painel", Icone: LayoutDashboard },
     { valor: "kanban", rotulo: "Kanban Frota", Icone: Kanban },
@@ -498,7 +514,7 @@ function App() {
         <div className="flex w-full flex-col items-stretch gap-4 md:h-full md:min-h-0 md:flex-row lg:gap-6">
           <aside className={`w-full transition-[width] duration-300 ease-out md:shrink-0 ${menuRecolhido ? "md:w-[5.5rem]" : "md:w-64 lg:w-72"}`}>
             <div className="barra-lateral-card md:flex md:h-full md:min-h-0 md:flex-col md:gap-2 md:overflow-hidden md:p-3">
-              <div className={`hidden md:flex ${menuRecolhido ? "flex-col items-center gap-2" : "items-center gap-2"}`} title="HERA METAIS">
+              <div className={`hidden ${menuRecolhido ? "md:flex flex-col items-center gap-2" : "md:grid grid-cols-[2rem_minmax(0,1fr)_2rem] items-center gap-1 py-2"}`} title="HERA METAIS">
                 <img
                   src="/logo-hera.png"
                   alt="HERA METAIS"
@@ -508,9 +524,9 @@ function App() {
                   }}
                 />
                 {!menuRecolhido && (
-                  <div className="min-w-0 flex-1">
-                    <p className="font-display text-base font-bold uppercase leading-none tracking-wide text-neon-blue">NC Service</p>
-                    <p className="text-[9px] leading-tight text-muted-foreground">Transportes · Cargas</p>
+                  <div className="min-w-0 text-center">
+                    <p className="font-display text-2xl font-bold uppercase leading-none text-neon-blue">NC Service</p>
+                    <p className="mt-1 text-[10px] leading-tight text-muted-foreground">Transportes · Cargas</p>
                   </div>
                 )}
                 <Button
@@ -527,18 +543,44 @@ function App() {
                 </Button>
               </div>
 
-              {!menuRecolhido && <p className="hidden px-2 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground md:block">Principal</p>}
+              <div className="hidden items-center justify-between px-2 md:flex">
+                {!menuRecolhido && <p className="text-[10px] font-bold uppercase text-muted-foreground">Principal</p>}
+                <Button type="button" size="icon" variant={organizandoMenu ? "secondary" : "ghost"} className="h-7 w-7 shrink-0" aria-label="Reorganizar abas" title="Arrastar abas para reorganizar" aria-pressed={organizandoMenu} onClick={() => setOrganizandoMenu((v) => !v)}>
+                  <GripVertical className="h-4 w-4" />
+                </Button>
+              </div>
 
               <TabsList ref={navTabsRef} data-pronto={indicadorPronto ? "true" : "false"} className="app-nav fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-4 rounded-none border-t-2 border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:flex md:h-auto md:min-h-0 md:w-full md:flex-1 md:flex-col md:items-stretch md:gap-1 md:overflow-y-auto md:rounded-xl md:border-0 md:p-1 md:shadow-none">
                 <span aria-hidden="true" className="app-nav-indicador" />
-                {abasMenu.map(({ valor, rotulo, Icone }) => (
+                {[...abasMenu].sort((a, b) => ordemMenu.indexOf(a.valor) - ordemMenu.indexOf(b.valor)).map(({ valor, rotulo, Icone }) => (
                   <TabsTrigger
                     key={valor}
                     value={valor}
-                    title={rotulo}
-                    className={`${classeAba} ${menuRecolhido ? "md:justify-center md:px-0" : ""}`}
+                    title={organizandoMenu ? `Arrastar ${rotulo}` : rotulo}
+                    data-menu-aba={valor}
+                    onPointerDown={(e) => {
+                      if (!organizandoMenu) return;
+                      abaArrastada.current = valor;
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                    }}
+                    onPointerUp={(e) => {
+                      if (!organizandoMenu) return;
+                      const destino = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-menu-aba]")?.getAttribute("data-menu-aba");
+                      if (abaArrastada.current && destino) reorganizarMenu(abaArrastada.current, destino);
+                      abaArrastada.current = null;
+                    }}
+                    onPointerCancel={() => { abaArrastada.current = null; }}
+                    onClick={(e) => { if (organizandoMenu) e.preventDefault(); }}
+                    onKeyDown={(e) => {
+                      if (!organizandoMenu || !e.ctrlKey || !["ArrowUp", "ArrowDown"].includes(e.key)) return;
+                      e.preventDefault();
+                      const destino = ordemMenu[ordemMenu.indexOf(valor) + (e.key === "ArrowUp" ? -1 : 1)];
+                      if (destino) reorganizarMenu(valor, destino);
+                    }}
+                    className={`${classeAba} ${organizandoMenu ? "touch-none cursor-grab active:cursor-grabbing" : ""} ${menuRecolhido ? "md:justify-center md:px-0" : ""}`}
                   >
                     <Icone className="h-4 w-4 shrink-0" /><span className={`min-w-0 truncate ${menuRecolhido ? "md:hidden" : ""}`}>{rotulo}</span>
+                    {organizandoMenu && !menuRecolhido && <GripVertical className="ml-auto hidden h-3.5 w-3.5 shrink-0 text-muted-foreground md:block" />}
                   </TabsTrigger>
                 ))}
               </TabsList>
@@ -560,12 +602,12 @@ function App() {
                   </div>
                 ) : (
                   <>
-                    <div className="mt-1 grid grid-cols-2 gap-1">
-                      <Button size="sm" variant="ghost" onClick={() => setModoClaro((v) => !v)} className={`h-8 px-1.5 text-[11px] text-foreground hover:bg-muted hover:text-foreground ${admin ? "" : "col-span-2"}`}>
+                    <div className="mt-1 grid grid-cols-1 gap-1">
+                      <Button size="sm" variant="ghost" onClick={() => setModoClaro((v) => !v)} className="h-8 justify-start px-3 text-[11px] text-foreground hover:bg-muted hover:text-foreground">
                         {modoClaro ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
                         {modoClaro ? "Tema escuro" : "Tema claro"}
                       </Button>
-                      {admin && <Button asChild size="sm" variant="ghost" className="h-8 px-1.5 text-[11px] text-foreground hover:bg-muted hover:text-foreground"><Link to="/equipe"><UserCog className="h-3.5 w-3.5" />Equipe</Link></Button>}
+                      {admin && <Button asChild size="sm" variant="ghost" className="h-8 justify-start px-3 text-[11px] text-foreground hover:bg-muted hover:text-foreground"><Link to="/equipe"><UserCog className="h-3.5 w-3.5" />Equipe</Link></Button>}
                     </div>
                     <div className="barra-lateral-usuario mt-0.5 flex items-center gap-1 px-1 py-0.5">
                       <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-[8px] font-black text-primary-foreground">
@@ -1125,7 +1167,6 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
   vs: Viagem[]; listas: Listas; onAdicionarLista: (chave: keyof Listas, valor: string) => void; diasComCadastro: string[]; ultimoId?: string;
   onEdit: (v: Viagem) => void; onDel: (id: string) => void; onAtualizar: () => void; onNavegar: (aba: string) => void;
 }) {
-  const [q, setQ] = useState("");
   const [nota, setNota] = useState("");
   const [mes, setMes] = useState("todos");
   const [data, setData] = useState("");
@@ -1206,13 +1247,12 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
   ], [ultimoId]);
 
   const limparTudo = () => {
-    setQ(""); setNota(""); setMes("todos"); setData(""); setVeic(""); setLocal("");
+    setNota(""); setMes("todos"); setData(""); setVeic(""); setLocal("");
     setFiltros({}); setPagina(1);
   };
 
   const filtradas = useMemo(() => {
     const base = vs
-      .filter((v) => JSON.stringify(v).toLowerCase().includes(q.trim().toLowerCase()))
       .filter((v) => !nota.trim() || v.nfs.some((n) => n.nf.toUpperCase().includes(nota.trim().toUpperCase())))
       .filter((v) => mes === "todos" || v.data.startsWith(mes))
       .filter((v) => !data || v.data === data)
@@ -1232,7 +1272,7 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
       if (typeof va === "number" && typeof vb === "number") return (va - vb) * dir;
       return String(va).localeCompare(String(vb), "pt-BR", { numeric: true }) * dir;
     });
-  }, [vs, q, nota, mes, data, veic, local, filtros, ordem, ultimoId, colunas]);
+  }, [vs, nota, mes, data, veic, local, filtros, ordem, ultimoId, colunas]);
 
   const totalPaginas = Math.max(1, Math.ceil(filtradas.length / porPagina));
   const paginaAtual = Math.min(Math.max(1, pagina), totalPaginas);
@@ -1240,7 +1280,7 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
   const visiveis = filtradas.slice(inicio, inicio + porPagina);
   const locaisDistintos = useMemo(() => new Set(filtradas.flatMap((v) => v.nfs.map((n) => n.local || n.cliente).filter(Boolean))).size, [filtradas]);
 
-  useEffect(() => { setPagina(1); }, [q, nota, mes, data, veic, local, filtros, ordem, porPagina]);
+  useEffect(() => { setPagina(1); }, [nota, mes, data, veic, local, filtros, ordem, porPagina]);
   useEffect(() => {
     if (!atualizacaoAutomatica) return;
     const id = setInterval(() => { atualizarRef.current(); setAtualizadoEm(new Date()); }, 30000);
@@ -1328,18 +1368,11 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
         <div className="cartao-azul-cabecalho">
           <div className="min-w-0">
             <p className="font-display text-sm font-black uppercase tracking-wide">Pesquisa e filtros</p>
-            <p className="text-xs text-muted-foreground">Busca geral · NF · Mês · Data · Veículo · Local</p>
+            <p className="text-xs text-muted-foreground">NF · Mês · Data · Veículo · Local</p>
           </div>
           <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">{filtradas.length} de {vs.length}</span>
         </div>
         <CardContent className="cartao-azul-corpo filtros-horizontais flex flex-wrap items-end gap-2.5">
-          <div className="min-w-[14rem] flex-[2] space-y-1">
-            <Label htmlFor="busca-registros">Busca geral</Label>
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-              <Input id="busca-registros" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Placa, motorista, NF, cliente, local..." className="h-10 pl-9" />
-            </div>
-          </div>
           <div className="min-w-[8.5rem] flex-1 space-y-1"><Label>Nota fiscal</Label>
             <ListaSuspensa ariaLabel="Nota fiscal" valor={nota} opcoes={sugestoesNf} aoMudar={setNota} className="h-10"
               placeholder="Pesquisar nota fiscal..." rotuloBusca="Pesquisar nota fiscal..." permitirNovo rotuloNovo="Número da nota" mensagemSucesso="Nota adicionada com sucesso" />
