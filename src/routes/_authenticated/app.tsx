@@ -495,7 +495,7 @@ function App() {
         <div className="hazard" />
       </header>
       <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); recarregarDados(); }} className="mx-auto w-full max-w-[1920px] px-3 pt-4 sm:px-5 lg:px-8 md:flex md:h-full md:min-h-0 md:flex-col md:overflow-hidden md:pb-4">
-        <div className="flex w-full items-stretch gap-4 md:h-full md:min-h-0 lg:gap-6">
+        <div className="flex w-full flex-col items-stretch gap-4 md:h-full md:min-h-0 md:flex-row lg:gap-6">
           <aside className={`w-full transition-[width] duration-300 ease-out md:shrink-0 ${menuRecolhido ? "md:w-[5.5rem]" : "md:w-64 lg:w-72"}`}>
             <div className="barra-lateral-card md:flex md:h-full md:min-h-0 md:flex-col md:gap-2 md:overflow-hidden md:p-3">
               <div className={`hidden md:flex ${menuRecolhido ? "flex-col items-center gap-2" : "items-center gap-2"}`} title="HERA METAIS">

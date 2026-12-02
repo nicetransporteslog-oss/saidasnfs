@@ -578,7 +578,11 @@ div.cartao-azul-corpo button.cartao-selecionado > span:last-child { color: var(-
   --tab-dur: 260ms;
   --tab-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
-.app-nav { position: relative; isolation: isolate; }
+/* No celular a barra vira a faixa fixa do rodapé (utilitário `fixed` do JSX);
+   só no computador ela fica relativa dentro do cartão lateral. */
+@media (min-width: 768px) {
+  .app-nav { position: relative; isolation: isolate; }
+}
 .app-nav-indicador {
   position: absolute; top: 5px; bottom: 5px; left: 0;
   width: var(--tab-w, 0px);
@@ -668,6 +672,21 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
 #lovable-badge-cta,
 #lovable-badge-logo {
   display: none !important;
+}
+
+/* Informativo SP: mesma moldura e a mesma grade dos cards do painel abaixo.
+   O recuo interno replica o de .dash-exp-corpo (menos a borda de 1px do painel),
+   assim os cartões do informativo começam e terminam na mesma linha dos de baixo. */
+.aviso-sp { padding: 10px calc(clamp(20px, 3vw, 56px) - 1px) 12px; }
+.aviso-sp-grade { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+@media (min-width: 641px) {
+  .aviso-sp-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+}
+@media (min-width: 1201px) {
+  .aviso-sp-grade { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .aviso-sp { padding: 13px 11px 16px; }
 }
 
 /* Dashboard de expedição — formato do dashboard_saidas_junho2026.html */
@@ -1045,7 +1064,7 @@ html:not(.tema-claro) :is(td, label, [data-slot="card-description"], [data-slot=
   [data-slot="dialog-content"], [data-slot="alert-dialog-content"] { width: 95vw !important; max-width: 32rem !important; max-height: 90dvh; overflow-y: auto; }
   [data-slot="dialog-footer"], [data-slot="alert-dialog-footer"] { flex-direction: column-reverse; gap: 0.5rem; }
   [data-slot="dialog-footer"] > *, [data-slot="alert-dialog-footer"] > * { width: 100%; }
-  [class*="grid-cols-2"]:not(.dash-kpis):not(.dash-combustivel-detalhes), [class*="grid-cols-3"], [class*="grid-cols-4"] { grid-template-columns: minmax(0, 1fr); }
+  [class*="grid-cols-2"]:not(.dash-kpis):not(.dash-combustivel-detalhes):not(.app-nav), [class*="grid-cols-3"], [class*="grid-cols-4"]:not(.app-nav) { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Tema escuro: textos azuis em tom claro para ficarem legíveis no fundo escuro. */

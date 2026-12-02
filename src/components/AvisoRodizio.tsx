@@ -99,7 +99,7 @@ export default function AvisoRodizio() {
           <span className="text-[11px] font-bold uppercase text-muted-foreground">{diaSemanaPorData(hoje)} · {dataBR(hoje)}</span>
         </div>
 
-        <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
+        <div className="aviso-sp-grade">
           <article className="rounded-lg border border-border/60 bg-background/50 p-2 text-[11px] leading-snug">
             <h3 className="mb-1 flex items-center gap-1 text-[11px] font-black uppercase text-primary"><Truck className="h-3.5 w-3.5" />Rodízio municipal</h3>
             {finais.length ? (
