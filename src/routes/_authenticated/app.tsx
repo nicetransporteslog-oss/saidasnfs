@@ -454,7 +454,7 @@ function App() {
   if (semAcesso) return <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-4 text-center"><p>Seu acesso ao app foi desativado. Fale com o administrador.</p><Button onClick={sair}>Sair</Button></div>;
 
   /** Aba do menu: botão no rodapé no celular e linha alinhada na sidebar no desktop. */
-  const classeAba = "h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white md:h-10 md:flex-row md:items-center md:justify-start md:gap-2.5 md:whitespace-nowrap md:rounded-lg md:px-3 md:text-[13px] md:font-semibold md:text-[#334155] data-[state=active]:border-[#0b2a4a] data-[state=active]:bg-[#0b2a4a] data-[state=active]:text-white";
+  const classeAba = "h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white md:h-8 md:flex-row md:items-center md:justify-start md:gap-2.5 md:whitespace-nowrap md:rounded-lg md:px-3 md:text-[13px] md:font-semibold md:text-[#334155] data-[state=active]:border-[#0b2a4a] data-[state=active]:bg-[#0b2a4a] data-[state=active]:text-white";
   const abasMenu = [
     { valor: "dash", rotulo: "Painel", Icone: LayoutDashboard },
     { valor: "kanban", rotulo: "Kanban Frota", Icone: Kanban },
@@ -502,12 +502,12 @@ function App() {
       <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); recarregarDados(); }} className="mx-auto w-full max-w-[1920px] px-3 pt-4 sm:px-5 lg:px-8 md:flex md:h-full md:min-h-0 md:flex-col md:overflow-hidden md:pb-4">
         <div className="flex w-full items-stretch gap-4 md:h-full md:min-h-0 lg:gap-6">
           <aside className={`w-full transition-[width] duration-300 ease-out md:shrink-0 ${menuRecolhido ? "md:w-[5.5rem]" : "md:w-64 lg:w-72"}`}>
-            <div className="barra-lateral-card md:flex md:h-full md:min-h-0 md:flex-col md:gap-2.5 md:overflow-hidden md:p-3">
+            <div className="barra-lateral-card md:flex md:h-full md:min-h-0 md:flex-col md:gap-2 md:overflow-hidden md:p-3">
               <div className={`hidden md:flex ${menuRecolhido ? "flex-col items-center gap-2" : "items-center gap-2"}`} title="HERA METAIS">
                 <img
                   src="/logo-hera.png"
                   alt="HERA METAIS"
-                  className="h-8 w-auto max-w-[40px] rounded-lg object-contain"
+                  className="h-7 w-auto max-w-[64px] rounded-lg object-contain"
                   onError={(e) => {
                     (e.target as HTMLImageElement).style.display = "none";
                   }}
@@ -569,41 +569,41 @@ function App() {
 
               <div className="hidden md:mt-auto md:block">
                 {menuRecolhido ? (
-                  <div className="flex flex-col items-center gap-1.5">
+                  <div className="flex flex-col items-center gap-1">
                     <div
-                      className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-[11px] font-black text-primary-foreground"
+                      className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-[10px] font-black text-primary-foreground"
                       title={`${admin ? "Administrador" : "Membro"} · HERA METAIS · ${usuario || "Usuário"}`}
                     >
                       {(usuario || "NC").slice(0, 2).toUpperCase()}
                     </div>
-                    <Button size="icon" variant="ghost" onClick={() => setModoClaro((v) => !v)} title={modoClaro ? "Tema escuro" : "Tema claro"} aria-label={modoClaro ? "Ativar tema escuro" : "Ativar tema claro"} className="h-9 w-9 text-muted-foreground hover:text-foreground">
+                    <Button size="icon" variant="ghost" onClick={() => setModoClaro((v) => !v)} title={modoClaro ? "Tema escuro" : "Tema claro"} aria-label={modoClaro ? "Ativar tema escuro" : "Ativar tema claro"} className="h-8 w-8 text-muted-foreground hover:text-foreground">
                       {modoClaro ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
                     </Button>
-                    {admin && <Button asChild size="icon" variant="ghost" title="Equipe" className="h-9 w-9 text-muted-foreground hover:text-foreground"><Link to="/equipe" aria-label="Equipe"><UserCog className="h-4 w-4" /></Link></Button>}
-                    <Button size="icon" variant="ghost" onClick={sair} title="Encerrar sessão" aria-label="Encerrar sessão" className="h-9 w-9 text-muted-foreground hover:text-foreground"><LogOut className="h-4 w-4" /></Button>
+                    {admin && <Button asChild size="icon" variant="ghost" title="Equipe" className="h-8 w-8 text-muted-foreground hover:text-foreground"><Link to="/equipe" aria-label="Equipe"><UserCog className="h-4 w-4" /></Link></Button>}
+                    <Button size="icon" variant="ghost" onClick={sair} title="Encerrar sessão" aria-label="Encerrar sessão" className="h-8 w-8 text-muted-foreground hover:text-foreground"><LogOut className="h-4 w-4" /></Button>
                   </div>
                 ) : (
                   <>
-                    <div className="barra-lateral-usuario px-2.5 py-2">
+                    <div className="barra-lateral-usuario px-2 py-1.5">
                       <div className="flex items-center gap-2">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-black text-primary-foreground">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-black text-primary-foreground">
                           {(usuario || "NC").slice(0, 2).toUpperCase()}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">{admin ? "Administrador" : "Membro"}</p>
-                          <p className="truncate text-sm font-semibold leading-tight text-foreground">HERA METAIS</p>
-                          <p className="truncate text-xs leading-tight text-muted-foreground">{usuario || "Usuário"}</p>
+                          <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{admin ? "Administrador" : "Membro"}</p>
+                          <p className="truncate text-xs font-semibold leading-tight text-foreground">HERA METAIS</p>
+                          <p className="truncate text-[11px] leading-tight text-muted-foreground">{usuario || "Usuário"}</p>
                         </div>
                       </div>
                     </div>
-                    <div className="mt-1.5 flex flex-col gap-0.5">
-                      <Button size="sm" variant="ghost" onClick={() => setModoClaro((v) => !v)} className="h-8 justify-start text-foreground hover:bg-muted hover:text-foreground">
-                        {modoClaro ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+                    <div className="mt-1 grid grid-cols-2 gap-1">
+                      <Button size="sm" variant="ghost" onClick={() => setModoClaro((v) => !v)} className={`h-8 px-1.5 text-[11px] text-foreground hover:bg-muted hover:text-foreground ${admin ? "" : "col-span-2"}`}>
+                        {modoClaro ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
                         {modoClaro ? "Tema escuro" : "Tema claro"}
                       </Button>
-                      {admin && <Button asChild size="sm" variant="ghost" className="h-8 justify-start text-foreground hover:bg-muted hover:text-foreground"><Link to="/equipe"><UserCog className="h-4 w-4" />Equipe</Link></Button>}
-                      <Button size="sm" onClick={sair} className="mt-1 h-8 justify-start"><LogOut className="h-4 w-4" />Encerrar sessão</Button>
+                      {admin && <Button asChild size="sm" variant="ghost" className="h-8 px-1.5 text-[11px] text-foreground hover:bg-muted hover:text-foreground"><Link to="/equipe"><UserCog className="h-3.5 w-3.5" />Equipe</Link></Button>}
                     </div>
+                    <Button size="sm" onClick={sair} className="mt-1 h-8 w-full justify-center text-[11px]"><LogOut className="h-3.5 w-3.5" />Encerrar sessão</Button>
                   </>
                 )}
               </div>
