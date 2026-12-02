@@ -595,6 +595,7 @@ div.cartao-azul-corpo button.cartao-selecionado > span:last-child { color: var(-
   transition:
     transform var(--tab-dur) var(--tab-ease),
     width var(--tab-dur) var(--tab-ease),
+    height var(--tab-dur) var(--tab-ease),
     opacity 140ms var(--tab-ease);
 }
 .app-nav[data-pronto="true"] .app-nav-indicador { opacity: 1; }
@@ -620,11 +621,24 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
   box-shadow: none;
 }
 @media (min-width: 768px) {
-  .app-nav-indicador { top: 7px; bottom: 7px; }
+  /* Desktop: o menu vira uma coluna e a pílula desliza na vertical. */
+  .app-nav-indicador {
+    top: 0;
+    bottom: auto;
+    left: 6px;
+    right: 6px;
+    width: auto;
+    height: var(--tab-h, 0px);
+    transform: translateY(var(--tab-y, 0px));
+  }
 }
 @keyframes tab-ativa { from { transform: scale(0.94); } }
 [role="tabpanel"] { animation: tab-conteudo var(--tab-dur) var(--tab-ease) both; }
 @keyframes tab-conteudo { from { opacity: 0; transform: translateY(8px); } }
+
+/* Pesquisa e filtros: campos na mesma linha, com o texto truncado em vez de quebrar. */
+.filtros-horizontais > div > button { flex-wrap: nowrap; overflow: hidden; }
+.filtros-horizontais > div > button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
   .app-nav-indicador,

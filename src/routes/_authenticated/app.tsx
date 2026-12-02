@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { registrarLog } from "@/lib/logs";
 import { backupGoogleSheets } from "@/lib/backup.functions";
 import { fmtMes, mesDeRotulo } from "@/lib/datas";
+import { emailParaUsuario } from "@/lib/usuario";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -274,6 +275,8 @@ function App() {
   const listasRef = useRef(listas);
   const [admin, setAdmin] = useState(false);
   const [semAcesso, setSemAcesso] = useState(false);
+  const [usuario, setUsuario] = useState("");
+  const [buscaMenu, setBuscaMenu] = useState("");
   const [modoClaro, setModoClaro] = useState(() => localStorage.getItem("nc-tema") === "claro");
   const [abastecimentosLimpos, setAbastecimentosLimpos] = useState<string[]>(carregarAbastecimentosLimpos);
   const [ultimoCadastroId, setUltimoCadastroId] = useState<string>(carregarUltimoCadastro);
@@ -288,6 +291,7 @@ function App() {
   };
   useEffect(() => {
     meuPapel().then((p) => { setAdmin(p === "admin"); setSemAcesso(p === null); });
+    supabase.auth.getSession().then(({ data }) => setUsuario(emailParaUsuario(data.session?.user.email ?? "")));
     /** Unifica grafias antigas uma vez e só depois carrega a interface. */
     void unificarNomesNuvem().then(recarregarDados).catch(recarregarDados);
     const aoFocar = () => recarregarDados();
@@ -311,6 +315,8 @@ function App() {
       if (!ativo) return;
       lista.style.setProperty("--tab-x", `${ativo.offsetLeft}px`);
       lista.style.setProperty("--tab-w", `${ativo.offsetWidth}px`);
+      lista.style.setProperty("--tab-y", `${ativo.offsetTop}px`);
+      lista.style.setProperty("--tab-h", `${ativo.offsetHeight}px`);
       if (!animar) {
         lista.classList.add("app-nav-sem-transicao");
         void lista.offsetWidth;
@@ -443,9 +449,26 @@ function App() {
   };
   if (semAcesso) return <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-4 text-center"><p>Seu acesso ao app foi desativado. Fale com o administrador.</p><Button onClick={sair}>Sair</Button></div>;
 
+  /** Aba do menu: botão no rodapé no celular e linha alinhada na sidebar no desktop. */
+  const classeAba = "h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-[#0b2a4a] data-[state=active]:bg-[#0b2a4a] data-[state=active]:text-white md:h-11 md:flex-row md:items-center md:justify-start md:gap-2.5 md:whitespace-nowrap md:rounded-lg md:px-3 md:text-sm";
+  const abasMenu = [
+    { valor: "dash", rotulo: "Painel", Icone: LayoutDashboard },
+    { valor: "kanban", rotulo: "Kanban Frota", Icone: Kanban },
+    { valor: "prog", rotulo: "Programação", Icone: CalendarDays },
+    { valor: "notas", rotulo: modoOrcamentoAtivo ? "Orçamentos" : "Notas", Icone: ListChecks },
+    { valor: "novo", rotulo: "Cadastro", Icone: Plus },
+    { valor: "lista", rotulo: "Registros", Icone: ClipboardList },
+    { valor: "listas", rotulo: "Listas", Icone: Users },
+    { valor: "logs", rotulo: "Logs", Icone: ScrollText },
+  ];
+  const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const termoMenu = semAcento(buscaMenu.trim());
+  const correspondeMenu = (rotulo: string) => !termoMenu || semAcento(rotulo).includes(termoMenu);
+  const menusEncontrados = abasMenu.filter((a) => correspondeMenu(a.rotulo)).length;
+
   return (
     <div className="app-casca min-h-screen bg-background pb-36 md:pb-8">
-      <header className="sticky top-0 z-30 bg-secondary text-secondary-foreground shadow-md">
+      <header className="sticky top-0 z-30 bg-secondary text-secondary-foreground shadow-md md:hidden">
         <div className="mx-auto flex w-full max-w-[1920px] items-center gap-3 px-3 py-2.5 sm:px-5 sm:py-3 lg:px-8">
           <div className="flex items-center gap-2" title="HERA METAIS">
             <img
@@ -472,19 +495,67 @@ function App() {
         </div>
         <div className="hazard" />
       </header>
-      <AvisoRodizio />
       <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); recarregarDados(); }} className="mx-auto w-full max-w-[1920px] px-3 pt-4 sm:px-5 lg:px-8">
-        <TabsList ref={navTabsRef} data-pronto={indicadorPronto ? "true" : "false"} className="app-nav fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-4 rounded-none border-t-2 border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:h-12 md:grid-cols-8 md:rounded-xl md:border-2 md:p-1.5 md:shadow-sm">
-          <span aria-hidden="true" className="app-nav-indicador" />
-          <TabsTrigger value="dash" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-[#0b2a4a] data-[state=active]:bg-[#0b2a4a] data-[state=active]:text-white md:flex-row md:gap-2 md:text-sm"><LayoutDashboard className="h-4 w-4" />Painel</TabsTrigger>
-          <TabsTrigger value="kanban" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-[#0b2a4a] data-[state=active]:bg-[#0b2a4a] data-[state=active]:text-white md:flex-row md:gap-2 md:text-sm"><Kanban className="h-4 w-4" />Kanban Frota</TabsTrigger>
-          <TabsTrigger value="prog" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-[#0b2a4a] data-[state=active]:bg-[#0b2a4a] data-[state=active]:text-white md:flex-row md:gap-2 md:text-sm"><CalendarDays className="h-4 w-4" />Programação</TabsTrigger>
-          <TabsTrigger value="notas" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-[#0b2a4a] data-[state=active]:bg-[#0b2a4a] data-[state=active]:text-white md:flex-row md:gap-2 md:text-sm"><ListChecks className="h-4 w-4" />{modoOrcamentoAtivo ? "Orçamentos" : "Notas"}</TabsTrigger>
-          <TabsTrigger value="novo" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-[#0b2a4a] data-[state=active]:bg-[#0b2a4a] data-[state=active]:text-white md:flex-row md:gap-2 md:text-sm"><Plus className="h-4 w-4" />Cadastro</TabsTrigger>
-          <TabsTrigger value="lista" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-[#0b2a4a] data-[state=active]:bg-[#0b2a4a] data-[state=active]:text-white md:flex-row md:gap-2 md:text-sm"><ClipboardList className="h-4 w-4" />Registros</TabsTrigger>
-          <TabsTrigger value="listas" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-[#0b2a4a] data-[state=active]:bg-[#0b2a4a] data-[state=active]:text-white md:flex-row md:gap-2 md:text-sm"><Users className="h-4 w-4" />Listas</TabsTrigger>
-          <TabsTrigger value="logs" className="h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white data-[state=active]:border-[#0b2a4a] data-[state=active]:bg-[#0b2a4a] data-[state=active]:text-white md:flex-row md:gap-2 md:text-sm"><ScrollText className="h-4 w-4" />Logs</TabsTrigger>
-        </TabsList>
+        <div className="flex w-full items-stretch gap-6">
+          <aside className="md:flex md:w-64 md:shrink-0 md:flex-col lg:w-72">
+            <div className="md:sticky md:top-4 md:flex md:h-[calc(100vh-2rem)] md:flex-col md:gap-3 md:overflow-y-auto md:pb-2">
+              <div className="hidden items-center gap-2 rounded-xl border-2 border-primary/30 bg-secondary px-3 py-2.5 text-secondary-foreground md:flex" title="HERA METAIS">
+                <img
+                  src="/logo-hera.png"
+                  alt="HERA METAIS"
+                  className="h-9 w-auto max-w-[70px] rounded-lg border border-primary/30 bg-secondary/50 object-contain"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).style.display = "none";
+                  }}
+                />
+                <div className="min-w-0">
+                  <p className="font-display text-lg font-bold uppercase leading-none tracking-wide text-neon-blue">NC Service</p>
+                  <p className="text-[10px] leading-tight opacity-70">Transportes · Cargas</p>
+                </div>
+              </div>
+
+              <div className="relative hidden md:block">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                <Input
+                  value={buscaMenu}
+                  onChange={(e) => setBuscaMenu(e.target.value)}
+                  placeholder="Buscar no menu"
+                  aria-label="Buscar no menu"
+                  className="h-10 border-2 border-primary/40 bg-primary/10 pl-9 text-sm"
+                />
+              </div>
+
+              <p className="hidden px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground md:block">Principal</p>
+
+              <TabsList ref={navTabsRef} data-pronto={indicadorPronto ? "true" : "false"} className="app-nav fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-4 rounded-none border-t-2 border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:flex md:h-auto md:w-full md:flex-col md:items-stretch md:gap-1 md:rounded-xl md:border-2 md:p-2 md:shadow-sm">
+                <span aria-hidden="true" className="app-nav-indicador" />
+                {abasMenu.map(({ valor, rotulo, Icone }) => (
+                  <TabsTrigger key={valor} value={valor} className={`${classeAba} ${correspondeMenu(rotulo) || valor === tab ? "" : "md:hidden"}`}>
+                    <Icone className="h-4 w-4 shrink-0" />{rotulo}
+                  </TabsTrigger>
+                ))}
+                {termoMenu && menusEncontrados === 0 && <p className="hidden px-3 py-2 text-xs text-muted-foreground md:block">Nenhum menu encontrado.</p>}
+              </TabsList>
+
+              <div className="hidden md:mt-auto md:block">
+                <div className="rounded-xl border-2 border-primary/30 bg-secondary px-3 py-2.5 text-secondary-foreground">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] opacity-60">{admin ? "Administrador" : "Membro"}</p>
+                  <p className="truncate text-sm font-semibold leading-tight">HERA METAIS</p>
+                  <p className="truncate text-xs leading-tight opacity-70">{usuario || "Usuário"}</p>
+                </div>
+                <div className="mt-2 flex flex-col gap-0.5">
+                  <Button size="sm" variant="ghost" onClick={() => setModoClaro((v) => !v)} className="justify-start text-secondary-foreground hover:bg-sidebar-accent hover:text-secondary-foreground">
+                    {modoClaro ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+                    {modoClaro ? "Tema escuro" : "Tema claro"}
+                  </Button>
+                  {admin && <Button asChild size="sm" variant="ghost" className="justify-start text-secondary-foreground hover:bg-sidebar-accent hover:text-secondary-foreground"><Link to="/equipe"><UserCog className="h-4 w-4" />Equipe</Link></Button>}
+                  <Button size="sm" variant="ghost" onClick={sair} className="justify-start text-secondary-foreground hover:bg-sidebar-accent hover:text-secondary-foreground"><LogOut className="h-4 w-4" />Encerrar sessão</Button>
+                </div>
+              </div>
+            </div>
+          </aside>
+          <div className="min-w-0 flex-1">
+        <AvisoRodizio />
         <TabsContent value="dash"><Suspense fallback={<Carregando />}><Dashboard vs={viagens} listas={listas} motoristas={listas.motorista} locaisViagem={listas.localViagem} abastecimentosLimpos={abastecimentosLimpos} admin={admin} backupEmAndamento={backupEmAndamento} onBackup={enviarBackup} /></Suspense></TabsContent>
         <TabsContent value="kanban"><KanbanFrota viagens={viagens} /></TabsContent>
         <TabsContent value="prog"><Programacao viagens={viagens} listas={listas} onAdicionarLocal={(valor) => adicionarNaLista("local", valor)} onAdicionarPessoa={(campo, valor) => adicionarNaLista(campo, valor)} /></TabsContent>
@@ -513,6 +584,8 @@ function App() {
         </TabsContent>
         <TabsContent value="listas"><GerenciarListas listas={listas} onChange={mudarListas} /></TabsContent>
         <TabsContent value="logs"><Suspense fallback={<Carregando />}><Logs ativo={tab === "logs"} /></Suspense></TabsContent>
+          </div>
+        </div>
       </Tabs>
     </div>
   );
@@ -1029,27 +1102,27 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
     .filter((v) => !local.trim() || v.nfs.some((n) => [n.local, n.cliente].some((campo) => campo.toUpperCase().includes(local.trim().toUpperCase()))));
   return (
     <div className="space-y-3">
-      <Card className="cartao-azul"><div className="cartao-azul-cabecalho"><p className="font-display text-sm font-black uppercase tracking-wide">Pesquisa e filtros</p><span className="text-xs opacity-80">NF · Mês · Data · Veículo · Local</span></div><CardContent className="cartao-azul-corpo grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 xl:grid-cols-8">
-        <div className="space-y-1"><Label>Nota fiscal</Label>
-          <ListaSuspensa ariaLabel="Nota fiscal" valor={nota} opcoes={sugestoesNf} aoMudar={setNota}
+      <Card className="cartao-azul"><div className="cartao-azul-cabecalho"><p className="font-display text-sm font-black uppercase tracking-wide">Pesquisa e filtros</p><span className="text-xs opacity-80">NF · Mês · Data · Veículo · Local</span></div><CardContent className="cartao-azul-corpo filtros-horizontais flex flex-wrap items-end gap-2.5">
+        <div className="min-w-[8.5rem] flex-1 space-y-1"><Label>Nota fiscal</Label>
+          <ListaSuspensa ariaLabel="Nota fiscal" valor={nota} opcoes={sugestoesNf} aoMudar={setNota} className="h-10"
             placeholder="Pesquisar nota fiscal..." rotuloBusca="Pesquisar nota fiscal..." permitirNovo rotuloNovo="Número da nota" mensagemSucesso="Nota adicionada com sucesso" />
         </div>
-        <div className="space-y-1"><Label>Mês</Label>
-          <ListaSuspensa ariaLabel="Filtrar mês dos registros" valor={mes === "todos" ? "" : fmtMes(mes)} opcoes={meses.map(fmtMes)}
+        <div className="min-w-[8.5rem] flex-1 space-y-1"><Label>Mês</Label>
+          <ListaSuspensa ariaLabel="Filtrar mês dos registros" valor={mes === "todos" ? "" : fmtMes(mes)} opcoes={meses.map(fmtMes)} className="h-10"
             aoMudar={(v) => setMes(v ? mesDeRotulo(v) : "todos")} placeholder="Todos os meses" rotuloBusca="Pesquisar mês..." />
         </div>
-        <div className="space-y-1"><Label>Data</Label><CampoData value={data} onChange={setData} diasComCadastro={diasComCadastro} /></div>
-        <div className="space-y-1"><Label>Veículo</Label>
-          <ListaSuspensa ariaLabel="Veículo" valor={veic} opcoes={sugestoesVeiculo} aoMudar={setVeic}
+        <div className="min-w-[8.5rem] flex-1 space-y-1"><Label>Data</Label><CampoData value={data} onChange={setData} diasComCadastro={diasComCadastro} className="h-10" /></div>
+        <div className="min-w-[8.5rem] flex-1 space-y-1"><Label>Veículo</Label>
+          <ListaSuspensa ariaLabel="Veículo" valor={veic} opcoes={sugestoesVeiculo} aoMudar={setVeic} className="h-10"
             placeholder="Pesquisar placa..." rotuloBusca="Pesquisar placa..." permitirNovo rotuloNovo="Nova placa" mensagemSucesso="Placa adicionada com sucesso"
             aoAdicionar={(v) => onAdicionarLista("veiculo", v)} renderizar={(o) => <PlacaVeiculo texto={o} compacta />} formatarNovo={formatarPlaca} />
         </div>
-        <div className="space-y-1"><Label>Local</Label>
-          <ListaSuspensa ariaLabel="Local" valor={local} opcoes={sugestoesLocal} aoMudar={setLocal}
+        <div className="min-w-[8.5rem] flex-1 space-y-1"><Label>Local</Label>
+          <ListaSuspensa ariaLabel="Local" valor={local} opcoes={sugestoesLocal} aoMudar={setLocal} className="h-10"
             placeholder="Pesquisar local..." rotuloBusca="Pesquisar local..." permitirNovo rotuloNovo="Novo local" mensagemSucesso="Filtro aplicado"
             aoAdicionar={(v) => onAdicionarLista("local", v)} />
         </div>
-        <BotaoLimpar tipo="pesquisa" className="h-10 self-end" aoLimpar={() => { setQ(""); setNota(""); setMes("todos"); setData(""); setVeic(""); setLocal(""); }} />
+        <BotaoLimpar tipo="pesquisa" className="h-10 shrink-0 whitespace-nowrap" aoLimpar={() => { setQ(""); setNota(""); setMes("todos"); setData(""); setVeic(""); setLocal(""); }} />
       </CardContent></Card>
       <ListaSuspensa ariaLabel="Buscar registro" valor={q} opcoes={sugestoes} aoMudar={setQ}
         placeholder="Buscar placa, motorista, NF, cliente, local..." rotuloBusca="Buscar placa, motorista, NF, cliente, local..."
