@@ -507,7 +507,7 @@ function App() {
                 <img
                   src="/logo-hera.png"
                   alt="HERA METAIS"
-                  className="h-6 w-auto max-w-[56px] rounded-lg object-contain"
+                  className="h-5 w-auto max-w-[48px] rounded-lg object-contain"
                   onError={(e) => {
                     (e.target as HTMLImageElement).style.display = "none";
                   }}
@@ -575,7 +575,7 @@ function App() {
                     </Button>
                     {admin && <Button asChild size="icon" variant="ghost" title="Equipe" className="h-8 w-8 text-muted-foreground hover:text-foreground"><Link to="/equipe" aria-label="Equipe"><UserCog className="h-4 w-4" /></Link></Button>}
                     <div
-                      className="mt-0.5 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-[9px] font-black text-primary-foreground"
+                      className="mt-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-[8px] font-black text-primary-foreground"
                       title={`${admin ? "Administrador" : "Membro"} · HERA METAIS · ${usuario || "Usuário"}`}
                     >
                       {(usuario || "NC").slice(0, 2).toUpperCase()}
@@ -591,16 +591,16 @@ function App() {
                       </Button>
                       {admin && <Button asChild size="sm" variant="ghost" className="h-8 px-1.5 text-[11px] text-foreground hover:bg-muted hover:text-foreground"><Link to="/equipe"><UserCog className="h-3.5 w-3.5" />Equipe</Link></Button>}
                     </div>
-                    <div className="barra-lateral-usuario mt-1 flex items-center gap-1.5 px-1.5 py-1">
-                      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-[9px] font-black text-primary-foreground">
+                    <div className="barra-lateral-usuario mt-0.5 flex items-center gap-1 px-1 py-0.5">
+                      <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-[8px] font-black text-primary-foreground">
                         {(usuario || "NC").slice(0, 2).toUpperCase()}
                       </div>
-                      <div className="min-w-0 leading-tight">
-                        <p className="truncate text-[8px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{admin ? "Administrador" : "Membro"}</p>
-                        <p className="truncate text-[10px] font-semibold text-foreground">HERA METAIS · {usuario || "Usuário"}</p>
+                      <div className="min-w-0 leading-none">
+                        <p className="truncate text-[7px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{admin ? "Administrador" : "Membro"}</p>
+                        <p className="truncate text-[9px] font-semibold text-foreground">HERA METAIS · {usuario || "Usuário"}</p>
                       </div>
                     </div>
-                    <Button size="sm" onClick={sair} className="mt-1 h-8 w-full justify-center text-[11px]"><LogOut className="h-3.5 w-3.5" />Encerrar sessão</Button>
+                    <Button size="sm" onClick={sair} className="mt-0.5 h-7 w-full justify-center text-[10px]"><LogOut className="h-3 w-3" />Encerrar sessão</Button>
                   </>
                 )}
               </div>
