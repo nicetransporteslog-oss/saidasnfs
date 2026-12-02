@@ -507,7 +507,7 @@ function App() {
                 <img
                   src="/logo-hera.png"
                   alt="HERA METAIS"
-                  className="h-7 w-auto max-w-[64px] rounded-lg object-contain"
+                  className="h-6 w-auto max-w-[56px] rounded-lg object-contain"
                   onError={(e) => {
                     (e.target as HTMLImageElement).style.display = "none";
                   }}
@@ -570,38 +570,35 @@ function App() {
               <div className="hidden md:mt-auto md:block">
                 {menuRecolhido ? (
                   <div className="flex flex-col items-center gap-1">
-                    <div
-                      className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-[10px] font-black text-primary-foreground"
-                      title={`${admin ? "Administrador" : "Membro"} · HERA METAIS · ${usuario || "Usuário"}`}
-                    >
-                      {(usuario || "NC").slice(0, 2).toUpperCase()}
-                    </div>
                     <Button size="icon" variant="ghost" onClick={() => setModoClaro((v) => !v)} title={modoClaro ? "Tema escuro" : "Tema claro"} aria-label={modoClaro ? "Ativar tema escuro" : "Ativar tema claro"} className="h-8 w-8 text-muted-foreground hover:text-foreground">
                       {modoClaro ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
                     </Button>
                     {admin && <Button asChild size="icon" variant="ghost" title="Equipe" className="h-8 w-8 text-muted-foreground hover:text-foreground"><Link to="/equipe" aria-label="Equipe"><UserCog className="h-4 w-4" /></Link></Button>}
+                    <div
+                      className="mt-0.5 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-[9px] font-black text-primary-foreground"
+                      title={`${admin ? "Administrador" : "Membro"} · HERA METAIS · ${usuario || "Usuário"}`}
+                    >
+                      {(usuario || "NC").slice(0, 2).toUpperCase()}
+                    </div>
                     <Button size="icon" variant="ghost" onClick={sair} title="Encerrar sessão" aria-label="Encerrar sessão" className="h-8 w-8 text-muted-foreground hover:text-foreground"><LogOut className="h-4 w-4" /></Button>
                   </div>
                 ) : (
                   <>
-                    <div className="barra-lateral-usuario px-2 py-1.5">
-                      <div className="flex items-center gap-2">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-black text-primary-foreground">
-                          {(usuario || "NC").slice(0, 2).toUpperCase()}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{admin ? "Administrador" : "Membro"}</p>
-                          <p className="truncate text-xs font-semibold leading-tight text-foreground">HERA METAIS</p>
-                          <p className="truncate text-[11px] leading-tight text-muted-foreground">{usuario || "Usuário"}</p>
-                        </div>
-                      </div>
-                    </div>
                     <div className="mt-1 grid grid-cols-2 gap-1">
                       <Button size="sm" variant="ghost" onClick={() => setModoClaro((v) => !v)} className={`h-8 px-1.5 text-[11px] text-foreground hover:bg-muted hover:text-foreground ${admin ? "" : "col-span-2"}`}>
                         {modoClaro ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
                         {modoClaro ? "Tema escuro" : "Tema claro"}
                       </Button>
                       {admin && <Button asChild size="sm" variant="ghost" className="h-8 px-1.5 text-[11px] text-foreground hover:bg-muted hover:text-foreground"><Link to="/equipe"><UserCog className="h-3.5 w-3.5" />Equipe</Link></Button>}
+                    </div>
+                    <div className="barra-lateral-usuario mt-1 flex items-center gap-1.5 px-1.5 py-1">
+                      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-[9px] font-black text-primary-foreground">
+                        {(usuario || "NC").slice(0, 2).toUpperCase()}
+                      </div>
+                      <div className="min-w-0 leading-tight">
+                        <p className="truncate text-[8px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{admin ? "Administrador" : "Membro"}</p>
+                        <p className="truncate text-[10px] font-semibold text-foreground">HERA METAIS · {usuario || "Usuário"}</p>
+                      </div>
                     </div>
                     <Button size="sm" onClick={sair} className="mt-1 h-8 w-full justify-center text-[11px]"><LogOut className="h-3.5 w-3.5" />Encerrar sessão</Button>
                   </>
