@@ -1208,6 +1208,22 @@ html:not(.tema-claro) .overflow-x-auto::-webkit-scrollbar-thumb { background: ok
 
 /* Menu lateral: itens alinhados, legíveis e com rolagem própria se faltar altura. */
 @media (min-width: 768px) {
+  /* Garante que a barra nunca sobreponha o rodapé: o menu cede espaço e rola. */
+  .barra-lateral-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .barra-lateral-card > .app-nav {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .barra-lateral-card > div:last-child { flex: 0 0 auto; }
+
   .app-nav { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
   .app-nav::-webkit-scrollbar { width: 6px; }
   .app-nav::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
@@ -1226,4 +1242,10 @@ html:not(.tema-claro) .overflow-x-auto::-webkit-scrollbar-thumb { background: ok
   .tema-claro .app-nav [role="tab"][data-state="active"] { color: #ffffff !important; }
   .app-nav [role="tab"] > span:last-child { flex: 1 1 auto; min-width: 0; text-align: left; }
 }
+
+/* Textos da barra lateral: nada de branco sobre fundo claro. */
+.tema-claro .barra-lateral-card { color: #0f172a; }
+.tema-claro .barra-lateral-card p { color: inherit; }
+.tema-claro .barra-lateral-card .text-muted-foreground { color: #475569 !important; }
+.tema-claro .barra-lateral-usuario .text-muted-foreground { color: #475569 !important; }
 
