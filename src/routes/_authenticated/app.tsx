@@ -518,14 +518,14 @@ function App() {
                 <img
                   src="/logo-hera.png"
                   alt="HERA METAIS"
-                  className="h-5 w-auto max-w-[48px] rounded-lg object-contain"
+                  className="h-5 w-6 rounded-lg object-contain"
                   onError={(e) => {
                     (e.target as HTMLImageElement).style.display = "none";
                   }}
                 />
                 {!menuRecolhido && (
                   <div className="min-w-0 text-center">
-                    <p className="font-display text-2xl font-bold uppercase leading-none text-neon-blue">NC Service</p>
+                    <p className="font-display text-xl font-bold uppercase leading-none text-neon-blue">NC Service</p>
                     <p className="mt-1 text-[10px] leading-tight text-muted-foreground">Transportes · Cargas</p>
                   </div>
                 )}
