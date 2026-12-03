@@ -469,7 +469,7 @@ function App() {
   if (semAcesso) return <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-4 text-center"><p>Seu acesso ao app foi desativado. Fale com o administrador.</p><Button onClick={sair}>Sair</Button></div>;
 
   /** Aba do menu: botão no rodapé no celular e linha alinhada na sidebar no desktop. */
-  const classeAba = "h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white md:h-8 md:shrink-0 md:flex-row md:items-center md:justify-start md:gap-2.5 md:whitespace-nowrap md:rounded-lg md:px-3 md:text-[13px] md:font-semibold md:text-[#334155] data-[state=active]:border-[#0b2a4a] data-[state=active]:bg-[#0b2a4a] data-[state=active]:text-white";
+  const classeAba = "h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white md:h-10 md:shrink-0 md:flex-row md:items-center md:justify-start md:gap-2 md:whitespace-nowrap md:rounded-lg md:px-2.5 md:text-[15px] md:font-bold md:text-[#334155] data-[state=active]:border-[#1b4570] data-[state=active]:bg-[#0b2a4a] data-[state=active]:text-white";
   const abasMenu = [
     { valor: "dash", rotulo: "Painel", Icone: LayoutDashboard },
     { valor: "kanban", rotulo: "Kanban Frota", Icone: Kanban },
@@ -512,7 +512,7 @@ function App() {
       </header>
       <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); recarregarDados(); }} className="mx-auto w-full max-w-[1920px] px-3 pt-4 sm:px-5 lg:px-8 md:flex md:h-full md:min-h-0 md:flex-col md:overflow-hidden md:pb-4">
         <div className="flex w-full flex-col items-stretch gap-4 md:h-full md:min-h-0 md:flex-row lg:gap-6">
-          <aside className={`w-full transition-[width] duration-300 ease-out md:shrink-0 ${menuRecolhido ? "md:w-[5.5rem]" : "md:w-64 lg:w-72"}`}>
+          <aside className={`w-full transition-[width] duration-300 ease-out md:shrink-0 ${menuRecolhido ? "md:w-[5.5rem]" : "md:w-56 lg:w-60"}`}>
             <div className="barra-lateral-card md:flex md:h-full md:min-h-0 md:flex-col md:gap-2 md:overflow-hidden md:p-3">
               <div className={`hidden ${menuRecolhido ? "md:flex flex-col items-center gap-2" : "md:grid grid-cols-[2rem_minmax(0,1fr)_2rem] items-center gap-1 py-2"}`} title="HERA METAIS">
                 <img
@@ -544,7 +544,7 @@ function App() {
               </div>
 
               <div className="hidden items-center justify-between px-2 md:flex">
-                {!menuRecolhido && <p className="text-[10px] font-bold uppercase text-muted-foreground">Principal</p>}
+                {!menuRecolhido && <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Principal</p>}
                 <Button type="button" size="icon" variant={organizandoMenu ? "secondary" : "ghost"} className="h-7 w-7 shrink-0" aria-label="Reorganizar abas" title="Arrastar abas para reorganizar" aria-pressed={organizandoMenu} onClick={() => setOrganizandoMenu((v) => !v)}>
                   <GripVertical className="h-4 w-4" />
                 </Button>
@@ -579,7 +579,7 @@ function App() {
                     }}
                     className={`${classeAba} ${organizandoMenu ? "touch-none cursor-grab active:cursor-grabbing" : ""} ${menuRecolhido ? "md:justify-center md:px-0" : ""}`}
                   >
-                    <Icone className="h-4 w-4 shrink-0" /><span className={`min-w-0 truncate ${menuRecolhido ? "md:hidden" : ""}`}>{rotulo}</span>
+                    <Icone className="h-4 w-4 shrink-0 md:h-[17px] md:w-[17px]" /><span className={`min-w-0 truncate ${menuRecolhido ? "md:hidden" : ""}`}>{rotulo}</span>
                     {organizandoMenu && !menuRecolhido && <GripVertical className="ml-auto hidden h-3.5 w-3.5 shrink-0 text-muted-foreground md:block" />}
                   </TabsTrigger>
                 ))}
@@ -602,23 +602,23 @@ function App() {
                   </div>
                 ) : (
                   <>
-                    <div className="mt-1 grid grid-cols-1 gap-1">
-                      <Button size="sm" variant="ghost" onClick={() => setModoClaro((v) => !v)} className="h-8 justify-start px-3 text-[11px] text-foreground hover:bg-muted hover:text-foreground">
-                        {modoClaro ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
+                    <div className="mt-1 flex flex-col gap-0.5">
+                      <Button size="sm" variant="ghost" onClick={() => setModoClaro((v) => !v)} className="h-8 justify-start px-2 text-[12px] text-foreground hover:bg-muted hover:text-foreground">
+                        {modoClaro ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
                         {modoClaro ? "Tema escuro" : "Tema claro"}
                       </Button>
-                      {admin && <Button asChild size="sm" variant="ghost" className="h-8 justify-start px-3 text-[11px] text-foreground hover:bg-muted hover:text-foreground"><Link to="/equipe"><UserCog className="h-3.5 w-3.5" />Equipe</Link></Button>}
+                      {admin && <Button asChild size="sm" variant="ghost" className="h-8 justify-start px-2 text-[12px] text-foreground hover:bg-muted hover:text-foreground"><Link to="/equipe"><UserCog className="h-4 w-4" />Equipe</Link></Button>}
                     </div>
-                    <div className="barra-lateral-usuario mt-0.5 flex items-center gap-1 px-1 py-0.5">
-                      <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-[8px] font-black text-primary-foreground">
+                    <div className="barra-lateral-usuario mt-1 flex items-center gap-1.5 px-1.5 py-1">
+                      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-[9px] font-black text-primary-foreground">
                         {(usuario || "NC").slice(0, 2).toUpperCase()}
                       </div>
-                      <div className="min-w-0 leading-none">
-                        <p className="truncate text-[7px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{admin ? "Administrador" : "Membro"}</p>
-                        <p className="truncate text-[9px] font-semibold text-foreground">HERA METAIS · {usuario || "Usuário"}</p>
+                      <div className="min-w-0 leading-tight">
+                        <p className="truncate text-[8px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{admin ? "Administrador" : "Membro"}</p>
+                        <p className="truncate text-[10px] font-semibold text-foreground">HERA METAIS · {usuario || "Usuário"}</p>
                       </div>
                     </div>
-                    <Button size="sm" onClick={sair} className="mt-0.5 h-7 w-full justify-center text-[10px]"><LogOut className="h-3 w-3" />Encerrar sessão</Button>
+                    <Button size="sm" onClick={sair} className="mt-1 h-9 w-full justify-center text-[12px]"><LogOut className="h-4 w-4" />Encerrar sessão</Button>
                   </>
                 )}
               </div>
