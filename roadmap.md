@@ -11,4 +11,4 @@
 - [x] Criar o backup incremental de viagens, com logs e acesso restrito no servidor.
 - [x] Adicionar o botão de backup para administradores no Painel Principal.
 - [x] Agendar o backup diário às 07:00 de Brasília.
-- [x] Testar o envio sem duplicações e conferir a tela e o job.
+- [x] Testar o envio sem duplicações e conferir a tela e o job.- [x] Aplicar efeito glassmorphism Midnight Glass na barra lateral, nos dois temas e no celular.

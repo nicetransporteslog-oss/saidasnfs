@@ -550,7 +550,7 @@ function App() {
                 </Button>
               </div>
 
-              <TabsList ref={navTabsRef} data-pronto={indicadorPronto ? "true" : "false"} className="app-nav fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-4 rounded-none border-t-2 border-white bg-neutral-800 p-1 shadow-[0_-4px_12px_-6px_var(--border)] md:static md:flex md:h-auto md:min-h-0 md:w-full md:flex-1 md:flex-col md:items-stretch md:gap-0.5 md:overflow-y-auto md:rounded-xl md:border-0 md:p-1 md:shadow-none">
+              <TabsList ref={navTabsRef} data-pronto={indicadorPronto ? "true" : "false"} className="app-nav fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-4 rounded-none border-t-2 border-white bg-neutral-800/90 p-1 shadow-[0_-4px_12px_-6px_var(--border)] backdrop-blur-xl md:static md:flex md:h-auto md:min-h-0 md:w-full md:flex-1 md:flex-col md:items-stretch md:gap-0.5 md:overflow-y-auto md:rounded-xl md:border-0 md:bg-transparent md:p-1 md:shadow-none">
                 <span aria-hidden="true" className="app-nav-indicador" />
                 {[...abasMenu].sort((a, b) => ordemMenu.indexOf(a.valor) - ordemMenu.indexOf(b.valor)).map(({ valor, rotulo, Icone }) => (
                   <TabsTrigger
@@ -585,7 +585,7 @@ function App() {
                 ))}
               </TabsList>
 
-              <div className="hidden md:mt-auto md:block">
+              <div className="barra-lateral-rodape hidden md:mt-auto md:block">
                 {menuRecolhido ? (
                   <div className="flex flex-col items-center gap-1">
                     <Button size="icon" variant="ghost" onClick={() => setModoClaro((v) => !v)} title={modoClaro ? "Tema escuro" : "Tema claro"} aria-label={modoClaro ? "Ativar tema escuro" : "Ativar tema claro"} className="h-8 w-8 text-muted-foreground hover:text-foreground">
