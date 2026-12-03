@@ -592,12 +592,6 @@ function App() {
                       {modoClaro ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
                     </Button>
                     {admin && <Button asChild size="icon" variant="ghost" title="Equipe" className="h-8 w-8 text-muted-foreground hover:text-foreground"><Link to="/equipe" aria-label="Equipe"><UserCog className="h-4 w-4" /></Link></Button>}
-                    <div
-                      className="mt-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-[8px] font-black text-primary-foreground"
-                      title={`${admin ? "Administrador" : "Membro"} · HERA METAIS · ${usuario || "Usuário"}`}
-                    >
-                      {(usuario || "NC").slice(0, 2).toUpperCase()}
-                    </div>
                     <Button size="icon" variant="ghost" onClick={sair} title="Encerrar sessão" aria-label="Encerrar sessão" className="h-8 w-8 text-muted-foreground hover:text-foreground"><LogOut className="h-4 w-4" /></Button>
                   </div>
                 ) : (
@@ -608,15 +602,6 @@ function App() {
                         {modoClaro ? "Tema escuro" : "Tema claro"}
                       </Button>
                       {admin && <Button asChild size="sm" variant="ghost" className="h-8 justify-start px-2 text-[12px] text-foreground hover:bg-muted hover:text-foreground"><Link to="/equipe"><UserCog className="h-4 w-4" />Equipe</Link></Button>}
-                    </div>
-                    <div className="barra-lateral-usuario mt-1 flex items-center gap-1.5 px-1.5 py-1">
-                      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-[9px] font-black text-primary-foreground">
-                        {(usuario || "NC").slice(0, 2).toUpperCase()}
-                      </div>
-                      <div className="min-w-0 leading-tight">
-                        <p className="truncate text-[8px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{admin ? "Administrador" : "Membro"}</p>
-                        <p className="truncate text-[10px] font-semibold text-foreground">HERA METAIS · {usuario || "Usuário"}</p>
-                      </div>
                     </div>
                     <Button size="sm" onClick={sair} className="mt-1 h-9 w-full justify-center text-[12px]"><LogOut className="h-4 w-4" />Encerrar sessão</Button>
                   </>
