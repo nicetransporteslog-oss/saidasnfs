@@ -85,8 +85,8 @@ export function ListaSuspensa({
       <PopoverTrigger asChild>
         <button type="button" disabled={disabled} aria-label={ariaLabel ?? placeholder} className={`flex w-full min-w-0 flex-wrap items-center rounded-md border-2 border-primary/40 bg-primary/10 text-left disabled:cursor-not-allowed disabled:opacity-60 ${negrito ? "font-bold" : ""} ${compacto ? "min-h-7 gap-1 px-1.5 py-0.5 text-[11px] leading-tight" : "min-h-10 gap-2 px-3 py-2 text-sm leading-tight"} ${className}`}>
           {sel.length === 0
-            ? <span className={`${negrito ? "font-bold" : "font-normal"} text-muted-foreground`}>{placeholder}</span>
-            : sel.map((o) => <span key={o} className={`rounded bg-primary font-bold text-primary-foreground ${compacto ? "px-1 py-0 text-[10px]" : "px-2 py-1"}`}>{renderizar ? renderizar(o) : o}</span>)}
+            ? <span className={`min-w-0 flex-1 truncate whitespace-nowrap ${negrito ? "font-bold" : "font-normal"} text-muted-foreground`}>{placeholder}</span>
+            : sel.map((o) => <span key={o} className={`max-w-full truncate whitespace-nowrap rounded bg-primary font-bold text-primary-foreground ${compacto ? "px-1 py-0 text-[10px]" : "px-2 py-1"}`}>{renderizar ? renderizar(o) : o}</span>)}
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-[min(20rem,calc(100vw-2rem))] space-y-2">
@@ -177,7 +177,7 @@ export function CampoData({ value, onChange, placeholder = "dd/mm/aaaa", onBlur,
           autoComplete="off"
           placeholder={placeholder}
           value={texto}
-          className={cn("pr-9", className)}
+          className={cn("h-10 pr-9", className)}
           onChange={(e) => aoDigitar(e.target.value)}
           onBlur={(e) => { onBlur?.(e); setTexto(isoParaBR(ultimoISO.current)); }}
         />

@@ -702,13 +702,13 @@ function Dashboard({ vs, listas, motoristas, locaisViagem, abastecimentosLimpos,
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
+      <div className="grid grid-cols-2 items-center gap-2.5 sm:flex sm:flex-wrap">
         <ListaSuspensa
           ariaLabel="Filtrar mês" placeholder="Todos os meses" rotuloBusca="Pesquisar mês..."
           valor={mes === "todos" ? "" : fmtMes(mes)} opcoes={meses.map(fmtMes)}
           aoMudar={(v) => { setMes(v ? mesDeRotulo(v) : "todos"); setDia(null); }}
           negrito
-          className="sm:w-44"
+          className="h-10 min-w-[8.5rem] flex-1"
         />
         <ListaSuspensa
           ariaLabel="Filtrar caminhão" placeholder="Todos os caminhões" rotuloBusca="Pesquisar caminhão..."
@@ -716,9 +716,9 @@ function Dashboard({ vs, listas, motoristas, locaisViagem, abastecimentosLimpos,
           aoMudar={(v) => { setCam(v || "todos"); setDia(null); }}
           renderizar={(o) => <PlacaVeiculo texto={o} compacta />}
           negrito
-          className="sm:w-44"
+          className="h-10 min-w-[8.5rem] flex-1"
         />
-        <div className="w-full sm:w-44">
+        <div className="min-w-[8.5rem] flex-1">
           <CampoData
             aria-label="Filtrar dia"
             placeholder="Todos os dias"
@@ -736,14 +736,14 @@ function Dashboard({ vs, listas, motoristas, locaisViagem, abastecimentosLimpos,
           valor={produto === "todos" ? "" : produto} opcoes={produtos}
           aoMudar={(v) => { setProduto(v || "todos"); setDia(null); }}
           negrito
-          className="sm:w-44"
+          className="h-10 min-w-[8.5rem] flex-1"
         />
         <ListaSuspensa
           ariaLabel="Filtrar local" placeholder="Todos os locais" rotuloBusca="Pesquisar local..."
           valor={local === "todos" ? "" : local} opcoes={locais}
           aoMudar={(v) => { setLocal(v || "todos"); setDia(null); }}
           negrito
-          className="sm:w-44"
+          className="h-10 min-w-[8.5rem] flex-1"
         />
         <ListaSuspensa
           ariaLabel="Pesquisar motorista" placeholder="Todos os motoristas" rotuloBusca="Pesquisar motorista..."
@@ -751,7 +751,7 @@ function Dashboard({ vs, listas, motoristas, locaisViagem, abastecimentosLimpos,
           aoMudar={(v) => { setMotorista(v || "todos"); setDia(null); }}
           renderizar={(o) => <span className="inline-flex items-center gap-1"><UserRound className="h-3.5 w-3.5" />{o}</span>}
           negrito
-          className="sm:w-44"
+          className="h-10 min-w-[8.5rem] flex-1"
         />
         <ListaSuspensa
           ariaLabel="Pesquisar viagens longas" placeholder="Todas as viagens" rotuloBusca="Pesquisar tipo de viagem..."
@@ -760,11 +760,11 @@ function Dashboard({ vs, listas, motoristas, locaisViagem, abastecimentosLimpos,
           aoMudar={(v) => { setLonga(v === "Viagens longas" ? "longas" : v === "Viagens curtas" ? "curtas" : "todas"); setDia(null); }}
           renderizar={(o) => <span className="inline-flex items-center gap-1"><RouteIcon className="h-3.5 w-3.5" />{o}</span>}
           negrito
-          className="sm:w-44"
+          className="h-10 min-w-[8.5rem] flex-1"
         />
         <BotaoLimpar
           tipo="pesquisa"
-          className="cartao-azul col-span-2 h-10 w-full justify-center px-3 text-[clamp(10px,calc(0.6vw+7px),12px)] font-black uppercase transition hover:bg-primary hover:text-primary-foreground sm:col-span-1 sm:w-44"
+          className="cartao-azul col-span-2 h-10 w-full justify-center px-3 text-[clamp(10px,calc(0.6vw+7px),12px)] font-black uppercase transition hover:bg-primary hover:text-primary-foreground sm:col-span-1 sm:w-auto sm:shrink-0"
           aoLimpar={() => { setMes("todos"); setCam("todos"); setProduto("todos"); setLocal("todos"); setDia(null); setLonga("todas"); setMotorista("todos"); }}
         />
         {admin && (
@@ -1543,27 +1543,27 @@ function Notas({ vs, listas, modoOrcamento, onAlterarSituacao, onAdicionarSituac
     <div className="space-y-3">
       <Card className="cartao-azul">
         <div className="cartao-azul-cabecalho"><p className="font-display text-sm font-black uppercase tracking-wide">Pesquisa de {modoOrcamento ? "orçamentos" : "notas"}</p><span className="text-xs opacity-80">Número do documento · Veículo · Local (razão social) · Mês · Data</span></div>
-        <CardContent className="cartao-azul-corpo grid grid-cols-2 gap-3 md:grid-cols-6">
-          <div className="space-y-1"><Label>Número do documento</Label>
-            <ListaSuspensa ariaLabel="Número do documento" valor={nota} opcoes={sugestoesNotas} aoMudar={setNota}
+        <CardContent className="cartao-azul-corpo filtros-horizontais flex flex-wrap items-end gap-2.5">
+          <div className="min-w-[8.5rem] flex-1 space-y-1"><Label>Número do documento</Label>
+            <ListaSuspensa ariaLabel="Número do documento" valor={nota} opcoes={sugestoesNotas} aoMudar={setNota} className="h-10"
               placeholder="Pesquisar documento..." rotuloBusca="Pesquisar documento..." permitirNovo rotuloNovo="Número do documento" mensagemSucesso="Pesquisa aplicada" />
           </div>
-          <div className="space-y-1"><Label>Veículo</Label>
-            <ListaSuspensa ariaLabel="Veículo das notas" valor={veic} opcoes={sugestoesVeiculos} aoMudar={setVeic}
+          <div className="min-w-[8.5rem] flex-1 space-y-1"><Label>Veículo</Label>
+            <ListaSuspensa ariaLabel="Veículo das notas" valor={veic} opcoes={sugestoesVeiculos} aoMudar={setVeic} className="h-10"
               placeholder="Pesquisar placa..." rotuloBusca="Pesquisar placa..." permitirNovo rotuloNovo="Nova placa" mensagemSucesso="Pesquisa aplicada"
               aoAdicionar={(v) => onAdicionarLista("veiculo", v)} renderizar={(o) => <PlacaVeiculo texto={o} compacta />} formatarNovo={formatarPlaca} />
           </div>
-          <div className="space-y-1"><Label>Local (razão social)</Label>
-            <ListaSuspensa ariaLabel="Local das notas" valor={local} opcoes={sugestoesLocal} aoMudar={setLocal}
+          <div className="min-w-[8.5rem] flex-1 space-y-1"><Label>Local (razão social)</Label>
+            <ListaSuspensa ariaLabel="Local das notas" valor={local} opcoes={sugestoesLocal} aoMudar={setLocal} className="h-10"
               placeholder="Pesquisar local..." rotuloBusca="Pesquisar local ou razão social..." permitirNovo rotuloNovo="Novo local" mensagemSucesso="Filtro aplicado"
               aoAdicionar={(v) => onAdicionarLista("local", v)} />
           </div>
-          <div className="space-y-1"><Label>Mês</Label>
-            <ListaSuspensa ariaLabel="Filtrar mês das notas" valor={mes === "todos" ? "" : fmtMes(mes)} opcoes={meses.map(fmtMes)}
+          <div className="min-w-[8.5rem] flex-1 space-y-1"><Label>Mês</Label>
+            <ListaSuspensa ariaLabel="Filtrar mês das notas" valor={mes === "todos" ? "" : fmtMes(mes)} opcoes={meses.map(fmtMes)} className="h-10"
               aoMudar={(v) => setMes(v ? mesDeRotulo(v) : "todos")} placeholder="Todos os meses" rotuloBusca="Pesquisar mês..." />
           </div>
-          <div className="space-y-1"><Label>Data</Label><CampoData value={data} onChange={setData} diasComCadastro={diasComCadastro} /></div>
-          <BotaoLimpar tipo="pesquisa" className="h-10 self-end" aoLimpar={() => { setNota(""); setVeic(""); setLocal(""); setMes("todos"); setData(""); }} />
+          <div className="min-w-[8.5rem] flex-1 space-y-1"><Label>Data</Label><CampoData value={data} onChange={setData} diasComCadastro={diasComCadastro} className="h-10" /></div>
+          <BotaoLimpar tipo="pesquisa" className="h-10 shrink-0 whitespace-nowrap" aoLimpar={() => { setNota(""); setVeic(""); setLocal(""); setMes("todos"); setData(""); }} />
         </CardContent>
       </Card>
       <Card className="cartao-azul">
