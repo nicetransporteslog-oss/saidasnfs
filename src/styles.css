@@ -1248,14 +1248,25 @@ html:not(.tema-claro) .overflow-x-auto::-webkit-scrollbar-thumb { background: ok
   .app-nav::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
   .app-nav::-webkit-scrollbar-track { background: transparent; }
 
-  html.tema-claro .app-nav [role="tab"] { color: #334155 !important; }
+  /* Itens do menu como barras com cor própria, contrastando com o cartão branco. */
+  html.tema-claro .app-nav [role="tab"]:not([data-state="active"]) {
+    background: #e9f1fb !important;
+    border-color: #d3e2f3 !important;
+    color: #1e3a5f !important;
+  }
   html.tema-claro .app-nav [role="tab"]:not([data-state="active"]):hover {
-    background: #f1f5f9 !important;
+    background: #d7e7fa !important;
+    border-color: #bcd5ef !important;
     color: #0b2a4a !important;
   }
-  html:not(.tema-claro) .app-nav [role="tab"] { color: #e5e7eb !important; }
-  html:not(.tema-claro) .app-nav [role="tab"]:not([data-state="active"]):hover {
+  html:not(.tema-claro) .app-nav [role="tab"]:not([data-state="active"]) {
     background: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.16) !important;
+    color: #e5e7eb !important;
+  }
+  html:not(.tema-claro) .app-nav [role="tab"]:not([data-state="active"]):hover {
+    background: rgba(255, 255, 255, 0.16) !important;
+    border-color: rgba(255, 255, 255, 0.28) !important;
     color: #ffffff !important;
   }
   .tema-claro .app-nav [role="tab"][data-state="active"] { color: #ffffff !important; }
