@@ -91,7 +91,7 @@ export default function AvisoRodizio() {
 
   return (
     <div className="no-print mb-4 w-full">
-      <section className="aviso-sp rounded-xl border-2 border-primary/40 bg-card/90 shadow-sm">
+      <section className="aviso-sp rounded-xl border">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-b border-border/50 pb-1.5">
           <h2 className="flex items-center gap-2 text-[13px] font-black uppercase tracking-wide text-primary sm:text-sm">
             <Info className="h-4 w-4" />Informativo São Paulo · trânsito e tempo
@@ -100,7 +100,7 @@ export default function AvisoRodizio() {
         </div>
 
         <div className="aviso-sp-grade">
-          <article className="rounded-lg border border-border/60 bg-background/50 p-2 text-[11px] leading-snug">
+          <article className="rounded-lg border vidro-azul p-2 text-[11px] leading-snug">
             <h3 className="mb-1 flex items-center gap-1 text-[11px] font-black uppercase text-primary"><Truck className="h-3.5 w-3.5" />Rodízio municipal</h3>
             {finais.length ? (
               <>
@@ -118,7 +118,7 @@ export default function AvisoRodizio() {
             {link(FONTE_RODIZIO, "Regra da CET", "Regra oficial do rodízio municipal da CET de São Paulo")}
           </article>
 
-          <article className="rounded-lg border border-border/60 bg-background/50 p-2 text-[11px] leading-snug">
+          <article className="rounded-lg border vidro-azul p-2 text-[11px] leading-snug">
             <h3 className="mb-1 flex items-center gap-1 text-[11px] font-black uppercase text-primary"><CloudRain className="h-3.5 w-3.5" />Chuva e alertas</h3>
             {clima ? (
               <p className="font-bold text-foreground">
@@ -134,7 +134,7 @@ export default function AvisoRodizio() {
             {link(LINK_INMET, "Avisos INMET", "Avisos meteorológicos oficiais do INMET")}
           </article>
 
-          <article className="rounded-lg border border-border/60 bg-background/50 p-2 text-[11px] leading-snug">
+          <article className="rounded-lg border vidro-azul p-2 text-[11px] leading-snug">
             <h3 className="mb-1 flex items-center gap-1 text-[11px] font-black uppercase text-primary"><Construction className="h-3.5 w-3.5" />Interdições e vias</h3>
             <p className="font-bold text-foreground">Marginais Tietê/Pinheiros, 23 de Maio, Av. do Estado e Radial Leste: confirme bloqueios e desvios antes da saída.</p>
             <div className="flex flex-wrap gap-x-3">
@@ -143,7 +143,7 @@ export default function AvisoRodizio() {
             </div>
           </article>
 
-          <article className="rounded-lg border border-border/60 bg-background/50 p-2 text-[11px] leading-snug">
+          <article className="rounded-lg border vidro-azul p-2 text-[11px] leading-snug">
             <h3 className="mb-1 flex items-center gap-1 text-[11px] font-black uppercase text-primary"><Route className="h-3.5 w-3.5" />Rodovias em SP</h3>
             <p className="font-bold text-foreground">Anhanguera SP-330 · Bandeirantes SP-348 · Castello Branco SP-280 · Washington Luís SP-310 · Faria Lima SP-326.</p>
             {link(LINK_ARTESP, "CCM/ARTESP em tempo real", "Painel do Centro de Controle Multimodal: congestionamento, obras e interdições")}

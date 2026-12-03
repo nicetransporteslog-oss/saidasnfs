@@ -693,7 +693,7 @@ function Dashboard({ vs, listas, motoristas, locaisViagem, abastecimentosLimpos,
           valor={mes === "todos" ? "" : fmtMes(mes)} opcoes={meses.map(fmtMes)}
           aoMudar={(v) => { setMes(v ? mesDeRotulo(v) : "todos"); setDia(null); }}
           negrito
-          className="h-10 min-w-[8.5rem] flex-1"
+          className="vidro-azul h-10 min-w-[8.5rem] flex-1"
         />
         <ListaSuspensa
           ariaLabel="Filtrar caminhão" placeholder="Todos os caminhões" rotuloBusca="Pesquisar caminhão..."
@@ -701,7 +701,7 @@ function Dashboard({ vs, listas, motoristas, locaisViagem, abastecimentosLimpos,
           aoMudar={(v) => { setCam(v || "todos"); setDia(null); }}
           renderizar={(o) => <PlacaVeiculo texto={o} compacta />}
           negrito
-          className="h-10 min-w-[8.5rem] flex-1"
+          className="vidro-azul h-10 min-w-[8.5rem] flex-1"
         />
         <div className="min-w-[8.5rem] flex-1">
           <CampoData
@@ -713,7 +713,7 @@ function Dashboard({ vs, listas, motoristas, locaisViagem, abastecimentosLimpos,
               if (v && mes !== "todos" && !v.startsWith(mes)) setMes("todos");
             }}
             diasComCadastro={dias}
-            className="h-10 border-2 border-primary/40 bg-primary/10 text-sm font-bold placeholder:text-muted-foreground"
+            className="vidro-azul h-10 border-2 text-sm font-bold placeholder:text-muted-foreground"
           />
         </div>
         <ListaSuspensa
@@ -721,14 +721,14 @@ function Dashboard({ vs, listas, motoristas, locaisViagem, abastecimentosLimpos,
           valor={produto === "todos" ? "" : produto} opcoes={produtos}
           aoMudar={(v) => { setProduto(v || "todos"); setDia(null); }}
           negrito
-          className="h-10 min-w-[8.5rem] flex-1"
+          className="vidro-azul h-10 min-w-[8.5rem] flex-1"
         />
         <ListaSuspensa
           ariaLabel="Filtrar local" placeholder="Todos os locais" rotuloBusca="Pesquisar local..."
           valor={local === "todos" ? "" : local} opcoes={locais}
           aoMudar={(v) => { setLocal(v || "todos"); setDia(null); }}
           negrito
-          className="h-10 min-w-[8.5rem] flex-1"
+          className="vidro-azul h-10 min-w-[8.5rem] flex-1"
         />
         <ListaSuspensa
           ariaLabel="Pesquisar motorista" placeholder="Todos os motoristas" rotuloBusca="Pesquisar motorista..."
@@ -736,7 +736,7 @@ function Dashboard({ vs, listas, motoristas, locaisViagem, abastecimentosLimpos,
           aoMudar={(v) => { setMotorista(v || "todos"); setDia(null); }}
           renderizar={(o) => <span className="inline-flex items-center gap-1"><UserRound className="h-3.5 w-3.5" />{o}</span>}
           negrito
-          className="h-10 min-w-[8.5rem] flex-1"
+          className="vidro-azul h-10 min-w-[8.5rem] flex-1"
         />
         <ListaSuspensa
           ariaLabel="Pesquisar viagens longas" placeholder="Todas as viagens" rotuloBusca="Pesquisar tipo de viagem..."
@@ -745,11 +745,11 @@ function Dashboard({ vs, listas, motoristas, locaisViagem, abastecimentosLimpos,
           aoMudar={(v) => { setLonga(v === "Viagens longas" ? "longas" : v === "Viagens curtas" ? "curtas" : "todas"); setDia(null); }}
           renderizar={(o) => <span className="inline-flex items-center gap-1"><RouteIcon className="h-3.5 w-3.5" />{o}</span>}
           negrito
-          className="h-10 min-w-[8.5rem] flex-1"
+          className="vidro-azul h-10 min-w-[8.5rem] flex-1"
         />
         <BotaoLimpar
           tipo="pesquisa"
-          className="cartao-azul col-span-2 h-10 w-full justify-center px-3 text-[clamp(10px,calc(0.6vw+7px),12px)] font-black uppercase transition hover:bg-primary hover:text-primary-foreground sm:col-span-1 sm:w-auto sm:shrink-0"
+          className="vidro-azul col-span-2 h-10 w-full justify-center px-3 text-[clamp(10px,calc(0.6vw+7px),12px)] font-black uppercase sm:col-span-1 sm:w-auto sm:shrink-0"
           aoLimpar={() => { setMes("todos"); setCam("todos"); setProduto("todos"); setLocal("todos"); setDia(null); setLonga("todas"); setMotorista("todos"); }}
         />
         {admin && (
@@ -758,7 +758,7 @@ function Dashboard({ vs, listas, motoristas, locaisViagem, abastecimentosLimpos,
             variant="outline"
             onClick={onBackup}
             disabled={backupEmAndamento}
-            className="col-span-2 h-10 w-full gap-2 px-3 text-xs font-black uppercase sm:col-span-1 sm:w-64"
+            className="vidro-azul col-span-2 h-10 w-full gap-2 px-3 text-xs font-black uppercase sm:col-span-1 sm:w-64"
           >
             {backupEmAndamento ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <CloudUpload className="h-4 w-4" />}
             {backupEmAndamento ? "Enviando backup..." : "Backup para Google Sheets"}

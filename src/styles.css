@@ -1367,3 +1367,62 @@ html.tema-claro .barra-lateral-card .text-muted-foreground { color: rgba(203, 21
   }
 }
 
+
+/* ==========================================================================
+   Vidro azul seletivo: cartões do informativo SP, filtros do painel e
+   botões de ação. Só apresentação — nenhum dado, filtro ou ação muda.
+   ========================================================================== */
+.vidro-azul {
+  background-color: rgba(59, 130, 246, 0.15);
+  background-image: linear-gradient(135deg, rgba(96, 165, 250, 0.22), rgba(255, 255, 255, 0.10) 52%, rgba(59, 130, 246, 0.05));
+  backdrop-filter: blur(12px) saturate(140%);
+  border-width: 1px;
+  border-color: rgba(96, 165, 250, 0.35);
+  box-shadow: 0 10px 24px -18px rgba(11, 42, 74, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  transition:
+    background-color 160ms var(--tab-ease),
+    border-color 160ms var(--tab-ease),
+    box-shadow 160ms var(--tab-ease),
+    transform 140ms var(--tab-ease);
+}
+.vidro-azul:hover {
+  background-color: rgba(59, 130, 246, 0.25);
+  border-color: rgba(96, 165, 250, 0.55);
+  box-shadow: 0 14px 28px -18px rgba(11, 42, 74, 0.60), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+.vidro-azul:active { transform: scale(0.99); }
+
+/* No tema escuro o vidro fica um pouco mais denso, para os textos claros lerem bem. */
+html:not(.tema-claro) .vidro-azul {
+  background-color: rgba(56, 130, 246, 0.20);
+  background-image: linear-gradient(135deg, rgba(56, 130, 246, 0.26), rgba(255, 255, 255, 0.06) 55%, rgba(11, 21, 38, 0.20));
+  border-color: rgba(125, 180, 255, 0.32);
+  box-shadow: 0 14px 30px -22px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+html:not(.tema-claro) .vidro-azul:hover {
+  background-color: rgba(56, 130, 246, 0.30);
+  border-color: rgba(125, 180, 255, 0.50);
+}
+
+/* Contêiner do informativo: quase transparente, só uma moldura discreta. */
+.aviso-sp {
+  background-color: rgba(255, 255, 255, 0.40);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.30), rgba(255, 255, 255, 0.04));
+  backdrop-filter: blur(10px) saturate(130%);
+  border-color: rgba(148, 163, 184, 0.35);
+  box-shadow: 0 12px 30px -26px rgba(11, 42, 74, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.30);
+}
+html:not(.tema-claro) .aviso-sp {
+  background-color: rgba(255, 255, 255, 0.045);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 65%);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 16px 34px -30px rgba(0, 0, 0, 0.90), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vidro-azul,
+  .aviso-sp { transition: none; }
+}
+
+/* Sobre o vidro azul escuro, o aviso em vermelho sobe um tom para continuar legível. */
+html:not(.tema-claro) .vidro-azul .text-destructive { color: oklch(0.78 0.15 25) !important; }
