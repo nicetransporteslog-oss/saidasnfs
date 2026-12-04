@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel, unificarNomesNuvem } from "@/lib/viagens-db";
 import { lazy, Suspense, Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Route as RouteIcon, Scale, Printer, Download, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle, ScanLine, Kanban, CalendarDays, ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronsLeft, ChevronsRight, Map as MapIcon, RefreshCw } from "lucide-react";
+import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Route as RouteIcon, Scale, Printer, Download, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle, ScanLine, Kanban, CalendarDays, ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronsLeft, ChevronsRight, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { moverAba, normalizarOrdemMenu, ORDEM_MENU } from "@/lib/menu-ordem";
 import { GripVertical } from "lucide-react";
@@ -1162,7 +1162,6 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
   const [porPagina, setPorPagina] = useState(10);
   const [pagina, setPagina] = useState(1);
   const [expandida, setExpandida] = useState<string | null>(null);
-  const [mapaAberto, setMapaAberto] = useState(true);
   const [atualizacaoAutomatica, setAtualizacaoAutomatica] = useState(false);
   const [atualizadoEm, setAtualizadoEm] = useState<Date | null>(null);
   const atualizarRef = useRef(onAtualizar);
@@ -1196,10 +1195,6 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
       render: (v) => <span className="block max-w-[10rem] truncate" title={v.ajudante}>{v.ajudante || "—"}</span>,
     },
     {
-      chave: "produto", rotulo: "Produto", largura: 130, valor: (v) => v.produto, ordenar: (v) => v.produto,
-      render: (v) => <span className="block max-w-[10rem] truncate font-semibold" title={v.produto}>{v.produto || "SEM PRODUTO"}</span>,
-    },
-    {
       chave: "locais", rotulo: "Locais", largura: 190, valor: (v) => [...new Set(v.nfs.map((n) => n.local || n.cliente).filter(Boolean))].join(" · "),
       render: (v) => {
         const locais = [...new Set(v.nfs.map((n) => n.local || n.cliente).filter(Boolean))];
@@ -1215,19 +1210,11 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
       render: (v) => <span className="whitespace-nowrap font-bold">{kg(pesoViagem(v))}</span>,
     },
     {
-      chave: "saida", rotulo: "Saída", largura: 94, alinhar: "right", valor: (v) => kg(v.saida), ordenar: (v) => Number(v.saida) || 0,
-      render: (v) => <span className="whitespace-nowrap">{kg(v.saida)}</span>,
-    },
-    {
       chave: "diferenca", rotulo: "Diferença", largura: 100, alinhar: "right", valor: (v) => kgComSinal(diferencaViagem(v)), ordenar: (v) => diferencaViagem(v),
       render: (v) => {
         const d = diferencaViagem(v);
         return <span className={`whitespace-nowrap font-bold ${d >= 0 ? "text-blue-600 dark:text-blue-400" : "text-red-600 dark:text-red-400"}`}>{kgComSinal(d)}</span>;
       },
-    },
-    {
-      chave: "paletes", rotulo: "Paletes", largura: 76, alinhar: "right", valor: (v) => String(v.paletes || 0), ordenar: (v) => Number(v.paletes) || 0,
-      render: (v) => <span className="tabular-nums">{Number(v.paletes) || 0}</span>,
     },
   ], [ultimoId]);
 
@@ -1263,7 +1250,6 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
   const paginaAtual = Math.min(Math.max(1, pagina), totalPaginas);
   const inicio = (paginaAtual - 1) * porPagina;
   const visiveis = filtradas.slice(inicio, inicio + porPagina);
-  const locaisDistintos = useMemo(() => new Set(filtradas.flatMap((v) => v.nfs.map((n) => n.local || n.cliente).filter(Boolean))).size, [filtradas]);
 
   useEffect(() => { setPagina(1); }, [nota, mes, data, veic, local, filtros, ordem, porPagina]);
   useEffect(() => {
@@ -1312,42 +1298,9 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
             <Button type="button" size="icon" variant="outline" className="h-8 w-8" title="Atualizar agora" aria-label="Atualizar agora" onClick={() => { atualizarRef.current(); setAtualizadoEm(new Date()); }}>
               <RefreshCw className="h-3.5 w-3.5" />
             </Button>
-            <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5" onClick={() => setMapaAberto((v) => !v)} aria-expanded={mapaAberto}>
-              <MapIcon className="h-4 w-4" />{mapaAberto ? "Ocultar mapa" : "Ver mapa"}
-            </Button>
           </div>
         </CardContent>
       </Card>
-
-      <div className={`painel-mapa ${mapaAberto ? "aberto" : ""}`} aria-hidden={!mapaAberto}>
-        <div className="min-h-0 overflow-hidden">
-          <Card className="cartao-azul cartao-painel">
-            <div className="cartao-azul-cabecalho">
-              <div className="min-w-0">
-                <p className="font-display text-sm font-black uppercase tracking-wide">Mapa da frota</p>
-                <p className="text-xs text-muted-foreground">Clusters por localização das viagens</p>
-              </div>
-              <span className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-amber-700">Aguardando coordenadas</span>
-            </div>
-            <CardContent className="cartao-azul-corpo">
-              <div className="mapa-logistico-vazio">
-                <MapIcon className="h-8 w-8 text-primary" aria-hidden="true" />
-                <div className="min-w-0">
-                  <p className="font-display text-base font-black uppercase tracking-wide">Mapa pronto para receber latitude e longitude</p>
-                  <p className="mt-1 max-w-2xl text-xs text-muted-foreground">
-                    Nenhuma viagem possui coordenadas hoje. Quando os registros tiverem GPS, os marcadores numerados aparecem aqui e filtram a tabela ao serem clicados. Nenhum dado foi removido: todos os registros continuam na tabela abaixo.
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2 text-[11px] font-bold">
-                  <span className="rounded-full bg-muted px-2.5 py-1">{filtradas.length} registros</span>
-                  <span className="rounded-full bg-muted px-2.5 py-1">{locaisDistintos} locais</span>
-                  <span className="rounded-full bg-muted px-2.5 py-1">0 com GPS</span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
 
       <Card className="cartao-azul cartao-painel">
         <div className="cartao-azul-cabecalho">
@@ -1391,7 +1344,7 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
         </div>
         <CardContent className="cartao-azul-corpo space-y-3">
           <div className="overflow-x-auto rounded-lg border border-border/70">
-            <table className="tabela-registros w-full min-w-[1240px] border-separate border-spacing-0 text-xs">
+            <table className="tabela-registros w-full min-w-[940px] border-separate border-spacing-0 text-xs">
               <thead>
                 <tr>
                   {colunas.map((c) => {
