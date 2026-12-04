@@ -6,8 +6,7 @@ import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, grava
 import { lazy, Suspense, Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Route as RouteIcon, Scale, Printer, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle, ScanLine, Kanban, CalendarDays, ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronsLeft, ChevronsRight, Map as MapIcon } from "lucide-react";
 import { toast } from "sonner";
-import { moverAba, normalizarOrdemMenu, ORDEM_MENU } from "@/lib/menu-ordem";
-import { GripVertical } from "lucide-react";
+import { normalizarOrdemMenu, ORDEM_MENU } from "@/lib/menu-ordem";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -274,19 +273,10 @@ function App() {
   const [modoOrcamentoAtivo, setModoOrcamentoAtivo] = useState(false);
   const [indicadorPronto, setIndicadorPronto] = useState(false);
   const [ordemMenu, setOrdemMenu] = useState(ORDEM_MENU);
-  const [organizandoMenu, setOrganizandoMenu] = useState(false);
-  const abaArrastada = useRef<string | null>(null);
   useEffect(() => {
     try { setOrdemMenu(normalizarOrdemMenu(JSON.parse(localStorage.getItem("nc-ordem-menu") ?? "null"))); }
     catch { /* Usa a ordem padrão quando o armazenamento não está disponível. */ }
   }, []);
-  const reorganizarMenu = (origem: string, destino: string) => {
-    setOrdemMenu((anterior) => {
-      const nova = moverAba(anterior, origem, destino);
-      try { localStorage.setItem("nc-ordem-menu", JSON.stringify(nova)); } catch { /* sem armazenamento */ }
-      return nova;
-    });
-  };
   const navTabsRef = useRef<HTMLDivElement>(null);
   const primeiraMedicaoNav = useRef(true);
   const [editando, setEditando] = useState<Viagem | null>(null);
@@ -550,44 +540,16 @@ function App() {
                 </Button>
               </div>
 
-              <div className="hidden items-center justify-between px-2 md:flex">
-                {!menuRecolhido && <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Principal</p>}
-                <Button type="button" size="icon" variant={organizandoMenu ? "secondary" : "ghost"} className="h-7 w-7 shrink-0" aria-label="Reorganizar abas" title="Arrastar abas para reorganizar" aria-pressed={organizandoMenu} onClick={() => setOrganizandoMenu((v) => !v)}>
-                  <GripVertical className="h-4 w-4" />
-                </Button>
-              </div>
-
-              <TabsList ref={navTabsRef} data-pronto={indicadorPronto ? "true" : "false"} className="app-nav fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-4 rounded-none border-t-2 border-white bg-neutral-800/90 p-1 shadow-[0_-4px_12px_-6px_var(--border)] backdrop-blur-xl md:static md:flex md:h-auto md:min-h-0 md:w-full md:flex-1 md:flex-col md:items-stretch md:gap-0.5 md:overflow-y-auto md:rounded-xl md:border-0 md:bg-transparent md:p-1 md:shadow-none">
+              <TabsList ref={navTabsRef} data-pronto={indicadorPronto ? "true" : "false"} className="app-nav fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-4 rounded-none border-t-2 border-white bg-neutral-800/90 p-1 shadow-[0_-4px_12px_-6px_var(--border)] backdrop-blur-xl md:static md:flex md:h-auto md:min-h-0 md:w-full md:flex-1 md:flex-col md:items-stretch md:justify-start md:gap-1 md:overflow-y-auto md:rounded-xl md:border-0 md:bg-transparent md:p-1 md:shadow-none">
                 <span aria-hidden="true" className="app-nav-indicador" />
                 {[...abasMenu].sort((a, b) => ordemMenu.indexOf(a.valor) - ordemMenu.indexOf(b.valor)).map(({ valor, rotulo, Icone }) => (
                   <TabsTrigger
                     key={valor}
                     value={valor}
-                    title={organizandoMenu ? `Arrastar ${rotulo}` : rotulo}
-                    data-menu-aba={valor}
-                    onPointerDown={(e) => {
-                      if (!organizandoMenu) return;
-                      abaArrastada.current = valor;
-                      e.currentTarget.setPointerCapture(e.pointerId);
-                    }}
-                    onPointerUp={(e) => {
-                      if (!organizandoMenu) return;
-                      const destino = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-menu-aba]")?.getAttribute("data-menu-aba");
-                      if (abaArrastada.current && destino) reorganizarMenu(abaArrastada.current, destino);
-                      abaArrastada.current = null;
-                    }}
-                    onPointerCancel={() => { abaArrastada.current = null; }}
-                    onClick={(e) => { if (organizandoMenu) e.preventDefault(); }}
-                    onKeyDown={(e) => {
-                      if (!organizandoMenu || !e.ctrlKey || !["ArrowUp", "ArrowDown"].includes(e.key)) return;
-                      e.preventDefault();
-                      const destino = ordemMenu[ordemMenu.indexOf(valor) + (e.key === "ArrowUp" ? -1 : 1)];
-                      if (destino) reorganizarMenu(valor, destino);
-                    }}
-                    className={`${classeAba} ${organizandoMenu ? "touch-none cursor-grab active:cursor-grabbing" : ""} ${menuRecolhido ? "md:justify-center md:px-0" : ""}`}
+                    title={rotulo}
+                    className={`${classeAba} ${menuRecolhido ? "md:justify-center md:px-0" : ""}`}
                   >
                     <Icone className="h-4 w-4 shrink-0 md:h-[17px] md:w-[17px]" /><span className={`min-w-0 truncate ${menuRecolhido ? "md:hidden" : ""}`}>{rotulo}</span>
-                    {organizandoMenu && !menuRecolhido && <GripVertical className="ml-auto hidden h-3.5 w-3.5 shrink-0 text-muted-foreground md:block" />}
                   </TabsTrigger>
                 ))}
               </TabsList>
