@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel, unificarNomesNuvem } from "@/lib/viagens-db";
 import { lazy, Suspense, Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Route as RouteIcon, Scale, Printer, Download, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle, ScanLine, Kanban, CalendarDays, ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronsLeft, ChevronsRight, RefreshCw } from "lucide-react";
+import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Route as RouteIcon, Scale, Printer, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle, ScanLine, Kanban, CalendarDays, ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronsLeft, ChevronsRight, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { moverAba, normalizarOrdemMenu, ORDEM_MENU } from "@/lib/menu-ordem";
 import { GripVertical } from "lucide-react";
@@ -1385,7 +1385,6 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
                             <ChevronDown className={`h-4 w-4 transition-transform ${expandida === v.id ? "rotate-180" : ""}`} />
                           </Button>
                           <Button type="button" size="icon" variant="ghost" className="h-7 w-7" title="Editar viagem" aria-label="Editar viagem" onClick={() => onEdit(v)}><Pencil className="h-3.5 w-3.5" /></Button>
-                          <Button type="button" size="icon" variant="ghost" className="h-7 w-7" title="Baixar imagem" aria-label="Baixar imagem" onClick={() => import("@/lib/compartilhar").then((m) => m.baixarImagemViagem(v)).catch(() => toast.error("Não foi possível gerar a imagem"))}><Download className="h-3.5 w-3.5" /></Button>
                           <Button type="button" size="icon" variant="ghost" className="h-7 w-7" title="PDF / Imprimir" aria-label="PDF / Imprimir" onClick={() => import("@/lib/compartilhar").then((m) => m.imprimirViagem(v)).catch(() => toast.error("Não foi possível abrir a impressão"))}><Printer className="h-3.5 w-3.5" /></Button>
                           <Button type="button" size="icon" variant="ghost" className="h-7 w-7" title="Compartilhar no WhatsApp" aria-label="Compartilhar no WhatsApp" onClick={() => import("@/lib/compartilhar").then((m) => m.compartilharViagem(v)).catch(() => toast.error("Não foi possível compartilhar"))}><Share2 className="h-3.5 w-3.5" /></Button>
                           <Button type="button" size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive" title="Excluir viagem" aria-label="Excluir viagem" onClick={() => confirm("Excluir viagem?") && onDel(v.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
