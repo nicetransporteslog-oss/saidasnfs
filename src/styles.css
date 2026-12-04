@@ -584,9 +584,10 @@ div.cartao-azul-corpo button.cartao-selecionado > span:last-child { color: var(-
   .app-nav { position: relative; isolation: isolate; }
 }
 .app-nav-indicador {
-  position: absolute; top: 5px; bottom: 5px; left: 0;
+  position: absolute; top: 0; left: 0;
   width: var(--tab-w, 0px);
-  transform: translateX(var(--tab-x, 0px));
+  height: var(--tab-h, 0px);
+  transform: translate(var(--tab-x, 0px), var(--tab-y, 0px));
   border: 1px solid rgba(125, 180, 255, 0.38);
   border-radius: 11px;
   background-color: rgba(22, 41, 74, 0.92);

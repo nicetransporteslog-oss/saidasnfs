@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel, unificarNomesNuvem } from "@/lib/viagens-db";
 import { lazy, Suspense, Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Route as RouteIcon, Scale, Printer, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle, ScanLine, Kanban, CalendarDays, ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronsLeft, ChevronsRight, RefreshCw } from "lucide-react";
+import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Route as RouteIcon, Scale, Printer, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle, ScanLine, Kanban, CalendarDays, ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronsLeft, ChevronsRight, Map as MapIcon } from "lucide-react";
 import { toast } from "sonner";
 import { moverAba, normalizarOrdemMenu, ORDEM_MENU } from "@/lib/menu-ordem";
 import { GripVertical } from "lucide-react";
@@ -25,6 +25,9 @@ import { BotaoLimpar } from "@/components/BotaoLimpar";
 import Programacao from "@/components/Programacao";
 import KanbanFrota from "@/components/KanbanFrota";
 import AvisoRodizio from "@/components/AvisoRodizio";
+import Enderecos from "@/components/Enderecos";
+import Roteirizacao from "@/components/Roteirizacao";
+import { carregarEnderecosLocais, salvarEnderecosLocais, type EnderecoEntrega } from "@/lib/enderecos";
 import { Ajudante, LocalEntrega, Motorista, PlacaVeiculo } from "@/components/Identificacao";
 import { LeitorDanfe, type ResultadoLeitura } from "@/components/LeitorDanfe";
 import { adicionarCodigo } from "@/lib/codigos-barras";
@@ -288,6 +291,7 @@ function App() {
   const primeiraMedicaoNav = useRef(true);
   const [editando, setEditando] = useState<Viagem | null>(null);
   const [listas, setListas] = useState<Listas>(listasPadrao);
+  const [enderecos, setEnderecos] = useState<EnderecoEntrega[]>(carregarEnderecosLocais);
   const listasRef = useRef(listas);
   const [admin, setAdmin] = useState(false);
   const [semAcesso, setSemAcesso] = useState(false);
@@ -315,6 +319,7 @@ function App() {
     return () => window.removeEventListener("focus", aoFocar);
   }, []);
   useEffect(() => { listasRef.current = listas; }, [listas]);
+  useEffect(() => { salvarEnderecosLocais(enderecos); }, [enderecos]);
   useEffect(() => {
     try { localStorage.setItem("nc-menu-recolhido", menuRecolhido ? "1" : "0"); } catch { /* sem armazenamento local */ }
   }, [menuRecolhido]);
@@ -478,6 +483,8 @@ function App() {
     { valor: "novo", rotulo: "Cadastro", Icone: Plus },
     { valor: "lista", rotulo: "Registros", Icone: ClipboardList },
     { valor: "listas", rotulo: "Listas", Icone: Users },
+    { valor: "enderecos", rotulo: "Endereços", Icone: MapIcon },
+    { valor: "roteirizacao", rotulo: "Roteirização", Icone: RouteIcon },
     { valor: "logs", rotulo: "Logs", Icone: ScrollText },
   ];
 
@@ -630,8 +637,6 @@ function App() {
         }} /></TabsContent>
         <TabsContent value="lista">
           <Lista vs={viagens} listas={listas} onAdicionarLista={adicionarNaLista} diasComCadastro={viagens.map((v) => v.data)} ultimoId={ultimoCadastroId}
-            onAtualizar={recarregarDados}
-            onNavegar={(aba) => { setTab(aba); if (aba !== "novo") setEditando(null); recarregarDados(); }}
             onEdit={(v) => { setEditando(v); setTab("novo"); window.scrollTo({ top: 0, behavior: "smooth" }); }} onDel={(id) => {
             const alvo = viagens.find((v) => v.id === id);
             return apagarViagem(id).then(async () => {
@@ -641,6 +646,8 @@ function App() {
           }} />
         </TabsContent>
         <TabsContent value="listas"><GerenciarListas listas={listas} onChange={mudarListas} /></TabsContent>
+        <TabsContent value="enderecos"><Enderecos enderecos={enderecos} setEnderecos={setEnderecos} listas={listas} onAdicionarLocal={(valor) => adicionarNaLista("local", valor)} /></TabsContent>
+        <TabsContent value="roteirizacao"><Roteirizacao enderecos={enderecos} viagens={viagens} onIrParaEnderecos={() => setTab("enderecos")} /></TabsContent>
         <TabsContent value="logs"><Suspense fallback={<Carregando />}><Logs ativo={tab === "logs"} /></Suspense></TabsContent>
           </div>
         </div>
@@ -1148,9 +1155,9 @@ type ColunaRegistro = {
   render: (v: Viagem) => ReactNode;
 };
 
-function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit, onDel, onAtualizar, onNavegar }: {
+function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit, onDel }: {
   vs: Viagem[]; listas: Listas; onAdicionarLista: (chave: keyof Listas, valor: string) => void; diasComCadastro: string[]; ultimoId?: string;
-  onEdit: (v: Viagem) => void; onDel: (id: string) => void; onAtualizar: () => void; onNavegar: (aba: string) => void;
+  onEdit: (v: Viagem) => void; onDel: (id: string) => void;
 }) {
   const [nota, setNota] = useState("");
   const [mes, setMes] = useState("todos");
@@ -1162,10 +1169,7 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
   const [porPagina, setPorPagina] = useState(10);
   const [pagina, setPagina] = useState(1);
   const [expandida, setExpandida] = useState<string | null>(null);
-  const [atualizacaoAutomatica, setAtualizacaoAutomatica] = useState(false);
-  const [atualizadoEm, setAtualizadoEm] = useState<Date | null>(null);
-  const atualizarRef = useRef(onAtualizar);
-  useEffect(() => { atualizarRef.current = onAtualizar; }, [onAtualizar]);
+
 
   const meses = useMemo(() => [...new Set(vs.map((v) => v.data.slice(0, 7)))].sort().reverse(), [vs]);
   const sugestoesNf = vs.flatMap((v) => v.nfs.map((n) => n.nf));
@@ -1252,11 +1256,6 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
   const visiveis = filtradas.slice(inicio, inicio + porPagina);
 
   useEffect(() => { setPagina(1); }, [nota, mes, data, veic, local, filtros, ordem, porPagina]);
-  useEffect(() => {
-    if (!atualizacaoAutomatica) return;
-    const id = setInterval(() => { atualizarRef.current(); setAtualizadoEm(new Date()); }, 30000);
-    return () => clearInterval(id);
-  }, [atualizacaoAutomatica]);
 
   const paginas = (() => {
     const marcadas = new Set<number>([1, totalPaginas]);
@@ -1267,41 +1266,9 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
   })();
 
   const ordenarPor = (chave: string) => setOrdem((o) => o.chave === chave ? { chave, dir: o.dir === "asc" ? "desc" : "asc" } : { chave, dir: "asc" });
-  const atalhos = [
-    { rotulo: "Painel", Icone: LayoutDashboard, aba: "dash" },
-    { rotulo: "Novo cadastro", Icone: Plus, aba: "novo" },
-    { rotulo: "Notas", Icone: ListChecks, aba: "notas" },
-    { rotulo: "Kanban da frota", Icone: Kanban, aba: "kanban" },
-    { rotulo: "Programação", Icone: CalendarDays, aba: "prog" },
-    { rotulo: "Listas", Icone: Users, aba: "listas" },
-  ];
 
   return (
     <div className="space-y-3">
-      <Card className="cartao-azul cartao-painel">
-        <CardContent className="cartao-azul-corpo flex flex-wrap items-center justify-between gap-3 py-2.5">
-          <div className="flex flex-wrap items-center gap-1">
-            {atalhos.map(({ rotulo, Icone, aba }) => (
-              <Button key={aba} type="button" size="icon" variant="ghost" className="h-9 w-9" title={rotulo} aria-label={rotulo} onClick={() => onNavegar(aba)}>
-                <Icone className="h-4 w-4" />
-              </Button>
-            ))}
-            <span className="mx-1 hidden h-6 w-px bg-border sm:block" aria-hidden="true" />
-            <span className="hidden text-xs font-bold text-muted-foreground sm:inline">{filtradas.length} registro(s)</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold">
-              <Switch checked={atualizacaoAutomatica} onCheckedChange={(v) => { setAtualizacaoAutomatica(v); if (v) { atualizarRef.current(); setAtualizadoEm(new Date()); } }} aria-label="Atualizar grid automaticamente" />
-              <span>Atualizar grid</span>
-              <span className="hidden text-[11px] font-semibold text-muted-foreground sm:inline">{atualizadoEm ? `· ${atualizadoEm.toLocaleTimeString("pt-BR")}` : "· a cada 30s"}</span>
-            </label>
-            <Button type="button" size="icon" variant="outline" className="h-8 w-8" title="Atualizar agora" aria-label="Atualizar agora" onClick={() => { atualizarRef.current(); setAtualizadoEm(new Date()); }}>
-              <RefreshCw className="h-3.5 w-3.5" />
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
       <Card className="cartao-azul cartao-painel">
         <div className="cartao-azul-cabecalho">
           <div className="min-w-0">
