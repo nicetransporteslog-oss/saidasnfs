@@ -1404,20 +1404,60 @@ html:not(.tema-claro) .vidro-azul:hover {
   border-color: rgba(125, 180, 255, 0.50);
 }
 
-/* Contêiner do informativo: quase transparente, só uma moldura discreta. */
+/* ==========================================================================
+   Informativo SP: faixa azul-marinho escura por trás dos cartões de vidro
+   azul claro. Só o fundo muda — os cartões continuam na mesma cor.
+   ========================================================================== */
 .aviso-sp {
-  background-color: rgba(255, 255, 255, 0.40);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.30), rgba(255, 255, 255, 0.04));
-  backdrop-filter: blur(10px) saturate(130%);
-  border-color: rgba(148, 163, 184, 0.35);
-  box-shadow: 0 12px 30px -26px rgba(11, 42, 74, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.30);
+  background-color: rgba(11, 21, 38, 0.92);
+  background-image:
+    radial-gradient(120% 100% at 0% 0%, rgba(56, 130, 246, 0.22), transparent 62%),
+    linear-gradient(180deg, rgba(23, 44, 79, 0.90), rgba(8, 16, 30, 0.95));
+  backdrop-filter: blur(12px) saturate(140%);
+  border-color: rgba(125, 180, 255, 0.30);
+  box-shadow: 0 22px 44px -30px rgba(2, 6, 23, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.10);
 }
-html:not(.tema-claro) .aviso-sp {
-  background-color: rgba(255, 255, 255, 0.045);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 65%);
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 16px 34px -30px rgba(0, 0, 0, 0.90), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+/* Textos do contêiner: claros sobre o marinho, nos dois temas. */
+.aviso-sp > div:first-child > h2 { color: #dceaff !important; }
+.aviso-sp > div:first-child > span { color: rgba(191, 219, 254, 0.85) !important; }
+.aviso-sp > p { color: rgba(203, 213, 225, 0.90) !important; }
+.aviso-sp > p svg { color: #93c5fd !important; }
+.aviso-sp :is(.border-b, .border-t) { border-color: rgba(148, 197, 255, 0.22) !important; }
+
+/* Cartões: continuam azul claro. Sobre a faixa escura o vidro recebe uma base
+   sólida na mesma cor, para não escurecer. */
+.tema-claro .aviso-sp .vidro-azul {
+  background-color: rgb(224 240 255);
+  background-image: linear-gradient(135deg, rgba(96, 165, 250, 0.30), rgba(255, 255, 255, 0.55) 52%, rgba(59, 130, 246, 0.14));
+  border-color: rgba(147, 197, 253, 0.85);
+  box-shadow: 0 12px 26px -18px rgba(2, 6, 23, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
+.tema-claro .aviso-sp .vidro-azul:hover {
+  background-color: rgb(213 234 255);
+  border-color: rgb(191 219 254);
+}
+
+/* Fontes dos cartões no tema claro: escuras e firmes sobre o azul claro. */
+.tema-claro .aviso-sp .vidro-azul .text-foreground { color: #06121f !important; }
+.tema-claro .aviso-sp .vidro-azul .text-muted-foreground { color: #23384f !important; }
+.tema-claro .aviso-sp .vidro-azul .text-primary { color: #0b2a4a !important; }
+.tema-claro .aviso-sp .vidro-azul .text-emerald-600 { color: oklch(0.42 0.13 160) !important; }
+.tema-claro .aviso-sp .vidro-azul .text-destructive { color: #8f1d1d !important; }
+
+/* No tema escuro a faixa é o próprio marinho: os cartões ganham um azul mais
+   cheio para se separarem dela, com texto claro. */
+html:not(.tema-claro) .aviso-sp .vidro-azul {
+  background-color: rgba(30, 62, 116, 0.55);
+  background-image: linear-gradient(135deg, rgba(56, 130, 246, 0.34), rgba(255, 255, 255, 0.07) 55%, rgba(11, 21, 38, 0.30));
+  border-color: rgba(125, 180, 255, 0.42);
+}
+html:not(.tema-claro) .aviso-sp .vidro-azul .text-foreground { color: #f4f8ff !important; }
+html:not(.tema-claro) .aviso-sp .vidro-azul .text-muted-foreground { color: rgba(203, 213, 225, 0.85) !important; }
+html:not(.tema-claro) .aviso-sp .vidro-azul .text-emerald-600 { color: oklch(0.82 0.14 165) !important; }
+/* Títulos e avisos dos cartões no tema escuro: mais claros que o azul do cartão. */
+html:not(.tema-claro) .aviso-sp .vidro-azul .text-primary { color: #d7e9ff !important; }
+html:not(.tema-claro) .aviso-sp .vidro-azul .text-destructive { color: oklch(0.85 0.14 25) !important; }
 
 @media (prefers-reduced-motion: reduce) {
   .vidro-azul,

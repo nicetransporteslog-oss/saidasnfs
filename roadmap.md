@@ -13,3 +13,4 @@
 - [x] Agendar o backup diário às 07:00 de Brasília.
 - [x] Testar o envio sem duplicações e conferir a tela e o job.- [x] Aplicar efeito glassmorphism Midnight Glass na barra lateral, nos dois temas e no celular.
 - [x] Retirar Produto, Saída e Paletes da tabela de Registros e remover o cartão Mapa da frota.
+- [x] Colocar fundo azul-marinho no informativo para contrastar com os cartões azul claro e deixar as fontes visíveis.
