@@ -15,3 +15,6 @@
 - [x] Retirar Produto, Saída e Paletes da tabela de Registros e remover o cartão Mapa da frota.
 - [x] Colocar fundo azul-marinho no informativo para contrastar com os cartões azul claro e deixar as fontes visíveis.
 - [x] Retirar o botão de baixar imagem da coluna de ações da aba Registros.
+- [ ] Aplicar efeito vidro da referência aos botões, campos e barras de pesquisa.
+- [ ] Adaptar navegação, filtros, cards e tabelas para celulares, tablets e telas grandes.
+- [ ] Conferir o app em várias larguras e nos dois temas.

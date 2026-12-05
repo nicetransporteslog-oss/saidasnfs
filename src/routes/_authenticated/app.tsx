@@ -481,8 +481,8 @@ function App() {
   return (
     <div className="app-casca min-h-screen bg-background pb-36 md:h-[100dvh] md:min-h-0 md:overflow-hidden md:pb-0">
       <header className="sticky top-0 z-30 bg-secondary text-secondary-foreground shadow-md md:hidden">
-        <div className="mx-auto flex w-full max-w-[1920px] items-center gap-3 px-3 py-2.5 sm:px-5 sm:py-3 lg:px-8">
-          <div className="flex items-center gap-2" title="HERA METAIS">
+        <div className="app-topo mx-auto flex w-full max-w-[1920px] items-center gap-3 px-3 py-2.5 sm:px-5 sm:py-3 lg:px-8">
+          <div className="flex shrink-0 items-center gap-2" title="HERA METAIS">
             <img
               src="/logo-hera.png"
               alt="HERA METAIS"
@@ -493,10 +493,10 @@ function App() {
             />
           </div>
           <div className="min-w-0">
-            <h1 className="font-display text-xl font-bold uppercase leading-none tracking-wide text-neon-blue sm:text-2xl">NC Service</h1>
-            <p className="text-[11px] leading-tight opacity-70 sm:text-xs">Transportes · Controle de cargas</p>
+            <h1 className="truncate font-display text-xl font-bold uppercase leading-none tracking-wide text-neon-blue sm:text-2xl">NC Service</h1>
+            <p className="truncate text-[11px] leading-tight opacity-70 sm:text-xs">Transportes · Controle de cargas</p>
           </div>
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex shrink-0 items-center gap-1">
             <Button size="sm" variant="ghost" onClick={() => setModoClaro((v) => !v)} aria-label={modoClaro ? "Ativar modo escuro" : "Ativar modo claro"} title={modoClaro ? "Modo escuro" : "Modo claro"} className="hover:bg-sidebar-accent hover:text-secondary-foreground">
               {modoClaro ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
               <span className="hidden sm:inline">{modoClaro ? "Escuro" : "Claro"}</span>

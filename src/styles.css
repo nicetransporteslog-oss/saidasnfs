@@ -1484,3 +1484,179 @@ html:not(.tema-claro) .aviso-sp .vidro-azul .text-destructive { color: oklch(0.8
 
 /* Sobre o vidro azul escuro, o aviso em vermelho sobe um tom para continuar legível. */
 html:not(.tema-claro) .vidro-azul .text-destructive { color: oklch(0.78 0.15 25) !important; }
+
+/* ==========================================================================
+   Controles de vidro: botões, campos e pesquisas com o brilho azul da referência.
+   As variantes continuam semânticas; somente a apresentação muda.
+   ========================================================================== */
+.vidro-botao {
+  --vidro-fundo: color-mix(in oklab, var(--primary) 82%, transparent);
+  --vidro-fundo-hover: color-mix(in oklab, var(--primary) 94%, transparent);
+  --vidro-borda: color-mix(in oklab, var(--neon-blue) 52%, transparent);
+  --vidro-texto: var(--primary-foreground);
+  isolation: isolate;
+  min-width: 0;
+  overflow: hidden;
+  white-space: normal;
+  border: 1px solid var(--vidro-borda);
+  background-color: var(--vidro-fundo);
+  background-image: linear-gradient(145deg, color-mix(in oklab, var(--primary-foreground) 22%, transparent), transparent 46%, color-mix(in oklab, var(--neon-blue) 14%, transparent));
+  color: var(--vidro-texto);
+  backdrop-filter: blur(14px) saturate(145%);
+  box-shadow:
+    0 10px 24px -16px color-mix(in oklab, var(--primary) 85%, transparent),
+    inset 0 1px 0 color-mix(in oklab, var(--primary-foreground) 34%, transparent),
+    inset 0 -1px 0 color-mix(in oklab, var(--primary) 24%, transparent);
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 140ms ease;
+}
+.vidro-botao:not(.absolute):not(.fixed):not(.sticky) { position: relative; }
+.vidro-botao::before {
+  content: "";
+  position: absolute;
+  inset: 1px 1px auto;
+  z-index: -1;
+  height: 48%;
+  border-radius: inherit;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--primary-foreground) 18%, transparent), transparent);
+  pointer-events: none;
+}
+.vidro-botao:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--neon-blue) 76%, transparent);
+  background-color: var(--vidro-fundo-hover);
+  box-shadow:
+    0 14px 30px -16px color-mix(in oklab, var(--neon-blue) 58%, transparent),
+    inset 0 1px 0 color-mix(in oklab, var(--primary-foreground) 44%, transparent);
+}
+.vidro-botao:active:not(:disabled) { transform: translateY(1px) scale(0.99); }
+.vidro-botao[data-variant="destructive"] {
+  --vidro-fundo: color-mix(in oklab, var(--destructive) 70%, transparent);
+  --vidro-fundo-hover: color-mix(in oklab, var(--destructive) 84%, transparent);
+  --vidro-borda: color-mix(in oklab, var(--destructive) 62%, transparent);
+  --vidro-texto: var(--destructive-foreground);
+}
+.vidro-botao[data-variant="outline"],
+.vidro-botao[data-variant="secondary"],
+.vidro-botao[data-variant="ghost"] {
+  --vidro-fundo: color-mix(in oklab, var(--primary) 11%, transparent);
+  --vidro-fundo-hover: color-mix(in oklab, var(--primary) 22%, transparent);
+  --vidro-borda: color-mix(in oklab, var(--neon-blue) 34%, transparent);
+  --vidro-texto: var(--foreground);
+  background-image: linear-gradient(145deg, color-mix(in oklab, var(--foreground) 10%, transparent), transparent 50%, color-mix(in oklab, var(--neon-blue) 9%, transparent));
+}
+.vidro-botao[data-variant="ghost"] { --vidro-fundo: color-mix(in oklab, var(--primary) 5%, transparent); }
+.vidro-botao[data-variant="link"] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--primary);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.vidro-botao[data-variant="link"]::before { display: none; }
+
+.vidro-campo {
+  border: 1px solid color-mix(in oklab, var(--neon-blue) 38%, transparent);
+  background-color: color-mix(in oklab, var(--primary) 10%, transparent);
+  background-image: linear-gradient(145deg, color-mix(in oklab, var(--foreground) 8%, transparent), transparent 50%, color-mix(in oklab, var(--neon-blue) 8%, transparent));
+  color: var(--foreground);
+  backdrop-filter: blur(14px) saturate(145%);
+  box-shadow:
+    0 8px 22px -18px color-mix(in oklab, var(--primary) 72%, transparent),
+    inset 0 1px 0 color-mix(in oklab, var(--foreground) 14%, transparent),
+    inset 0 -1px 0 color-mix(in oklab, var(--primary) 10%, transparent);
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+.vidro-campo:hover:not(:disabled) { border-color: color-mix(in oklab, var(--neon-blue) 58%, transparent); }
+.vidro-campo:focus,
+.vidro-campo:focus-visible {
+  border-color: color-mix(in oklab, var(--neon-blue) 76%, transparent);
+  background-color: color-mix(in oklab, var(--primary) 15%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 18%, transparent), inset 0 1px 0 color-mix(in oklab, var(--foreground) 18%, transparent);
+}
+
+/* Regras antigas de contraste continuam valendo, agora sobre a superfície de vidro. */
+div.cartao-azul-corpo .vidro-campo,
+.tema-claro .tabela-registros .vidro-campo,
+.tema-claro div.cartao-azul.cartao-painel > .cartao-azul-corpo .vidro-campo {
+  border: 1px solid color-mix(in oklab, var(--neon-blue) 42%, transparent) !important;
+  background-color: color-mix(in oklab, var(--primary) 10%, transparent) !important;
+  background-image: linear-gradient(145deg, color-mix(in oklab, var(--foreground) 8%, transparent), transparent 52%, color-mix(in oklab, var(--neon-blue) 9%, transparent));
+  color: var(--foreground) !important;
+}
+.dash-exp .vidro-botao {
+  --vidro-fundo: color-mix(in oklab, var(--dash-texto) 9%, transparent);
+  --vidro-fundo-hover: color-mix(in oklab, var(--dash-laranja) 22%, transparent);
+  --vidro-borda: color-mix(in oklab, var(--dash-laranja) 42%, transparent);
+  --vidro-texto: var(--dash-texto);
+  --primary-foreground: var(--dash-texto);
+  --neon-blue: var(--dash-laranja);
+}
+.dash-exp .vidro-campo {
+  border-color: color-mix(in oklab, var(--dash-laranja) 42%, transparent);
+  background-color: color-mix(in oklab, var(--dash-texto) 8%, transparent);
+  background-image: linear-gradient(145deg, color-mix(in oklab, var(--dash-laranja) 10%, transparent), transparent 52%, color-mix(in oklab, var(--dash-texto) 12%, transparent));
+  color: var(--dash-texto);
+}
+.dash-exp .vidro-campo::placeholder { color: var(--dash-dim); opacity: 0.9; }
+.dash-ordenacao-mobile button {
+  border: 1px solid color-mix(in oklab, var(--dash-laranja) 35%, transparent);
+  background: color-mix(in oklab, var(--dash-texto) 8%, transparent);
+  backdrop-filter: blur(12px) saturate(140%);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--dash-texto) 18%, transparent);
+}
+
+/* Adaptação geral: nenhum painel ou grade cria uma largura maior que a tela. */
+.app-casca,
+.painel-principal,
+.painel-principal > *,
+[data-slot="tabs-content"],
+[data-slot="card"],
+[data-slot="card-content"] { min-width: 0; }
+.app-topo > div { min-width: 0; }
+
+@media (max-width: 767px) {
+  /* Dez abas em duas linhas; a área de rolagem fica livre da barra fixa. */
+  .app-casca { padding-bottom: calc(9rem + env(safe-area-inset-bottom, 0px)); }
+  .app-nav {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    min-height: calc(8rem + env(safe-area-inset-bottom, 0px));
+    max-height: 42dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+  .app-nav [role="tab"] {
+    min-width: 0;
+    min-height: 3.5rem;
+    padding-inline: 2px;
+    font-size: 10px;
+    line-height: 1.05;
+  }
+  .app-nav [role="tab"] > span { max-width: 100%; }
+  .grid > [class*="col-span-"] { grid-column: 1 / -1 !important; }
+  .vidro-botao:not([data-size="icon"]) { min-height: 44px; }
+  .app-topo { gap: 0.5rem; }
+  .app-topo button { padding-inline: 0.55rem; }
+}
+
+@media (max-width: 359px) {
+  /* Em aparelhos muito estreitos, quatro colunas preservam os rótulos. */
+  .app-casca { padding-bottom: calc(12.5rem + env(safe-area-inset-bottom, 0px)); }
+  .app-nav {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    min-height: calc(11.5rem + env(safe-area-inset-bottom, 0px));
+  }
+  .dash-kpis { grid-template-columns: minmax(0, 1fr); }
+  .app-topo img { display: none; }
+}
+
+@media (min-width: 768px) and (max-width: 1100px) {
+  /* Tablet: o menu cede espaço ao conteúdo sem comprimir os cartões. */
+  .barra-lateral-card { border-radius: 14px; }
+  .dash-exp-corpo { padding-inline: 16px; }
+  .dash-kpi { padding-inline: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vidro-botao,
+  .vidro-campo { transition: none; }
+}

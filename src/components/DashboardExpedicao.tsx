@@ -193,7 +193,7 @@ function CampoPesquisa({ valor, aoMudar, placeholder, ariaLabel }: { valor: stri
   const ico = "clamp(12px, calc(0.7vw + 8px), 16px)";
   return (
     <div className="dash-campo-pesquisa">
-      <input type="search" value={valor} onChange={(e) => aoMudar(e.target.value)} placeholder={placeholder} aria-label={ariaLabel} style={{ fontSize: "clamp(11px, calc(0.7vw + 7px), 13px)" }} />
+      <input type="search" className="vidro-campo" value={valor} onChange={(e) => aoMudar(e.target.value)} placeholder={placeholder} aria-label={ariaLabel} style={{ fontSize: "clamp(11px, calc(0.7vw + 7px), 13px)" }} />
       {valor && <button type="button" className="dash-btn-limpar" onClick={() => aoMudar("")} title="Limpar pesquisa" aria-label={`Limpar ${ariaLabel}`}><BrushCleaning style={{ width: ico, height: ico }} /></button>}
     </div>
   );
@@ -443,8 +443,8 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
             titulo="Peso Transportado por Dia (kg)"
             hint="barra = peso · linha = viagens"
             acao={<>
-              <button type="button" className="dash-btn-compartilhar" onClick={compartilharPesoPorDia} title="Compartilhar imagem com o peso expedido por dia"><Share2 size={14} /> Compartilhar imagem</button>
-              <button type="button" className="dash-btn-abrir-imagem" onClick={abrirImagemNoNavegador} title="Abrir a imagem em uma nova aba do navegador"><ExternalLink size={14} /> Abrir imagem</button>
+              <button type="button" className="vidro-botao dash-btn-compartilhar" onClick={compartilharPesoPorDia} title="Compartilhar imagem com o peso expedido por dia"><Share2 size={14} /> Compartilhar imagem</button>
+              <button type="button" className="vidro-botao dash-btn-abrir-imagem" onClick={abrirImagemNoNavegador} title="Abrir a imagem em uma nova aba do navegador"><ExternalLink size={14} /> Abrir imagem</button>
             </>}
           >
             <div className="dash-grafico altura-280">
