@@ -1660,3 +1660,146 @@ div.cartao-azul-corpo .vidro-campo,
   .vidro-botao,
   .vidro-campo { transition: none; }
 }
+
+/* Paleta de contraste: branco suave e marinho, com lilás apenas nos acentos. */
+:root, .dark, html.tema-claro {
+  --branco-suave: oklch(0.9794095 0.0013218 286.3756);
+  --marinho: oklch(0.2140593 0.0707855 275.1936);
+  --lilas: oklch(0.78 0.105 300);
+  --lilas-profundo: oklch(0.46 0.14 290);
+  --lilas-suave: oklch(0.945 0.024 300);
+  --azul-escuro: var(--marinho);
+  --neon-blue: var(--lilas);
+  --neon-pink: var(--lilas);
+  --primary: var(--marinho);
+  --primary-foreground: var(--branco-suave);
+  --sidebar: var(--marinho);
+  --sidebar-foreground: var(--branco-suave);
+  --sidebar-border: color-mix(in oklab, var(--lilas) 36%, var(--marinho));
+  --ring: var(--lilas-profundo);
+  --gradient-glass: linear-gradient(135deg, color-mix(in oklab, var(--lilas) 22%, var(--marinho)), var(--marinho) 72%);
+  --gradient-campo: linear-gradient(135deg, var(--branco-suave), var(--lilas-suave));
+  --shadow-glass: 0 14px 34px -24px color-mix(in oklab, var(--marinho) 48%, transparent), inset 0 1px 0 color-mix(in oklab, var(--branco-suave) 25%, transparent);
+}
+:root, .dark {
+  --background: var(--marinho);
+  --foreground: var(--branco-suave);
+  --card: oklch(0.27 0.055 275);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --muted: oklch(0.31 0.05 275);
+  --muted-foreground: oklch(0.83 0.025 290);
+  --border: oklch(0.44 0.055 285);
+}
+html.tema-claro {
+  --branco: var(--branco-suave);
+  --texto: var(--marinho);
+  --fundo-app: var(--branco-suave);
+  --background: var(--branco-suave);
+  --foreground: var(--marinho);
+  --card: var(--branco-suave);
+  --card-foreground: var(--marinho);
+  --popover: var(--branco-suave);
+  --popover-foreground: var(--marinho);
+  --muted: var(--lilas-suave);
+  --muted-foreground: oklch(0.43 0.045 275);
+  --border: oklch(0.83 0.035 290);
+  --input: var(--border);
+  --destructive: oklch(0.48 0.18 25);
+}
+html .app-casca {
+  background: linear-gradient(155deg, var(--background) 55%, color-mix(in oklab, var(--lilas) 9%, var(--background)));
+}
+html .barra-lateral-card, html .aviso-sp {
+  background: var(--gradient-glass);
+  border-color: color-mix(in oklab, var(--lilas) 42%, transparent);
+  box-shadow: var(--shadow-glass);
+}
+html .barra-lateral-card::before, html .aviso-sp::before {
+  background: linear-gradient(155deg, color-mix(in oklab, var(--lilas) 12%, transparent), transparent 55%);
+}
+html .barra-lateral-card [role="tablist"].app-nav {
+  background: var(--gradient-glass) !important;
+  border-color: var(--sidebar-border) !important;
+}
+html .app-nav-indicador, html.tema-claro .app-nav-indicador {
+  background: linear-gradient(135deg, var(--lilas-profundo), var(--marinho));
+  border-color: var(--lilas);
+  box-shadow: var(--shadow-glass);
+}
+html .barra-lateral-card .text-neon-blue,
+html .aviso-sp > div:first-child > h2 { color: var(--branco-suave) !important; }
+html .aviso-sp > div:first-child > span,
+html .aviso-sp > p { color: var(--lilas-suave) !important; }
+html .barra-lateral-card .vidro-botao,
+html.tema-claro .barra-lateral-card .vidro-botao {
+  --vidro-texto: var(--branco-suave);
+  --vidro-fundo: color-mix(in oklab, var(--lilas) 12%, var(--marinho));
+  --vidro-fundo-hover: color-mix(in oklab, var(--lilas) 25%, var(--marinho));
+}
+html.tema-claro div.cartao-azul.cartao-painel,
+html.tema-claro div.cartao-azul.cartao-painel > .cartao-azul-corpo,
+html.tema-claro div.cartao-azul.cartao-painel > .cartao-azul-cabecalho {
+  background: var(--branco-suave) !important;
+  color: var(--marinho) !important;
+  border-color: var(--border) !important;
+}
+html.tema-claro div.cartao-azul.cartao-painel > .cartao-azul-cabecalho {
+  background: linear-gradient(110deg, var(--lilas-suave), var(--branco-suave) 75%) !important;
+}
+html.tema-claro div.cartao-azul.cartao-painel .text-muted-foreground {
+  color: var(--muted-foreground) !important;
+}
+html.tema-claro div.cartao-azul.cartao-painel .text-foreground,
+html.tema-claro div.cartao-azul.cartao-painel .text-primary { color: var(--marinho) !important; }
+html:not(.tema-claro) div.cartao-azul,
+html:not(.tema-claro) div.cartao-azul-corpo { background: var(--card); color: var(--foreground); }
+html:not(.tema-claro) div.cartao-azul-cabecalho { background: var(--gradient-glass); border-color: var(--border); }
+html .vidro-campo,
+html div.cartao-azul-corpo .vidro-campo,
+html.tema-claro .tabela-registros .vidro-campo,
+html.tema-claro div.cartao-azul.cartao-painel > .cartao-azul-corpo .vidro-campo {
+  background: linear-gradient(135deg, var(--card), var(--muted)) !important;
+  color: var(--foreground) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: var(--shadow-glass);
+}
+html .vidro-campo::placeholder,
+html.tema-claro div.cartao-azul.cartao-painel > .cartao-azul-corpo .vidro-campo::placeholder,
+html.tema-claro .tabela-registros .vidro-campo::placeholder { color: var(--muted-foreground) !important; opacity: 1; }
+html .vidro-campo:focus-visible { border-color: var(--ring) !important; outline: 2px solid var(--ring); outline-offset: 2px; }
+html .vidro-botao:not([data-variant="link"]) {
+  background-image: linear-gradient(145deg, color-mix(in oklab, var(--lilas) 20%, transparent), transparent 60%);
+}
+html.tema-claro .vidro-botao:is([data-variant="outline"], [data-variant="secondary"], [data-variant="ghost"]) {
+  --vidro-fundo: var(--lilas-suave);
+  --vidro-fundo-hover: color-mix(in oklab, var(--lilas) 28%, var(--branco-suave));
+  --vidro-texto: var(--marinho);
+}
+html.tema-claro .barra-lateral-card .vidro-botao:is([data-variant="outline"], [data-variant="secondary"], [data-variant="ghost"]) {
+  --vidro-fundo: color-mix(in oklab, var(--lilas) 12%, var(--marinho));
+  --vidro-fundo-hover: color-mix(in oklab, var(--lilas) 25%, var(--marinho));
+  --vidro-texto: var(--branco-suave);
+}
+html .dash-exp {
+  --dash-bg: var(--branco-suave);
+  --dash-painel: var(--branco-suave);
+  --dash-texto: var(--marinho);
+  --dash-dim: oklch(0.43 0.045 275);
+  --dash-linha: oklch(0.83 0.035 290);
+}
+html.tema-claro .tabela-registros thead th {
+  background: var(--lilas-suave) !important;
+  color: var(--marinho) !important;
+  border-color: var(--border) !important;
+}
+html.tema-claro .tabela-registros thead th .text-muted-foreground { color: var(--muted-foreground) !important; }
+html.tema-claro .tabela-registros tbody td { color: var(--marinho) !important; border-color: var(--border) !important; }
+html.tema-claro tr.registro-ultimo > td,
+html.tema-claro tr.registro-detalhe > td { background: var(--lilas-suave) !important; }
+html:not(.tema-claro) .tabela-registros thead th { background: var(--muted) !important; }
+html:not(.tema-claro) tr.registro-ultimo > td { background: var(--muted) !important; }
+@media (min-width: 768px) {
+  html .barra-lateral-card [role="tablist"].app-nav { background: transparent !important; }
+}

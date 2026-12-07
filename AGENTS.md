@@ -33,3 +33,4 @@ use the editor.
 - Keep product aggregation and invoice search in browser-safe pure helpers in viagens.ts; search visibility and eligible calculation totals are separate so open trips remain searchable.
 - Google Sheets backups share one server-only routine between the admin button and the scheduled callback; filter existing IDs before append-only writes and keep connector credentials and the spreadsheet ID out of source. Why: manual and daily backups must behave identically without duplicating trips or exposing credentials.
 - Keep sidebar ordering in a browser-safe helper and persist the normalized order locally after explicit reordering; this preserves every tab without changing shared data.
+- Define shared contrast palettes and glass gradients as semantic CSS tokens; theme-specific surface overrides must reuse those tokens to keep controls legible without changing behavior.
