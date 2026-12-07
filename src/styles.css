@@ -588,11 +588,11 @@ div.cartao-azul-corpo button.cartao-selecionado > span:last-child { color: var(-
   width: var(--tab-w, 0px);
   height: var(--tab-h, 0px);
   transform: translate(var(--tab-x, 0px), var(--tab-y, 0px));
-  border: 1px solid rgba(125, 180, 255, 0.38);
+  border: 1px solid color-mix(in oklab, var(--azul-claro) 55%, transparent);
   border-radius: 11px;
-  background-color: rgba(22, 41, 74, 0.92);
-  background-image: linear-gradient(135deg, rgba(56, 130, 246, 0.30), rgba(255, 255, 255, 0.06) 55%, transparent 78%);
-  box-shadow: 0 0 22px -6px rgba(56, 130, 246, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  background-color: color-mix(in oklab, var(--azul-claro) 82%, var(--marinho));
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.10) 55%, transparent 78%);
+  box-shadow: 0 0 22px -6px color-mix(in oklab, var(--azul-claro) 75%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.55);
   opacity: 0;
   z-index: 0;
   pointer-events: none;
@@ -621,10 +621,10 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
 .app-nav [role="tab"]:active { transform: scale(0.96); }
 .app-nav-sem-transicao .app-nav-indicador { transition: none !important; }
 .tema-claro .app-nav-indicador {
-  background-color: rgba(22, 41, 74, 0.92);
-  background-image: linear-gradient(135deg, rgba(56, 130, 246, 0.30), rgba(255, 255, 255, 0.06) 55%, transparent 78%);
-  border-color: rgba(125, 180, 255, 0.38);
-  box-shadow: 0 0 22px -6px rgba(56, 130, 246, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  background-color: color-mix(in oklab, var(--azul-claro) 82%, var(--marinho));
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.10) 55%, transparent 78%);
+  border-color: color-mix(in oklab, var(--azul-claro) 55%, transparent);
+  box-shadow: 0 0 22px -6px color-mix(in oklab, var(--azul-claro) 75%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }
 @media (min-width: 768px) {
   /* Desktop: o menu vira uma coluna e a pílula desliza na vertical. */
@@ -1304,7 +1304,7 @@ html.tema-claro .barra-lateral-card .text-muted-foreground { color: rgba(203, 21
 .tema-claro .barra-lateral-usuario .text-muted-foreground { color: rgba(203, 213, 225, 0.82) !important; }
 
 /* O nome "NC Service" fica legível sobre o vidro escuro. */
-.barra-lateral-card .text-neon-blue { color: #bfe0ff !important; }
+.barra-lateral-card .text-neon-blue { color: var(--azul-claro) !important; }
 
 /* Botões de ícone do topo (recolher menu, reorganizar abas). */
 .barra-lateral-card button.text-muted-foreground { color: rgba(203, 213, 225, 0.85) !important; }
@@ -1330,15 +1330,15 @@ html.tema-claro .barra-lateral-card .text-muted-foreground { color: rgba(203, 21
   .barra-lateral-rodape > :is(button, a) {
     color: #ffffff;
     background-color: rgba(22, 41, 74, 0.90);
-    background-image: linear-gradient(135deg, rgba(56, 130, 246, 0.28), rgba(255, 255, 255, 0.05) 55%, transparent 78%);
-    border: 1px solid rgba(125, 180, 255, 0.38);
+    background-image: linear-gradient(135deg, color-mix(in oklab, var(--azul-claro) 34%, transparent), rgba(255, 255, 255, 0.05) 55%, transparent 78%);
+    border: 1px solid color-mix(in oklab, var(--azul-claro) 45%, transparent);
     backdrop-filter: blur(6px);
     box-shadow: 0 10px 24px -14px rgba(2, 6, 23, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.16);
     transition: background-color 160ms var(--tab-ease), border-color 160ms var(--tab-ease), transform 140ms var(--tab-ease);
   }
   .barra-lateral-rodape > :is(button, a):hover {
     background-color: rgba(28, 52, 92, 0.95);
-    border-color: rgba(125, 180, 255, 0.6);
+    border-color: color-mix(in oklab, var(--azul-claro) 70%, transparent);
   }
   .barra-lateral-rodape > :is(button, a):active { transform: scale(0.98); }
 }
@@ -1375,11 +1375,11 @@ html.tema-claro .barra-lateral-card .text-muted-foreground { color: rgba(203, 21
    botões de ação. Só apresentação — nenhum dado, filtro ou ação muda.
    ========================================================================== */
 .vidro-azul {
-  background-color: rgba(59, 130, 246, 0.15);
-  background-image: linear-gradient(135deg, rgba(96, 165, 250, 0.22), rgba(255, 255, 255, 0.10) 52%, rgba(59, 130, 246, 0.05));
+  background-color: color-mix(in oklab, var(--azul-claro) 16%, transparent);
+  background-image: linear-gradient(135deg, color-mix(in oklab, var(--azul-claro) 26%, transparent), rgba(255, 255, 255, 0.10) 52%, color-mix(in oklab, var(--azul-claro) 6%, transparent));
   backdrop-filter: blur(12px) saturate(140%);
   border-width: 1px;
-  border-color: rgba(96, 165, 250, 0.35);
+  border-color: color-mix(in oklab, var(--azul-claro) 45%, transparent);
   box-shadow: 0 10px 24px -18px rgba(11, 42, 74, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.26);
   transition:
     background-color 160ms var(--tab-ease),
@@ -1388,22 +1388,22 @@ html.tema-claro .barra-lateral-card .text-muted-foreground { color: rgba(203, 21
     transform 140ms var(--tab-ease);
 }
 .vidro-azul:hover {
-  background-color: rgba(59, 130, 246, 0.25);
-  border-color: rgba(96, 165, 250, 0.55);
+  background-color: color-mix(in oklab, var(--azul-claro) 26%, transparent);
+  border-color: color-mix(in oklab, var(--azul-claro) 62%, transparent);
   box-shadow: 0 14px 28px -18px rgba(11, 42, 74, 0.60), inset 0 1px 0 rgba(255, 255, 255, 0.34);
 }
 .vidro-azul:active { transform: scale(0.99); }
 
 /* No tema escuro o vidro fica um pouco mais denso, para os textos claros lerem bem. */
 html:not(.tema-claro) .vidro-azul {
-  background-color: rgba(56, 130, 246, 0.20);
-  background-image: linear-gradient(135deg, rgba(56, 130, 246, 0.26), rgba(255, 255, 255, 0.06) 55%, rgba(11, 21, 38, 0.20));
-  border-color: rgba(125, 180, 255, 0.32);
+  background-color: color-mix(in oklab, var(--azul-claro) 22%, transparent);
+  background-image: linear-gradient(135deg, color-mix(in oklab, var(--azul-claro) 28%, transparent), rgba(255, 255, 255, 0.06) 55%, rgba(11, 21, 38, 0.20));
+  border-color: color-mix(in oklab, var(--azul-claro) 40%, transparent);
   box-shadow: 0 14px 30px -22px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 html:not(.tema-claro) .vidro-azul:hover {
-  background-color: rgba(56, 130, 246, 0.30);
-  border-color: rgba(125, 180, 255, 0.50);
+  background-color: color-mix(in oklab, var(--azul-claro) 32%, transparent);
+  border-color: color-mix(in oklab, var(--azul-claro) 58%, transparent);
 }
 
 /* ==========================================================================
@@ -1668,29 +1668,30 @@ div.cartao-azul-corpo .vidro-campo,
   --lilas: oklch(0.78 0.105 300);
   --lilas-profundo: oklch(0.46 0.14 290);
   --lilas-suave: oklch(0.945 0.024 300);
+  --azul-claro: #89CFF0;
   --azul-escuro: var(--marinho);
-  --neon-blue: var(--lilas);
+  --neon-blue: var(--azul-claro);
   --neon-pink: var(--lilas);
   --primary: var(--marinho);
   --primary-foreground: var(--branco-suave);
-  --sidebar: var(--marinho);
+  --sidebar: color-mix(in oklab, var(--azul-claro) 34%, var(--marinho));
   --sidebar-foreground: var(--branco-suave);
-  --sidebar-border: color-mix(in oklab, var(--lilas) 36%, var(--marinho));
-  --ring: var(--lilas-profundo);
-  --gradient-glass: linear-gradient(135deg, color-mix(in oklab, var(--lilas) 22%, var(--marinho)), var(--marinho) 72%);
+  --sidebar-border: color-mix(in oklab, var(--azul-claro) 36%, var(--marinho));
+  --ring: color-mix(in oklab, var(--azul-claro) 55%, var(--marinho));
+  --gradient-glass: linear-gradient(135deg, color-mix(in oklab, var(--azul-claro) 46%, var(--marinho)), color-mix(in oklab, var(--azul-claro) 16%, var(--marinho)) 72%);
   --gradient-campo: linear-gradient(135deg, var(--branco-suave), var(--lilas-suave));
   --shadow-glass: 0 14px 34px -24px color-mix(in oklab, var(--marinho) 48%, transparent), inset 0 1px 0 color-mix(in oklab, var(--branco-suave) 25%, transparent);
 }
 :root, .dark {
-  --background: var(--marinho);
-  --foreground: var(--branco-suave);
-  --card: oklch(0.27 0.055 275);
-  --card-foreground: var(--foreground);
+  --background: color-mix(in oklab, var(--azul-claro) 46%, var(--branco-suave));
+  --foreground: var(--marinho);
+  --card: color-mix(in oklab, var(--azul-claro) 22%, var(--branco-suave));
+  --card-foreground: var(--marinho);
   --popover: var(--card);
-  --popover-foreground: var(--foreground);
-  --muted: oklch(0.31 0.05 275);
-  --muted-foreground: oklch(0.83 0.025 290);
-  --border: oklch(0.44 0.055 285);
+  --popover-foreground: var(--marinho);
+  --muted: color-mix(in oklab, var(--azul-claro) 62%, var(--branco-suave));
+  --muted-foreground: color-mix(in oklab, var(--marinho) 62%, var(--branco-suave));
+  --border: color-mix(in oklab, var(--azul-claro) 58%, var(--marinho));
 }
 html.tema-claro {
   --branco: var(--branco-suave);
@@ -1713,20 +1714,20 @@ html .app-casca {
 }
 html .barra-lateral-card, html .aviso-sp {
   background: var(--gradient-glass);
-  border-color: color-mix(in oklab, var(--lilas) 42%, transparent);
+  border-color: color-mix(in oklab, var(--azul-claro) 42%, transparent);
   box-shadow: var(--shadow-glass);
 }
 html .barra-lateral-card::before, html .aviso-sp::before {
-  background: linear-gradient(155deg, color-mix(in oklab, var(--lilas) 12%, transparent), transparent 55%);
+  background: linear-gradient(155deg, color-mix(in oklab, var(--azul-claro) 14%, transparent), transparent 55%);
 }
 html .barra-lateral-card [role="tablist"].app-nav {
   background: var(--gradient-glass) !important;
   border-color: var(--sidebar-border) !important;
 }
 html .app-nav-indicador, html.tema-claro .app-nav-indicador {
-  background: linear-gradient(135deg, var(--lilas-profundo), var(--marinho));
-  border-color: var(--lilas);
-  box-shadow: var(--shadow-glass);
+  background: linear-gradient(135deg, var(--azul-claro), color-mix(in oklab, var(--azul-claro) 55%, var(--marinho)));
+  border-color: color-mix(in oklab, var(--azul-claro) 70%, transparent);
+  box-shadow: 0 0 22px -6px color-mix(in oklab, var(--azul-claro) 70%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 html .barra-lateral-card .text-neon-blue,
 html .aviso-sp > div:first-child > h2 { color: var(--branco-suave) !important; }
@@ -1803,3 +1804,9 @@ html:not(.tema-claro) tr.registro-ultimo > td { background: var(--muted) !import
 @media (min-width: 768px) {
   html .barra-lateral-card [role="tablist"].app-nav { background: transparent !important; }
 }
+
+/* Item ativo: texto escuro sobre a pílula azul-claro, nos dois temas. */
+html .app-nav [role="tab"][data-state="active"],
+html.tema-claro .app-nav [role="tab"][data-state="active"] { color: var(--marinho) !important; }
+html .app-nav [role="tab"][data-state="active"] svg,
+html.tema-claro .app-nav [role="tab"][data-state="active"] svg { color: var(--marinho) !important; }

@@ -19,3 +19,4 @@
 - [ ] Adaptar navegação, filtros, cards e tabelas para celulares, tablets e telas grandes.
 - [ ] Conferir o app em várias larguras e nos dois temas.
 - [x] Melhorar contraste com branco suave, azul-escuro e gradientes lilás; conferir Registros com dados reais em 390, 770 e 1440 px nos dois temas, usando conta temporária de teste.
+- [ ] Trocar o azul pelo azul mais claro #89CFF0 nos destaques, na barra lateral e nos fundos escuros, mantendo o texto legível nos dois temas.
