@@ -1818,3 +1818,39 @@ html .app-nav [role="tab"][data-state="active"],
 html.tema-claro .app-nav [role="tab"][data-state="active"] { color: var(--marinho) !important; }
 html .app-nav [role="tab"][data-state="active"] svg,
 html.tema-claro .app-nav [role="tab"][data-state="active"] svg { color: var(--marinho) !important; }
+
+/* ==========================================================================
+   Filtros do painel: mesmo vidro escuro da barra lateral e do informativo,
+   com textos brancos. Só aparência — filtros e ações continuam iguais.
+   ========================================================================== */
+.filtros-vidro :is(.vidro-azul, .vidro-campo) {
+  background-color: rgba(137, 207, 240, 0.08) !important;
+  background-image: var(--gradient-vidro) !important;
+  border-color: color-mix(in oklab, var(--azul-claro) 55%, transparent) !important;
+  color: var(--branco-suave) !important;
+  box-shadow: var(--shadow-glass) !important;
+  backdrop-filter: blur(16px) saturate(150%);
+}
+.filtros-vidro :is(.vidro-azul, .vidro-campo):hover {
+  background-color: rgba(137, 207, 240, 0.16) !important;
+  border-color: var(--azul-claro) !important;
+}
+.filtros-vidro :is(.vidro-azul, .vidro-campo) .text-muted-foreground {
+  color: rgba(231, 243, 252, 0.82) !important;
+}
+.filtros-vidro :is(.vidro-azul, .vidro-campo)::placeholder {
+  color: rgba(231, 243, 252, 0.72) !important;
+}
+/* Ícone do calendário fica fora do input, mas dentro do campo de data. */
+.filtros-vidro .relative > button.text-muted-foreground {
+  color: rgba(231, 243, 252, 0.86) !important;
+}
+/* Itens escolhidos nas listas: pílula azul-clara com texto marinho. */
+.filtros-vidro :is(.vidro-azul, .vidro-campo) .bg-primary {
+  background-color: color-mix(in oklab, var(--azul-claro) 86%, white) !important;
+  color: var(--marinho) !important;
+}
+.filtros-vidro :is(.vidro-azul, .vidro-campo):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}

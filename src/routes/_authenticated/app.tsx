@@ -656,7 +656,7 @@ function Dashboard({ vs, listas, motoristas, locaisViagem, abastecimentosLimpos,
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 items-center gap-2.5 sm:flex sm:flex-wrap">
+      <div className="filtros-vidro grid grid-cols-2 items-center gap-2.5 sm:flex sm:flex-wrap">
         <ListaSuspensa
           ariaLabel="Filtrar mês" placeholder="Todos os meses" rotuloBusca="Pesquisar mês..."
           valor={mes === "todos" ? "" : fmtMes(mes)} opcoes={meses.map(fmtMes)}
