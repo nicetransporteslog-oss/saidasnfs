@@ -1690,16 +1690,19 @@ div.cartao-azul-corpo .vidro-campo,
   --gradient-campo: linear-gradient(135deg, var(--branco-suave), var(--lilas-suave));
   --shadow-glass: 0 14px 34px -24px color-mix(in oklab, var(--marinho) 48%, transparent), inset 0 1px 0 color-mix(in oklab, var(--branco-suave) 25%, transparent);
 }
-:root, .dark {
-  --background: color-mix(in oklab, var(--azul-claro) 46%, var(--branco-suave));
-  --foreground: var(--marinho);
-  --card: color-mix(in oklab, var(--azul-claro) 22%, var(--branco-suave));
-  --card-foreground: var(--marinho);
-  --popover: var(--card);
-  --popover-foreground: var(--marinho);
-  --muted: color-mix(in oklab, var(--azul-claro) 62%, var(--branco-suave));
-  --muted-foreground: color-mix(in oklab, var(--marinho) 62%, var(--branco-suave));
-  --border: color-mix(in oklab, var(--azul-claro) 58%, var(--marinho));
+/* Tema escuro: superfícies cinza-escuro e textos claros de verdade.
+   (As variáveis claras ficam só em html.tema-claro, para não vazar para cá.) */
+html:not(.tema-claro) {
+  --background: oklch(0.19 0 0);
+  --foreground: oklch(0.98 0 0);
+  --card: oklch(0.23 0 0);
+  --card-foreground: oklch(0.98 0 0);
+  --popover: oklch(0.21 0 0);
+  --popover-foreground: oklch(0.98 0 0);
+  --muted: oklch(0.25 0 0);
+  --muted-foreground: oklch(0.82 0 0);
+  --border: oklch(0.55 0.12 250);
+  --input: oklch(0.35 0 0);
 }
 html.tema-claro {
   --branco: var(--branco-suave);
