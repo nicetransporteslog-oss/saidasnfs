@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel, unificarNomesNuvem } from "@/lib/viagens-db";
 import { lazy, Suspense, Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Route as RouteIcon, Scale, Printer, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle, ScanLine, Kanban, CalendarDays, ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronsLeft, ChevronsRight, Map as MapIcon } from "lucide-react";
+import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Contact, Route as RouteIcon, Scale, Printer, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle, ScanLine, Kanban, CalendarDays, ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronsLeft, ChevronsRight, Map as MapIcon } from "lucide-react";
 import { toast } from "sonner";
 import { normalizarOrdemMenu, ORDEM_MENU } from "@/lib/menu-ordem";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,6 +26,7 @@ import KanbanFrota from "@/components/KanbanFrota";
 import AvisoRodizio from "@/components/AvisoRodizio";
 import Enderecos from "@/components/Enderecos";
 import Roteirizacao from "@/components/Roteirizacao";
+import Diretorio from "@/components/Diretorio";
 import { carregarEnderecosLocais, salvarEnderecosLocais, type EnderecoEntrega } from "@/lib/enderecos";
 import { Ajudante, LocalEntrega, Motorista, PlacaVeiculo } from "@/components/Identificacao";
 import { LeitorDanfe, type ResultadoLeitura } from "@/components/LeitorDanfe";
@@ -473,6 +474,7 @@ function App() {
     { valor: "novo", rotulo: "Cadastro", Icone: Plus },
     { valor: "lista", rotulo: "Registros", Icone: ClipboardList },
     { valor: "listas", rotulo: "Listas", Icone: Users },
+    { valor: "diretorio", rotulo: "Diretório", Icone: Contact },
     { valor: "enderecos", rotulo: "Endereços", Icone: MapIcon },
     { valor: "roteirizacao", rotulo: "Roteirização", Icone: RouteIcon },
     { valor: "logs", rotulo: "Logs", Icone: ScrollText },
@@ -608,6 +610,7 @@ function App() {
           }} />
         </TabsContent>
         <TabsContent value="listas"><GerenciarListas listas={listas} onChange={mudarListas} /></TabsContent>
+        <TabsContent value="diretorio"><Diretorio /></TabsContent>
         <TabsContent value="enderecos"><Enderecos enderecos={enderecos} setEnderecos={setEnderecos} listas={listas} onAdicionarLocal={(valor) => adicionarNaLista("local", valor)} /></TabsContent>
         <TabsContent value="roteirizacao"><Roteirizacao enderecos={enderecos} viagens={viagens} onIrParaEnderecos={() => setTab("enderecos")} /></TabsContent>
         <TabsContent value="logs"><Suspense fallback={<Carregando />}><Logs ativo={tab === "logs"} /></Suspense></TabsContent>

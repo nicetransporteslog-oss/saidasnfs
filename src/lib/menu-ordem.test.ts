@@ -11,6 +11,7 @@ describe("ordem do menu", () => {
       "notas",
       "lista",
       "listas",
+      "diretorio",
       "enderecos",
       "roteirizacao",
       "logs",
@@ -26,6 +27,7 @@ describe("ordem do menu", () => {
       "novo",
       "lista",
       "listas",
+      "diretorio",
       "enderecos",
       "roteirizacao",
     ]);
