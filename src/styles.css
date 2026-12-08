@@ -1679,6 +1679,10 @@ div.cartao-azul-corpo .vidro-campo,
   --sidebar-border: color-mix(in oklab, var(--azul-claro) 36%, var(--marinho));
   --ring: color-mix(in oklab, var(--azul-claro) 55%, var(--marinho));
   --gradient-glass: linear-gradient(135deg, color-mix(in oklab, var(--azul-claro) 46%, var(--marinho)), color-mix(in oklab, var(--azul-claro) 16%, var(--marinho)) 72%);
+  /* Vidro translúcido da barra lateral e do informativo: deixa o fundo aparecer. */
+  --gradient-vidro:
+    linear-gradient(155deg, rgba(137, 207, 240, 0.20), rgba(137, 207, 240, 0.05) 48%, transparent 72%),
+    linear-gradient(160deg, rgba(17, 34, 54, 0.68), rgba(9, 18, 31, 0.54));
   --gradient-campo: linear-gradient(135deg, var(--branco-suave), var(--lilas-suave));
   --shadow-glass: 0 14px 34px -24px color-mix(in oklab, var(--marinho) 48%, transparent), inset 0 1px 0 color-mix(in oklab, var(--branco-suave) 25%, transparent);
 }
@@ -1713,15 +1717,15 @@ html .app-casca {
   background: linear-gradient(155deg, var(--background) 55%, color-mix(in oklab, var(--lilas) 9%, var(--background)));
 }
 html .barra-lateral-card, html .aviso-sp {
-  background: var(--gradient-glass);
-  border-color: color-mix(in oklab, var(--azul-claro) 42%, transparent);
+  background: var(--gradient-vidro);
+  border-color: color-mix(in oklab, var(--azul-claro) 55%, transparent);
   box-shadow: var(--shadow-glass);
 }
 html .barra-lateral-card::before, html .aviso-sp::before {
-  background: linear-gradient(155deg, color-mix(in oklab, var(--azul-claro) 14%, transparent), transparent 55%);
+  background: linear-gradient(155deg, color-mix(in oklab, var(--azul-claro) 18%, transparent), transparent 55%);
 }
 html .barra-lateral-card [role="tablist"].app-nav {
-  background: var(--gradient-glass) !important;
+  background: var(--gradient-vidro) !important;
   border-color: var(--sidebar-border) !important;
 }
 html .app-nav-indicador, html.tema-claro .app-nav-indicador {
