@@ -1820,37 +1820,190 @@ html .app-nav [role="tab"][data-state="active"] svg,
 html.tema-claro .app-nav [role="tab"][data-state="active"] svg { color: var(--marinho) !important; }
 
 /* ==========================================================================
-   Filtros do painel: mesmo vidro escuro da barra lateral e do informativo,
-   com textos brancos. Só aparência — filtros e ações continuam iguais.
+   Liquid Glass branco (tema claro): superfícies de vidro leitoso com brilho
+   especular, borda azul-clara e textos marinho. O tema escuro continua com o
+   vidro azul-marinho definido acima.
    ========================================================================== */
-.filtros-vidro :is(.vidro-azul, .vidro-campo) {
-  background-color: rgba(137, 207, 240, 0.08) !important;
+html.tema-claro {
+  --gradient-vidro-branco:
+    radial-gradient(120% 70% at 12% 0%, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0) 62%),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.62) 48%, rgba(255, 255, 255, 0.72)),
+    linear-gradient(155deg, rgba(137, 207, 240, 0.22), rgba(137, 207, 240, 0.04) 55%, rgba(137, 207, 240, 0.16));
+  --sombra-vidro-branco:
+    0 26px 60px -38px rgba(11, 42, 74, 0.48),
+    0 2px 8px -5px rgba(11, 42, 74, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0 rgba(137, 207, 240, 0.30);
+}
+
+/* Fundo com brilhos suaves: dá ao vidro branco algo para refratar. */
+html.tema-claro .app-casca {
+  background:
+    radial-gradient(50% 38% at 4% 0%, rgba(137, 207, 240, 0.35), transparent 70%),
+    radial-gradient(42% 30% at 100% 4%, rgba(137, 207, 240, 0.20), transparent 72%),
+    radial-gradient(45% 35% at 88% 100%, rgba(190, 170, 255, 0.18), transparent 72%),
+    linear-gradient(155deg, #f8fbfe 0%, #eef4fa 58%, #f4f6f9 100%);
+}
+
+/* Barra lateral e informativo: branco leitoso, borda luminosa e leve azul. */
+html.tema-claro .barra-lateral-card,
+html.tema-claro .aviso-sp {
+  background: var(--gradient-vidro-branco);
+  border-color: rgba(137, 207, 240, 0.55);
+  box-shadow: var(--sombra-vidro-branco);
+  color: var(--marinho);
+}
+html.tema-claro .barra-lateral-card::before,
+html.tema-claro .aviso-sp::before {
+  background:
+    radial-gradient(110% 70% at 8% 0%, rgba(255, 255, 255, 0.98), transparent 64%),
+    radial-gradient(90% 60% at 100% 100%, rgba(137, 207, 240, 0.20), transparent 70%);
+}
+
+/* Textos da barra lateral sobre o vidro branco. */
+html.tema-claro .barra-lateral-card { color: var(--marinho); }
+html.tema-claro .barra-lateral-card p { color: inherit; }
+html.tema-claro .barra-lateral-card .text-muted-foreground,
+html.tema-claro .barra-lateral-card button.text-muted-foreground { color: var(--muted-foreground) !important; }
+html.tema-claro .barra-lateral-card button:hover { color: var(--marinho) !important; }
+html.tema-claro .barra-lateral-card .text-neon-blue { color: var(--marinho) !important; }
+
+/* Itens do menu: transparentes no vidro; hover e item ativo em pílula azul. */
+html.tema-claro .barra-lateral-card [role="tablist"].app-nav {
+  background: rgba(255, 255, 255, 0.55) !important;
+  border-color: rgba(137, 207, 240, 0.45) !important;
+  backdrop-filter: blur(22px) saturate(180%);
+}
+html.tema-claro .barra-lateral-card [role="tablist"].app-nav [role="tab"] {
+  color: var(--marinho) !important;
+}
+html.tema-claro .barra-lateral-card .app-nav [role="tab"]:not([data-state="active"]) {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--marinho) !important;
+}
+html.tema-claro .barra-lateral-card .app-nav [role="tab"]:not([data-state="active"]):hover {
+  background: rgba(255, 255, 255, 0.58) !important;
+  border-color: rgba(137, 207, 240, 0.50) !important;
+  color: var(--marinho) !important;
+  backdrop-filter: blur(12px) saturate(160%);
+}
+html.tema-claro .app-nav-indicador {
+  background: linear-gradient(135deg, rgba(137, 207, 240, 0.55), rgba(255, 255, 255, 0.85));
+  border-color: rgba(137, 207, 240, 0.90);
+  box-shadow: 0 10px 24px -14px rgba(11, 42, 74, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+@media (min-width: 768px) {
+  html.tema-claro .barra-lateral-card [role="tablist"].app-nav {
+    background: transparent !important;
+    border-color: transparent !important;
+  }
+  html.tema-claro .app-nav { scrollbar-color: rgba(11, 42, 74, 0.24) transparent; }
+  html.tema-claro .app-nav::-webkit-scrollbar-thumb { background: rgba(11, 42, 74, 0.24); }
+
+  /* Rodapé: ações secundárias em vidro branco; "Encerrar sessão" segue azul-marinho. */
+  html.tema-claro .barra-lateral-rodape > div > :is(button, a) {
+    color: var(--marinho);
+    background: rgba(255, 255, 255, 0.52);
+    border-color: rgba(137, 207, 240, 0.42);
+    backdrop-filter: blur(14px) saturate(160%);
+  }
+  html.tema-claro .barra-lateral-rodape > div > :is(button, a):hover {
+    color: var(--marinho);
+    background: rgba(137, 207, 240, 0.22);
+    border-color: var(--azul-claro);
+  }
+}
+
+/* Cabeçalho móvel: faixa de vidro branco em vez do marinho sólido. */
+html.tema-claro .app-casca > header {
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--marinho);
+  border-bottom: 1px solid rgba(137, 207, 240, 0.35);
+  box-shadow: 0 14px 30px -24px rgba(11, 42, 74, 0.35);
+  backdrop-filter: blur(22px) saturate(180%);
+}
+html.tema-claro .app-casca > header h1 { color: var(--marinho) !important; }
+html.tema-claro .app-casca > header p { color: var(--muted-foreground) !important; }
+html.tema-claro .app-casca > header button { color: var(--marinho); }
+html.tema-claro .app-casca > header img {
+  background: rgba(255, 255, 255, 0.55);
+  border-color: rgba(137, 207, 240, 0.45);
+}
+
+/* Informativo SP: textos escuros sobre o vidro branco. */
+html.tema-claro .aviso-sp > div:first-child > h2 { color: var(--marinho) !important; }
+html.tema-claro .aviso-sp > div:first-child > span { color: var(--muted-foreground) !important; }
+html.tema-claro .aviso-sp > p { color: var(--muted-foreground) !important; }
+html.tema-claro .aviso-sp > p svg { color: var(--azul-claro) !important; }
+html.tema-claro .aviso-sp :is(.border-b, .border-t) { border-color: rgba(137, 207, 240, 0.35) !important; }
+
+/* Filtros do painel em vidro branco, com texto marinho. */
+html.tema-claro .filtros-vidro :is(.vidro-azul, .vidro-campo) {
+  background-color: rgba(255, 255, 255, 0.55) !important;
+  background-image: var(--gradient-vidro-branco) !important;
+  border-color: rgba(137, 207, 240, 0.55) !important;
+  color: var(--marinho) !important;
+  box-shadow: var(--sombra-vidro-branco) !important;
+  backdrop-filter: blur(18px) saturate(170%);
+}
+html.tema-claro .filtros-vidro :is(.vidro-azul, .vidro-campo):hover {
+  background-color: rgba(255, 255, 255, 0.78) !important;
+  border-color: var(--azul-claro) !important;
+}
+html.tema-claro .filtros-vidro :is(.vidro-azul, .vidro-campo) .text-muted-foreground {
+  color: var(--muted-foreground) !important;
+}
+html.tema-claro .filtros-vidro :is(.vidro-azul, .vidro-campo)::placeholder {
+  color: var(--muted-foreground) !important;
+}
+html.tema-claro .filtros-vidro .relative > button.text-muted-foreground {
+  color: var(--marinho) !important;
+}
+html.tema-claro .filtros-vidro :is(.vidro-azul, .vidro-campo) .bg-primary {
+  background-color: color-mix(in oklab, var(--azul-claro) 80%, white) !important;
+  color: var(--marinho) !important;
+}
+.filtros-vidro :is(.vidro-azul, .vidro-campo):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Tema escuro: os filtros mantêm o vidro azul-marinho com texto claro. */
+html:not(.tema-claro) .filtros-vidro :is(.vidro-azul, .vidro-campo) {
+  background-color: rgba(137, 207, 240, 0.10) !important;
   background-image: var(--gradient-vidro) !important;
   border-color: color-mix(in oklab, var(--azul-claro) 55%, transparent) !important;
   color: var(--branco-suave) !important;
   box-shadow: var(--shadow-glass) !important;
   backdrop-filter: blur(16px) saturate(150%);
 }
-.filtros-vidro :is(.vidro-azul, .vidro-campo):hover {
-  background-color: rgba(137, 207, 240, 0.16) !important;
+html:not(.tema-claro) .filtros-vidro :is(.vidro-azul, .vidro-campo):hover {
+  background-color: rgba(137, 207, 240, 0.18) !important;
   border-color: var(--azul-claro) !important;
 }
-.filtros-vidro :is(.vidro-azul, .vidro-campo) .text-muted-foreground {
+html:not(.tema-claro) .filtros-vidro :is(.vidro-azul, .vidro-campo) .text-muted-foreground {
   color: rgba(231, 243, 252, 0.82) !important;
 }
-.filtros-vidro :is(.vidro-azul, .vidro-campo)::placeholder {
+html:not(.tema-claro) .filtros-vidro :is(.vidro-azul, .vidro-campo)::placeholder {
   color: rgba(231, 243, 252, 0.72) !important;
 }
-/* Ícone do calendário fica fora do input, mas dentro do campo de data. */
-.filtros-vidro .relative > button.text-muted-foreground {
+html:not(.tema-claro) .filtros-vidro .relative > button.text-muted-foreground {
   color: rgba(231, 243, 252, 0.86) !important;
 }
-/* Itens escolhidos nas listas: pílula azul-clara com texto marinho. */
-.filtros-vidro :is(.vidro-azul, .vidro-campo) .bg-primary {
+html:not(.tema-claro) .filtros-vidro :is(.vidro-azul, .vidro-campo) .bg-primary {
   background-color: color-mix(in oklab, var(--azul-claro) 86%, white) !important;
   color: var(--marinho) !important;
 }
-.filtros-vidro :is(.vidro-azul, .vidro-campo):focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+
+/* Cartões brancos: brilho de vidro no topo e sombra mais suave. */
+html.tema-claro div.cartao-azul.cartao-painel > .cartao-azul-cabecalho {
+  background: linear-gradient(110deg, rgba(137, 207, 240, 0.14), rgba(255, 255, 255, 0.96) 72%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+html.tema-claro div.cartao-azul.cartao-painel {
+  box-shadow:
+    0 24px 55px -44px rgba(11, 42, 74, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 0 0 1px rgba(137, 207, 240, 0.10) !important;
 }
