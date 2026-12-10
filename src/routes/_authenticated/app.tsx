@@ -33,7 +33,7 @@ import { Ajudante, LocalEntrega, Motorista, PlacaVeiculo } from "@/components/Id
 import { LeitorDanfe, type ResultadoLeitura } from "@/components/LeitorDanfe";
 import { adicionarCodigo } from "@/lib/codigos-barras";
 import { chaveResumida, correspondeRazaoSocial, mapearDanfeParaNota, primeirasPalavras, soDigitos } from "@/lib/danfe";
-import { pesoPorProduto, atualizarViagens, pesoPorDia, pesoPorCaminhao, pesoViagem, diferencaViagem, kgComSinal, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, abastecimentoAcumulado, pesoProdutoMesVeiculo, pesoProdutoLocal, veiculosMaisViagens, normalizarLista, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, situacoesNota, aplicarSituacoesNota, semNumeroNF, type Listas, type Viagem, type NF, type Abastecimento, type CodigoBarras, type TipoDocumento } from "@/lib/viagens";
+import { pesoPorProduto, atualizarViagens, pesoPorCaminhao, pesoViagem, diferencaViagem, kgComSinal, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, normalizarLista, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, situacoesNota, aplicarSituacoesNota, semNumeroNF, type Listas, type Viagem, type NF, type Abastecimento, type CodigoBarras, type TipoDocumento } from "@/lib/viagens";
 
 /** Módulos pesados carregados sob demanda: gráficos, fichas e logs não travam o primeiro render. */
 const DashboardExpedicao = lazy(() => import("@/components/DashboardExpedicao"));
@@ -54,6 +54,20 @@ const CHAVE_ULTIMO_CADASTRO = "nc-ultimo-cadastro";
 const carregarUltimoCadastro = (): string => {
   try { return localStorage.getItem(CHAVE_ULTIMO_CADASTRO) ?? ""; }
   catch { return ""; }
+};
+
+/**
+ * A unificação de nomes percorre todos os motoristas e locais com comparação
+ * aproximada; é útil, mas pesada. Guardamos a data da última execução para não
+ * atrasar o carregamento dos KPIs a cada visita.
+ */
+const CHAVE_UNIFICACAO_NOMES = "nc-unificacao-nomes-em";
+const INTERVALO_UNIFICACAO_MS = 24 * 60 * 60 * 1000;
+const precisaUnificarNomes = (): boolean => {
+  try {
+    const ultimo = Number(localStorage.getItem(CHAVE_UNIFICACAO_NOMES) ?? "0");
+    return !ultimo || Date.now() - ultimo > INTERVALO_UNIFICACAO_MS;
+  } catch { return true; }
 };
 
 export const Route = createFileRoute("/_authenticated/app")({
@@ -240,7 +254,7 @@ function CartaoViagemPainel({ v }: { v: Viagem }) {
           {campo("Entrada", kg(v.entrada))}
           {campo("Saída", kg(v.saida))}
           {campo("Peso líquido", kg(pesoLiquido(v)))}
-          {campo("Diferença", <span className={diferenca >= 0 ? "text-blue-500" : "text-red-500"}>{kgComSinal(diferenca)}</span>)}
+          {campo("Diferença", <span className={diferenca >= 0 ? "text-primary" : "text-red-500"}>{kgComSinal(diferenca)}</span>)}
         </div>
         <div className="grid grid-cols-2 gap-x-3 gap-y-1 border-t pt-2 sm:grid-cols-4 lg:grid-cols-8">
           {mini("Paletes", String(v.paletes || 0))}
@@ -305,11 +319,30 @@ function App() {
   useEffect(() => {
     meuPapel().then((p) => { setAdmin(p === "admin"); setSemAcesso(p === null); });
     supabase.auth.getSession().then(({ data }) => setUsuario(emailParaUsuario(data.session?.user.email ?? "")));
-    /** Unifica grafias antigas uma vez e só depois carrega a interface. */
-    void unificarNomesNuvem().then(recarregarDados).catch(recarregarDados);
-    const aoFocar = () => recarregarDados();
+    /** Primeiro carrega os dados e libera os KPIs; a unificação de nomes vem depois. */
+    recarregarDados();
+    const unificarEmSegundoPlano = () => {
+      if (!precisaUnificarNomes()) return;
+      void unificarNomesNuvem()
+        .then((resultado) => {
+          try { localStorage.setItem(CHAVE_UNIFICACAO_NOMES, String(Date.now())); } catch { /* sem armazenamento local */ }
+          if (resultado.viagens || resultado.listas) recarregarDados();
+        })
+        .catch(() => { /* mantém o que já foi carregado */ });
+    };
+    const tarefaOciosa = window.setTimeout(unificarEmSegundoPlano, 1500);
+    let ultimoFoco = Date.now();
+    const aoFocar = () => {
+      const agora = Date.now();
+      if (agora - ultimoFoco < 20_000) return;
+      ultimoFoco = agora;
+      recarregarDados();
+    };
     window.addEventListener("focus", aoFocar);
-    return () => window.removeEventListener("focus", aoFocar);
+    return () => {
+      window.removeEventListener("focus", aoFocar);
+      window.clearTimeout(tarefaOciosa);
+    };
   }, []);
   useEffect(() => { listasRef.current = listas; }, [listas]);
   useEffect(() => { salvarEnderecosLocais(enderecos); }, [enderecos]);
@@ -468,7 +501,7 @@ function App() {
   if (semAcesso) return <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-4 text-center"><p>Seu acesso ao app foi desativado. Fale com o administrador.</p><Button onClick={sair}>Sair</Button></div>;
 
   /** Aba do menu: botão no rodapé no celular e linha alinhada na sidebar no desktop. */
-  const classeAba = "h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white md:h-8 md:shrink-0 md:flex-row md:items-center md:justify-start md:gap-2 md:whitespace-nowrap md:rounded-lg md:px-2.5 md:text-[14px] md:font-bold md:text-[#334155] data-[state=active]:border-[#9cc8e3] data-[state=active]:bg-[#c6e0f0] data-[state=active]:text-[#0b2a4a]";
+  const classeAba = "h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white md:h-8 md:shrink-0 md:flex-row md:items-center md:justify-start md:gap-2 md:whitespace-nowrap md:rounded-lg md:px-2.5 md:text-[14px] md:font-bold md:text-[#2c3b37] data-[state=active]:border-[#7fd9c9] data-[state=active]:bg-[#d7f2ec] data-[state=active]:text-[#10201d]";
   const abasMenu = [
     { valor: "dash", rotulo: "Painel", Icone: LayoutDashboard },
     { valor: "kanban", rotulo: "Kanban Frota", Icone: Kanban },
@@ -512,7 +545,7 @@ function App() {
         </div>
         <div className="hazard" />
       </header>
-      <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); recarregarDados(); }} className="mx-auto w-full max-w-[1920px] px-3 pt-4 sm:px-5 lg:px-8 md:flex md:h-full md:min-h-0 md:flex-col md:overflow-hidden md:pb-4">
+      <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); }} className="mx-auto w-full max-w-[1920px] px-3 pt-4 sm:px-5 lg:px-8 md:flex md:h-full md:min-h-0 md:flex-col md:overflow-hidden md:pb-4">
         <div className="flex w-full flex-col items-stretch gap-4 md:h-full md:min-h-0 md:flex-row lg:gap-6">
           <aside className={`w-full transition-[width] duration-300 ease-out md:shrink-0 ${menuRecolhido ? "md:w-[5.5rem]" : "md:w-56 lg:w-60"}`}>
             <div className="barra-lateral-card md:flex md:h-full md:min-h-0 md:flex-col md:gap-2 md:overflow-hidden md:p-3">
@@ -634,31 +667,16 @@ function Dashboard({ vs, listas, motoristas, locaisViagem, abastecimentosLimpos,
   const [dia, setDia] = useState<string | null>(null);
   const [longa, setLonga] = useState("todas");
   const [motorista, setMotorista] = useState("todos");
-  const conc = concluidas(vs);
-  const produtos = normalizarLista([...listas.produto, ...pesoPorProduto(conc).map((p) => p.produto)]);
-  const locais = normalizarLista([...listas.local, ...conc.flatMap((v) => v.nfs.map((n) => n.local))]);
-  const motoristasDisponiveis = normalizarLista([...motoristas, ...conc.map((v) => v.motorista)]);
-  const base = conc.filter((v) => (mes === "todos" || v.data.startsWith(mes)) && (cam === "todos" || v.veiculo.toUpperCase().includes(cam.toUpperCase().trim())) && (produto === "todos" || (v.produto.trim().toUpperCase() || "SEM PRODUTO").includes(produto.toUpperCase().trim())) && (local === "todos" || v.nfs.some((n) => n.local.trim().toUpperCase() === local))
+  const conc = useMemo(() => concluidas(vs), [vs]);
+  const produtos = useMemo(() => normalizarLista([...listas.produto, ...pesoPorProduto(conc).map((p) => p.produto)]), [listas.produto, conc]);
+  const locais = useMemo(() => normalizarLista([...listas.local, ...conc.flatMap((v) => v.nfs.map((n) => n.local))]), [listas.local, conc]);
+  const motoristasDisponiveis = useMemo(() => normalizarLista([...motoristas, ...conc.map((v) => v.motorista)]), [motoristas, conc]);
+  const base = useMemo(() => conc.filter((v) => (mes === "todos" || v.data.startsWith(mes)) && (cam === "todos" || v.veiculo.toUpperCase().includes(cam.toUpperCase().trim())) && (produto === "todos" || (v.produto.trim().toUpperCase() || "SEM PRODUTO").includes(produto.toUpperCase().trim())) && (local === "todos" || v.nfs.some((n) => n.local.trim().toUpperCase() === local))
     && (longa === "todas" || (longa === "longas") === !!v.viagemLonga)
-    && (motorista === "todos" || (v.motorista.trim().toUpperCase() || "SEM INFORMAÇÃO") === motorista));
-  const porDia = pesoPorDia(base);
-  const dias = [...new Set(base.map((v) => v.data))].sort().reverse();
-  const filtrado = dia ? base.filter((v) => v.data === dia) : base;
-  const porCam = pesoPorCaminhao(filtrado);
-  const todosCam = normalizarLista([...listas.veiculo, ...pesoPorCaminhao(conc).map((c) => formatarPlaca(c.veiculo))]);
-  const total = filtrado.reduce((s, v) => s + pesoViagem(v), 0);
-  const nfs = filtrado.reduce((s, v) => s + nfsValidas(v).length, 0);
-  const abastecimentos = abastecimentoAcumulado(base);
-  const pesoProdMesVeic = pesoProdutoMesVeiculo(base);
-  const totalAbastecido = abastecimentos.reduce((s, a) => s + a.valor, 0);
-  const totalLitros = abastecimentos.reduce((s, a) => s + a.litros, 0);
-  const totalPesoAcumulado = pesoProdMesVeic.reduce((s, p) => s + p.peso, 0);
-  const pesoProdLocal = pesoProdutoLocal(filtrado);
-  const totalPesoProdLocal = pesoProdLocal.reduce((s, p) => s + p.peso, 0);
-  const rankVeiculos = veiculosMaisViagens(filtrado);
-
-  const veiculoFoco = (cam !== "todos" ? porCam.find((c) => c.veiculo === cam) : null) ?? porCam[0];
-  const pesoExibido = veiculoFoco?.peso ?? 0;
+    && (motorista === "todos" || (v.motorista.trim().toUpperCase() || "SEM INFORMAÇÃO") === motorista)), [conc, mes, cam, produto, local, longa, motorista]);
+  const dias = useMemo(() => [...new Set(base.map((v) => v.data))].sort().reverse(), [base]);
+  const filtrado = useMemo(() => dia ? base.filter((v) => v.data === dia) : base, [base, dia]);
+  const todosCam = useMemo(() => normalizarLista([...listas.veiculo, ...pesoPorCaminhao(conc).map((c) => formatarPlaca(c.veiculo))]), [listas.veiculo, conc]);
 
   return (
     <div className="space-y-4">
@@ -1001,13 +1019,13 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, onModoD
               <div className="space-y-0.5"><Label className="text-[11px]">Peso estabelecido (kg)</Label><Input className="h-9" type="number" inputMode="decimal" value={f.pesoEstabelecido || ""} onChange={(e) => set("pesoEstabelecido", Number(e.target.value))} placeholder="0" /></div>
               <div className="space-y-0.5 rounded border border-primary/30 bg-card px-2 py-1">
                 <span className="block text-[10px] font-black uppercase tracking-wide text-muted-foreground">Saldo quantidade</span>
-                <p className={`font-display text-xl font-black ${saldoQtde > 0 ? "text-blue-600" : saldoQtde < 0 ? "text-red-600" : "text-foreground"}`}>{fmtComSinal(saldoQtde)}</p>
+                <p className={`font-display text-xl font-black ${saldoQtde > 0 ? "text-primary" : saldoQtde < 0 ? "text-red-600" : "text-foreground"}`}>{fmtComSinal(saldoQtde)}</p>
               </div>
               <div className="space-y-0.5 rounded border border-primary/30 bg-card px-2 py-1">
                 <span className="block text-[10px] font-black uppercase tracking-wide text-muted-foreground">Saldo peso</span>
-                <p className={`font-display text-xl font-black ${saldoPeso > 0 ? "text-blue-600" : saldoPeso < 0 ? "text-red-600" : "text-foreground"}`}>{kgSaldo(saldoPeso)}</p>
+                <p className={`font-display text-xl font-black ${saldoPeso > 0 ? "text-primary" : saldoPeso < 0 ? "text-red-600" : "text-foreground"}`}>{kgSaldo(saldoPeso)}</p>
               </div>
-              <p className="text-[10px] text-muted-foreground sm:col-span-2 xl:col-span-4">Azul = acima do estabelecido · vermelho = abaixo · zerado = sem saldo</p>
+              <p className="text-[10px] text-muted-foreground sm:col-span-2 xl:col-span-4">Verde = acima do estabelecido · vermelho = abaixo · zerado = sem saldo</p>
             </div>
           </div>
 
@@ -1140,9 +1158,9 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
 
 
   const meses = useMemo(() => [...new Set(vs.map((v) => v.data.slice(0, 7)))].sort().reverse(), [vs]);
-  const sugestoesNf = vs.flatMap((v) => v.nfs.map((n) => n.nf));
-  const sugestoesVeiculo = ordenarAlfabetico([...new Set([...vs.map((v) => formatarPlaca(v.veiculo)), ...listas.veiculo].filter(Boolean))]);
-  const sugestoesLocal = ordenarAlfabetico([...new Set([...vs.flatMap((v) => v.nfs.map((n) => n.local)), ...listas.local].filter(Boolean))]);
+  const sugestoesNf = useMemo(() => vs.flatMap((v) => v.nfs.map((n) => n.nf)), [vs]);
+  const sugestoesVeiculo = useMemo(() => ordenarAlfabetico([...new Set([...vs.map((v) => formatarPlaca(v.veiculo)), ...listas.veiculo].filter(Boolean))]), [vs, listas.veiculo]);
+  const sugestoesLocal = useMemo(() => ordenarAlfabetico([...new Set([...vs.flatMap((v) => v.nfs.map((n) => n.local)), ...listas.local].filter(Boolean))]), [vs, listas.local]);
 
   const colunas: ColunaRegistro[] = useMemo(() => [
     {
@@ -1185,7 +1203,7 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
       chave: "diferenca", rotulo: "Diferença", largura: 100, alinhar: "right", valor: (v) => kgComSinal(diferencaViagem(v)), ordenar: (v) => diferencaViagem(v),
       render: (v) => {
         const d = diferencaViagem(v);
-        return <span className={`whitespace-nowrap font-bold ${d >= 0 ? "text-blue-600 dark:text-blue-400" : "text-red-600 dark:text-red-400"}`}>{kgComSinal(d)}</span>;
+        return <span className={`whitespace-nowrap font-bold ${d >= 0 ? "text-primary" : "text-red-600 dark:text-red-400"}`}>{kgComSinal(d)}</span>;
       },
     },
   ], [ultimoId]);

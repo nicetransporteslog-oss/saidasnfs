@@ -54,8 +54,8 @@ export const CHAVE_TIPOS_PROGRAMACAO = "nc-programacao-tipos-v1";
 export const CHAVE_DIAS_PROGRAMACAO = "nc-programacao-dias-v1";
 
 export const TIPOS_PROGRAMACAO_PADRAO: TipoProgramacao[] = [
-  { id: "DIRETA", nome: "DIRETA", fundo: "#0b2a4a", texto: "#ffffff", padrao: true },
-  { id: "DISTRIBUICAO", nome: "DISTRIBUICAO", fundo: "#1d4ed8", texto: "#ffffff", padrao: true },
+  { id: "DIRETA", nome: "DIRETA", fundo: "#10201d", texto: "#ffffff", padrao: true },
+  { id: "DISTRIBUICAO", nome: "DISTRIBUICAO", fundo: "#0f766e", texto: "#ffffff", padrao: true },
   { id: "PROLIND", nome: "PROLIND", fundo: "#166534", texto: "#ffffff", padrao: true },
   { id: "MANUTENCAO", nome: "MANUTENCAO", fundo: "#9f1239", texto: "#ffffff", padrao: true },
 ];

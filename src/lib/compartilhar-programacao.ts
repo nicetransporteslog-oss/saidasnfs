@@ -102,7 +102,7 @@ export async function imagemProgramacao({ data, linhas, tipos }: ProgramacaoComp
   const c = document.createElement("canvas");
   c.width = W; c.height = H;
   const g = c.getContext("2d")!;
-  const azul = "#0b2a4a";
+  const azul = "#10201d";
   const borda = "#cbd5e1";
   const cinza = "#475569";
   const M = 18;
@@ -183,7 +183,7 @@ export async function imagemProgramacao({ data, linhas, tipos }: ProgramacaoComp
     const totalPeso = pesoCarregado(linha);
     if (totalPeso > 0) {
       g.textAlign = "right";
-      g.fillStyle = "#1d4ed8";
+      g.fillStyle = "#0f766e";
       g.font = "bold 9px Barlow, sans-serif";
       g.fillText(cortar(g, pesoLegivel(String(totalPeso)), 120), x + larguraTabela - 6, y + 13);
     }
@@ -218,7 +218,7 @@ export async function imagemProgramacao({ data, linhas, tipos }: ProgramacaoComp
       g.fillText(cortar(g, entrega.local, 142), centro, y + 30);
       const kg = pesoLegivel(entrega.peso);
       if (kg) {
-        g.fillStyle = "#1d4ed8";
+        g.fillStyle = "#0f766e";
         g.font = "bold 9px Barlow, sans-serif";
         g.fillText(cortar(g, kg, 142), centro, y + 40);
         g.font = "bold 10px Barlow, sans-serif";

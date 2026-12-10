@@ -65,7 +65,7 @@ export function FichaViagem({ v }: { v: Viagem }) {
         {campo("Peso entrada", kg(v.entrada), true)}
         {campo("Peso saída", kg(v.saida), true)}
         {campo("Peso líquido", kg(pesoLiquido(v)), true)}
-        {campo("Diferença", kgComSinal(diferenca), false, `font-display text-2xl font-black ${diferenca >= 0 ? "text-blue-700" : "text-red-700"}`)}
+        {campo("Diferença", kgComSinal(diferenca), false, `font-display text-2xl font-black ${diferenca >= 0 ? "text-teal-700" : "text-red-700"}`)}
       </div>
 
       <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 border-b-2 pb-2 sm:grid-cols-4 lg:grid-cols-8">

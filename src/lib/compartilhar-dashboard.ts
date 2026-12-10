@@ -65,7 +65,7 @@ export async function imagemPesoPorDia(r: ResumoPesoDia): Promise<Blob> {
 
   // Cabeçalho.
   const cabecalho = g.createLinearGradient(0, 0, W, 130);
-  cabecalho.addColorStop(0, "#2d6cff"); cabecalho.addColorStop(0.58, "#7b2ff7"); cabecalho.addColorStop(1, "#f72585");
+  cabecalho.addColorStop(0, "#0f8b7e"); cabecalho.addColorStop(0.58, "#0b6b61"); cabecalho.addColorStop(1, "#0a4a44");
   g.save();
   caminhoArredondado(g, 0, 0, W, 130, 18);
   g.fillStyle = cabecalho; g.fill();
