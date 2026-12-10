@@ -8,6 +8,7 @@
  */
 
 export type MotoristaCadastro = {
+  id: string;
   nome: string;
   cpf: string;
   cnh: string;
@@ -18,6 +19,7 @@ export type MotoristaCadastro = {
 };
 
 export type CartaoVeiculo = {
+  id: string;
   placa: string;
   senha: string;
   validade: string;
@@ -30,6 +32,7 @@ export type CartaoVeiculo = {
 };
 
 export type PixMotorista = {
+  id: string;
   nome: string;
   pix: string;
   banco: string;
@@ -37,14 +40,23 @@ export type PixMotorista = {
 };
 
 export type FornecedorPagamento = {
+  id: string;
   fornecedor: string;
   banco: string;
   agencia: string;
   conta: string;
 };
 
+/** Conjunto completo do diretório, persistido no navegador. */
+export type DiretorioDados = {
+  motoristas: MotoristaCadastro[];
+  cartoes: CartaoVeiculo[];
+  pix: PixMotorista[];
+  fornecedores: FornecedorPagamento[];
+};
+
 /** Relatório de motoristas: nome, CPF, CNH, validade, código do app, Cobli e placa. */
-export const MOTORISTAS: MotoristaCadastro[] = [
+const MOTORISTAS_SEED: Array<Omit<MotoristaCadastro, "id">> = [
   {
     nome: "Alex Valentin da Silva",
     cpf: "34379612848",
@@ -299,8 +311,13 @@ export const MOTORISTAS: MotoristaCadastro[] = [
   },
 ];
 
+export const MOTORISTAS: MotoristaCadastro[] = MOTORISTAS_SEED.map((motorista, indice) => ({
+  id: `mot-${indice + 1}`,
+  ...motorista,
+}));
+
 /** Cartões e senhas por placa, com código, motorista, PIX, banco e valor. */
-export const CARTOES: CartaoVeiculo[] = [
+const CARTOES_SEED: Array<Omit<CartaoVeiculo, "id">> = [
   {
     placa: "BYY-3J82",
     senha: "8626",
@@ -479,8 +496,13 @@ export const CARTOES: CartaoVeiculo[] = [
   },
 ];
 
+export const CARTOES: CartaoVeiculo[] = CARTOES_SEED.map((cartao, indice) => ({
+  id: `car-${indice + 1}`,
+  ...cartao,
+}));
+
 /** PIX de motoristas que aparecem no relatório de cartões sem placa vinculada. */
-export const PIX_MOTORISTAS: PixMotorista[] = [
+const PIX_MOTORISTAS_SEED: Array<Omit<PixMotorista, "id">> = [
   { nome: "Paulo Victor Leite", pix: "36510339889", banco: "ARBI", valor: 200 },
   { nome: "Vitor Barbosa do Nascimento", pix: "11974371264", banco: "ITAU", valor: null },
   { nome: "Luan Vitor", pix: "52388060869", banco: "BRADESCO", valor: 150 },
@@ -490,8 +512,13 @@ export const PIX_MOTORISTAS: PixMotorista[] = [
   { nome: "Luiz Quiteria de Souza", pix: "luizsouza54@gmail.com", banco: "PICPAY", valor: 150 },
 ];
 
+export const PIX_MOTORISTAS: PixMotorista[] = PIX_MOTORISTAS_SEED.map((pix, indice) => ({
+  id: `pix-${indice + 1}`,
+  ...pix,
+}));
+
 /** Fornecedores e dados bancários para pagamento. */
-export const FORNECEDORES: FornecedorPagamento[] = [
+const FORNECEDORES_SEED: Array<Omit<FornecedorPagamento, "id">> = [
   { fornecedor: "HR Metais", banco: "SANTANDER - 33", agencia: "2154", conta: "130062332" },
   { fornecedor: "MR Metais", banco: "BRADESCO - 237", agencia: "2351", conta: "0000308-5" },
   { fornecedor: "Gales Metais", banco: "SANTANDER - 33", agencia: "733", conta: "130035180" },
@@ -509,7 +536,120 @@ export const FORNECEDORES: FornecedorPagamento[] = [
   { fornecedor: "", banco: "SANTANDER - 33", agencia: "2154", conta: "130063773" },
 ];
 
+export const FORNECEDORES: FornecedorPagamento[] = FORNECEDORES_SEED.map((fornecedor, indice) => ({
+  id: `for-${indice + 1}`,
+  ...fornecedor,
+}));
+
+export const DIRETORIO_CHAVE = "nc-diretorio-v1";
+
+/** Cópia independente dos dados originais, para não compartilhar referências. */
+export const diretorioPadrao = (): DiretorioDados => ({
+  motoristas: MOTORISTAS.map((motorista) => ({ ...motorista })),
+  cartoes: CARTOES.map((cartao) => ({ ...cartao })),
+  pix: PIX_MOTORISTAS.map((pix) => ({ ...pix })),
+  fornecedores: FORNECEDORES.map((fornecedor) => ({ ...fornecedor })),
+});
+
+export const novoIdDiretorio = (prefixo: string) => {
+  try {
+    return `${prefixo}-${crypto.randomUUID()}`;
+  } catch {
+    return `${prefixo}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+  }
+};
+
+const textoLimpo = (valor: unknown) => String(valor ?? "").trim().replace(/\s+/g, " ");
+
+const numeroDoTexto = (valor: unknown): number | null => {
+  const texto = String(valor ?? "").trim();
+  if (!texto) return null;
+  const limpo = texto.replace(/[^\d,.-]/g, "");
+  if (!limpo) return null;
+  const normalizado = limpo.includes(",")
+    ? limpo.replace(/\./g, "").replace(",", ".")
+    : limpo;
+  const numero = Number(normalizado);
+  return Number.isFinite(numero) ? numero : null;
+};
+
+const comId = (valor: unknown, prefixo: string, indice: number) => {
+  const id = textoLimpo((valor as { id?: unknown })?.id);
+  return id || `${prefixo}-${indice + 1}`;
+};
+
+/** Garante formato consistente ao carregar dados antigos ou editados à mão. */
+export function normalizarDiretorio(bruto: unknown): DiretorioDados {
+  const base = diretorioPadrao();
+  const fonte = (bruto ?? {}) as Partial<Record<keyof DiretorioDados, unknown>>;
+  const lista = <T>(valor: unknown, padrao: T[]): T[] =>
+    Array.isArray(valor) ? (valor as T[]) : padrao;
+
+  return {
+    motoristas: lista(fonte.motoristas, base.motoristas).map((motorista, indice) => ({
+      id: comId(motorista, "mot", indice),
+      nome: textoLimpo(motorista.nome),
+      cpf: somenteDigitos(motorista.cpf),
+      cnh: somenteDigitos(motorista.cnh),
+      validadeCnh: textoLimpo(motorista.validadeCnh),
+      codigoApp: textoLimpo(motorista.codigoApp).toLocaleUpperCase("pt-BR"),
+      idCobli: textoLimpo(motorista.idCobli).toLocaleUpperCase("pt-BR"),
+      placa: textoLimpo(motorista.placa).toLocaleUpperCase("pt-BR"),
+    })),
+    cartoes: lista(fonte.cartoes, base.cartoes).map((cartao, indice) => ({
+      id: comId(cartao, "car", indice),
+      placa: textoLimpo(cartao.placa).toLocaleUpperCase("pt-BR"),
+      senha: textoLimpo(cartao.senha),
+      validade: textoLimpo(cartao.validade),
+      cartao: textoLimpo(cartao.cartao),
+      codigo: textoLimpo(cartao.codigo),
+      motorista: textoLimpo(cartao.motorista),
+      pix: textoLimpo(cartao.pix),
+      banco: textoLimpo(cartao.banco).toLocaleUpperCase("pt-BR"),
+      valor: numeroDoTexto(cartao.valor),
+    })),
+    pix: lista(fonte.pix, base.pix).map((pix, indice) => ({
+      id: comId(pix, "pix", indice),
+      nome: textoLimpo(pix.nome),
+      pix: textoLimpo(pix.pix),
+      banco: textoLimpo(pix.banco).toLocaleUpperCase("pt-BR"),
+      valor: numeroDoTexto(pix.valor),
+    })),
+    fornecedores: lista(fonte.fornecedores, base.fornecedores).map((fornecedor, indice) => ({
+      id: comId(fornecedor, "for", indice),
+      fornecedor: textoLimpo(fornecedor.fornecedor),
+      banco: textoLimpo(fornecedor.banco).toLocaleUpperCase("pt-BR"),
+      agencia: textoLimpo(fornecedor.agencia),
+      conta: textoLimpo(fornecedor.conta),
+    })),
+  };
+}
+
+export function carregarDiretorio(): DiretorioDados {
+  try {
+    const salvo = localStorage.getItem(DIRETORIO_CHAVE);
+    if (!salvo) return diretorioPadrao();
+    return normalizarDiretorio(JSON.parse(salvo));
+  } catch {
+    return diretorioPadrao();
+  }
+}
+
+export function salvarDiretorio(dados: DiretorioDados): void {
+  try {
+    localStorage.setItem(DIRETORIO_CHAVE, JSON.stringify(dados));
+  } catch {
+    /* Sem armazenamento local: mantém apenas em memória. */
+  }
+}
+
 const somenteDigitos = (valor: unknown) => String(valor ?? "").replace(/\D/g, "");
+
+/** Remove tudo que não for dígito (usado nos formulários de CPF/CNH). */
+export const apenasDigitos = (valor: unknown) => somenteDigitos(valor);
+
+/** Converte o texto do formulário em valor monetário; vazio vira null. */
+export const valorMonetario = (valor: unknown) => numeroDoTexto(valor);
 
 /** Documentos de 11 dígitos (CPF/CNH) no padrão 000.000.000-00. */
 export const formatarDocumento = (valor: string) => {

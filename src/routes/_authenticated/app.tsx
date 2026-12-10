@@ -28,6 +28,7 @@ import Enderecos from "@/components/Enderecos";
 import Roteirizacao from "@/components/Roteirizacao";
 import Diretorio from "@/components/Diretorio";
 import { carregarEnderecosLocais, salvarEnderecosLocais, type EnderecoEntrega } from "@/lib/enderecos";
+import { carregarDiretorio, salvarDiretorio, type DiretorioDados } from "@/lib/diretorio";
 import { Ajudante, LocalEntrega, Motorista, PlacaVeiculo } from "@/components/Identificacao";
 import { LeitorDanfe, type ResultadoLeitura } from "@/components/LeitorDanfe";
 import { adicionarCodigo } from "@/lib/codigos-barras";
@@ -283,6 +284,7 @@ function App() {
   const [editando, setEditando] = useState<Viagem | null>(null);
   const [listas, setListas] = useState<Listas>(listasPadrao);
   const [enderecos, setEnderecos] = useState<EnderecoEntrega[]>(carregarEnderecosLocais);
+  const [diretorio, setDiretorio] = useState<DiretorioDados>(carregarDiretorio);
   const listasRef = useRef(listas);
   const [admin, setAdmin] = useState(false);
   const [semAcesso, setSemAcesso] = useState(false);
@@ -311,6 +313,7 @@ function App() {
   }, []);
   useEffect(() => { listasRef.current = listas; }, [listas]);
   useEffect(() => { salvarEnderecosLocais(enderecos); }, [enderecos]);
+  useEffect(() => { salvarDiretorio(diretorio); }, [diretorio]);
   useEffect(() => {
     try { localStorage.setItem("nc-menu-recolhido", menuRecolhido ? "1" : "0"); } catch { /* sem armazenamento local */ }
   }, [menuRecolhido]);
@@ -610,7 +613,7 @@ function App() {
           }} />
         </TabsContent>
         <TabsContent value="listas"><GerenciarListas listas={listas} onChange={mudarListas} /></TabsContent>
-        <TabsContent value="diretorio"><Diretorio /></TabsContent>
+        <TabsContent value="diretorio"><Diretorio dados={diretorio} setDados={setDiretorio} /></TabsContent>
         <TabsContent value="enderecos"><Enderecos enderecos={enderecos} setEnderecos={setEnderecos} listas={listas} onAdicionarLocal={(valor) => adicionarNaLista("local", valor)} /></TabsContent>
         <TabsContent value="roteirizacao"><Roteirizacao enderecos={enderecos} viagens={viagens} onIrParaEnderecos={() => setTab("enderecos")} /></TabsContent>
         <TabsContent value="logs"><Suspense fallback={<Carregando />}><Logs ativo={tab === "logs"} /></Suspense></TabsContent>

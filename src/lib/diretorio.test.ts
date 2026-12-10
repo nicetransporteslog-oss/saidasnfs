@@ -4,15 +4,19 @@ import {
   FORNECEDORES,
   MOTORISTAS,
   PIX_MOTORISTAS,
+  apenasDigitos,
   diasAte,
+  diretorioPadrao,
   formatarDocumento,
   mascararCartao,
   mascararConta,
   mascararDocumento,
   mascararPix,
   mascararSenha,
+  normalizarDiretorio,
   resumirValidades,
   situacaoValidade,
+  valorMonetario,
 } from "./diretorio";
 
 const HOJE = new Date(2026, 11, 8);
@@ -77,5 +81,58 @@ describe("conteúdo do diretório", () => {
       if (motorista.cnh) expect(motorista.cnh).toMatch(/^\d{11}$/);
     }
     expect(new Set(CARTOES.map((cartao) => cartao.placa)).size).toBe(CARTOES.length);
+  });
+
+  it("dá um identificador único a cada registro", () => {
+    const ids = [
+      ...MOTORISTAS.map((item) => item.id),
+      ...CARTOES.map((item) => item.id),
+      ...PIX_MOTORISTAS.map((item) => item.id),
+      ...FORNECEDORES.map((item) => item.id),
+    ];
+    expect(ids.every(Boolean)).toBe(true);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("não compartilha referências entre edições e o padrão", () => {
+    const padrao = diretorioPadrao();
+    padrao.motoristas[0]!.nome = "Alterado";
+    expect(MOTORISTAS[0]!.nome).not.toBe("Alterado");
+    expect(diretorioPadrao().motoristas[0]!.nome).toBe(MOTORISTAS[0]!.nome);
+  });
+});
+
+describe("edição dos registros do diretório", () => {
+  it("limpa documentos e converte valores digitados", () => {
+    expect(apenasDigitos("033.806.264-57")).toBe("03380626457");
+    expect(valorMonetario("R$ 1.234,56")).toBe(1234.56);
+    expect(valorMonetario("200")).toBe(200);
+    expect(valorMonetario("")).toBeNull();
+    expect(valorMonetario("abc")).toBeNull();
+  });
+
+  it("recupera dados parciais, gera ids ausentes e normaliza campos", () => {
+    const dados = normalizarDiretorio({
+      motoristas: [{ nome: "  Novo   Motorista ", cpf: "123.456.789-00", placa: "abc1d23" }],
+      cartoes: [{ placa: "abc1d23", valor: "1.234,50" }],
+      pix: [{ nome: "Fulano", pix: "fulano@email.com", valor: "150" }],
+      fornecedores: [{ fornecedor: "Teste", banco: "santander", agencia: "1", conta: "2-3" }],
+    });
+
+    expect(dados.motoristas[0]).toMatchObject({
+      nome: "Novo Motorista",
+      cpf: "12345678900",
+      placa: "ABC1D23",
+    });
+    expect(dados.motoristas[0]!.id).toBe("mot-1");
+    expect(dados.cartoes[0]!.valor).toBe(1234.5);
+    expect(dados.pix[0]!.valor).toBe(150);
+    expect(dados.fornecedores[0]!.banco).toBe("SANTANDER");
+  });
+
+  it("usa os dados padrão quando não há nada salvo", () => {
+    const dados = normalizarDiretorio(null);
+    expect(dados.motoristas).toHaveLength(28);
+    expect(dados.fornecedores).toHaveLength(15);
   });
 });
