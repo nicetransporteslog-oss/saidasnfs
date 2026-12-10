@@ -111,7 +111,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   const preto = "#000000";
   const branco = "#ffffff";
   const amarelo = "#fde047";
-  const vermelho = "#dc2626";
+  const vermelho = "#b91c1c";
   const cinzaTexto = "#1f2937";
   const M = 24;
   const x0 = M;
@@ -176,7 +176,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   campo("Peso entrada", kg(v.entrada), x);
   campo("Peso saída", kg(v.saida), x + passo4);
   campo("Peso líquido", kg(r.liquido), x + passo4 * 2);
-  campo("Diferença", kgComSinal(r.diferenca), x + passo4 * 3, r.diferenca >= 0 ? "#3b82f6" : vermelho, 22);
+  campo("Diferença", kgComSinal(r.diferenca), x + passo4 * 3, r.diferenca >= 0 ? "#1d4ed8" : vermelho, 22);
   y += 30;
   linha(y);
   y += 14;

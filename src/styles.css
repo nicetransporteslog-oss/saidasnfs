@@ -2090,3 +2090,26 @@ html:not(.tema-claro) .filtros-vidro :is(.vidro-azul, .vidro-campo) {
 html:not(.tema-claro) .filtros-vidro :is(.vidro-azul, .vidro-campo):hover {
   background-color: rgba(79, 214, 196, 0.18) !important;
 }
+
+/* ==========================================================================
+   Ficha de viagem clara: reforça o contraste dos rótulos pequenos e das
+   marcações (OK e linhas de assinatura), que herdavam o cinza suave do painel.
+   ========================================================================== */
+div.cartao-azul.ficha-clara .cartao-azul-corpo .text-muted-foreground {
+  color: #334155 !important;
+}
+div.cartao-azul.cartao-painel div.cartao-azul.ficha-clara .cartao-azul-corpo .text-muted-foreground {
+  color: #334155 !important;
+}
+div.cartao-azul.ficha-clara .cartao-azul-corpo .border-current {
+  border-color: currentColor !important;
+}
+div.cartao-azul.ficha-clara .cartao-azul-corpo .linha-assinatura {
+  border-color: #000000 !important;
+}
+div.cartao-azul.cartao-painel div.cartao-azul.ficha-clara .cartao-azul-corpo .border-current {
+  border-color: currentColor !important;
+}
+div.cartao-azul.cartao-painel div.cartao-azul.ficha-clara .cartao-azul-corpo .linha-assinatura {
+  border-color: #000000 !important;
+}
