@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel, unificarNomesNuvem } from "@/lib/viagens-db";
 import { lazy, Suspense, Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Contact, Route as RouteIcon, Scale, Printer, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle, ScanLine, Kanban, CalendarDays, ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronsLeft, ChevronsRight, Map as MapIcon } from "lucide-react";
+import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Contact, Route as RouteIcon, Scale, Printer, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle, ScanLine, Kanban, CalendarDays, ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronsLeft, ChevronsRight, Map as MapIcon, MessagesSquare } from "lucide-react";
 import { toast } from "sonner";
 import { normalizarOrdemMenu, ORDEM_MENU } from "@/lib/menu-ordem";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -37,6 +37,7 @@ import { pesoPorProduto, atualizarViagens, pesoPorCaminhao, pesoViagem, diferenc
 
 /** Módulos pesados carregados sob demanda: gráficos, fichas e logs não travam o primeiro render. */
 const DashboardExpedicao = lazy(() => import("@/components/DashboardExpedicao"));
+const CadastroPerguntas = lazy(() => import("@/components/CadastroPerguntas"));
 const FichaViagem = lazy(() => import("@/components/FichaViagem").then((m) => ({ default: m.FichaViagem })));
 const Logs = lazy(() => import("@/components/Logs").then((m) => ({ default: m.Logs })));
 const Carregando = () => <div className="py-10 text-center text-sm text-muted-foreground" aria-live="polite">Carregando...</div>;
@@ -508,6 +509,7 @@ function App() {
     { valor: "prog", rotulo: "Programação", Icone: CalendarDays },
     { valor: "notas", rotulo: modoOrcamentoAtivo ? "Orçamentos" : "Notas", Icone: ListChecks },
     { valor: "novo", rotulo: "Cadastro", Icone: Plus },
+    { valor: "perguntas", rotulo: "Por perguntas", Icone: MessagesSquare },
     { valor: "lista", rotulo: "Registros", Icone: ClipboardList },
     { valor: "listas", rotulo: "Listas", Icone: Users },
     { valor: "diretorio", rotulo: "Diretório", Icone: Contact },
@@ -549,17 +551,9 @@ function App() {
         <div className="flex w-full flex-col items-stretch gap-4 md:h-full md:min-h-0 md:flex-row lg:gap-6">
           <aside className={`w-full transition-[width] duration-300 ease-out md:shrink-0 ${menuRecolhido ? "md:w-[5.5rem]" : "md:w-56 lg:w-60"}`}>
             <div className="barra-lateral-card md:flex md:h-full md:min-h-0 md:flex-col md:gap-2 md:overflow-hidden md:p-3">
-              <div className={`hidden ${menuRecolhido ? "md:flex flex-col items-center gap-2" : "md:grid grid-cols-[2rem_minmax(0,1fr)_2rem] items-center gap-1 py-2"}`} title="HERA METAIS">
-                <img
-                  src="/logo-hera.png"
-                  alt="HERA METAIS"
-                  className="h-5 w-6 rounded-lg object-contain"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).style.display = "none";
-                  }}
-                />
+              <div className={`hidden ${menuRecolhido ? "md:flex flex-col items-center gap-2" : "md:flex items-center gap-1 py-2"}`} title="HERA METAIS">
                 {!menuRecolhido && (
-                  <div className="min-w-0 text-center">
+                  <div className="min-w-0 flex-1 text-center">
                     <p className="font-display text-xl font-bold uppercase leading-none text-neon-blue">NC Service</p>
                     <p className="mt-1 text-[10px] leading-tight text-muted-foreground">Transportes · Cargas</p>
                   </div>
@@ -572,7 +566,7 @@ function App() {
                   title={menuRecolhido ? "Expandir menu" : "Recolher menu"}
                   aria-label={menuRecolhido ? "Expandir menu" : "Recolher menu"}
                   aria-expanded={!menuRecolhido}
-                  className={`h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground ${menuRecolhido ? "" : "ml-auto"}`}
+                  className="h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground"
                 >
                   {menuRecolhido ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
                 </Button>
@@ -635,6 +629,27 @@ function App() {
           }
           catch (e) { erro(e); throw e; }
         }} /></TabsContent>
+        <TabsContent value="perguntas">
+          <Suspense fallback={<Carregando />}>
+            <CadastroPerguntas
+              listas={listas}
+              viagens={viagens}
+              diasComCadastro={viagens.map((v) => v.data)}
+              onAdicionarLista={adicionarNaLista}
+              onVerRegistros={() => setTab("lista")}
+              onSalvar={async (v) => {
+                await gravarViagem(v);
+                const confirma = await carregarViagens();
+                if (!confirma.some((x) => x.id === v.id)) throw new Error("registro não encontrado após salvar");
+                setVs(confirma.map((x) => ({ ...x, nfs: x.nfs.map((n) => ({ ...n, id: n.id ?? crypto.randomUUID() })) })));
+                sincronizarListasComViagem(v);
+                setUltimoCadastroId(v.id);
+                try { localStorage.setItem(CHAVE_ULTIMO_CADASTRO, v.id); } catch { /* sem armazenamento local */ }
+                void registrarLog("Cadastrou viagem por perguntas", detalhesViagem(v), "CRIACAO");
+              }}
+            />
+          </Suspense>
+        </TabsContent>
         <TabsContent value="lista">
           <Lista vs={viagens} listas={listas} onAdicionarLista={adicionarNaLista} diasComCadastro={viagens.map((v) => v.data)} ultimoId={ultimoCadastroId}
             onEdit={(v) => { setEditando(v); setTab("novo"); window.scrollTo({ top: 0, behavior: "smooth" }); }} onDel={(id) => {

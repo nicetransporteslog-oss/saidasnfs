@@ -1,0 +1,573 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Check, ListChecks, LoaderCircle, RotateCcw } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { CampoData } from "@/components/campos";
+import { normalizarTexto } from "@/lib/danfe";
+import { isoParaBR } from "@/lib/datas";
+import { TIPOS, formatarPlaca, normalizarLista, type Listas, type Viagem } from "@/lib/viagens";
+
+type ChaveLista = "produto" | "veiculo" | "motorista" | "ajudante" | "local" | "faturadaPor";
+
+type Respostas = {
+  data: string;
+  produto: string;
+  veiculo: string;
+  motorista: string;
+  ajudante: string;
+  paletes: string;
+  perfil: string;
+  entrada: string;
+  saida: string;
+  faturadaPor: string;
+  nfNumero: string;
+  nfQtde: string;
+  nfPeso: string;
+  nfLocal1: string;
+  nfLocal2: string;
+  nfTipo: string;
+  nfConcluida: boolean;
+  nfParcial: boolean;
+  nfFaturadaPor: string;
+  nfObs: string;
+  celular: boolean;
+  cartao: boolean;
+  rastreado: boolean;
+  viagemLonga: boolean;
+  nfAcompanhar: boolean;
+  acompanharNumero: string;
+  conferida: boolean;
+};
+
+type TipoPergunta = "data" | "texto" | "numero" | "lista" | "simnao";
+
+type Pergunta = {
+  id: keyof Respostas;
+  grupo: "Viagem" | "Nota fiscal";
+  rotulo: string;
+  tipo: TipoPergunta;
+  chaveLista?: ChaveLista;
+  opcoesFixas?: string[];
+  dica?: string;
+};
+
+const hojeISO = () => new Date().toISOString().slice(0, 10);
+
+const respostasIniciais = (): Respostas => ({
+  data: hojeISO(),
+  produto: "",
+  veiculo: "",
+  motorista: "",
+  ajudante: "",
+  paletes: "",
+  perfil: "",
+  entrada: "",
+  saida: "",
+  faturadaPor: "",
+  nfNumero: "",
+  nfQtde: "",
+  nfPeso: "",
+  nfLocal1: "",
+  nfLocal2: "",
+  nfTipo: "",
+  nfConcluida: false,
+  nfParcial: false,
+  nfFaturadaPor: "",
+  nfObs: "",
+  celular: true,
+  cartao: false,
+  rastreado: true,
+  viagemLonga: false,
+  nfAcompanhar: false,
+  acompanharNumero: "",
+  conferida: false,
+});
+
+const PERGUNTAS: Pergunta[] = [
+  { id: "data", grupo: "Viagem", rotulo: "Qual é a data da viagem?", tipo: "data", dica: "Hoje, automático" },
+  { id: "produto", grupo: "Viagem", rotulo: "Qual é o produto transportado?", tipo: "lista", chaveLista: "produto" },
+  { id: "veiculo", grupo: "Viagem", rotulo: "Qual é a placa do veículo?", tipo: "lista", chaveLista: "veiculo" },
+  { id: "motorista", grupo: "Viagem", rotulo: "Quem é o motorista?", tipo: "lista", chaveLista: "motorista" },
+  { id: "ajudante", grupo: "Viagem", rotulo: "Quem é o ajudante?", tipo: "lista", chaveLista: "ajudante" },
+  { id: "paletes", grupo: "Viagem", rotulo: "Quantos paletes?", tipo: "numero" },
+  { id: "perfil", grupo: "Viagem", rotulo: "Qual é o perfil?", tipo: "texto" },
+  { id: "entrada", grupo: "Viagem", rotulo: "Peso de entrada (kg)", tipo: "numero" },
+  { id: "saida", grupo: "Viagem", rotulo: "Peso de saída (kg)", tipo: "numero" },
+  { id: "faturadaPor", grupo: "Viagem", rotulo: "Faturada por quem?", tipo: "lista", chaveLista: "faturadaPor" },
+  { id: "nfNumero", grupo: "Nota fiscal", rotulo: "Número da nota fiscal", tipo: "texto" },
+  { id: "nfQtde", grupo: "Nota fiscal", rotulo: "Quantidade de peças da NF", tipo: "numero" },
+  { id: "nfPeso", grupo: "Nota fiscal", rotulo: "Peso da NF (kg)", tipo: "numero" },
+  { id: "nfLocal1", grupo: "Nota fiscal", rotulo: "Local de entrega 1", tipo: "lista", chaveLista: "local" },
+  { id: "nfLocal2", grupo: "Nota fiscal", rotulo: "Local de entrega 2", tipo: "lista", chaveLista: "local" },
+  { id: "nfTipo", grupo: "Nota fiscal", rotulo: "Tipo da nota", tipo: "lista", opcoesFixas: TIPOS },
+  { id: "nfConcluida", grupo: "Nota fiscal", rotulo: "A nota está concluída?", tipo: "simnao" },
+  { id: "nfParcial", grupo: "Nota fiscal", rotulo: "A nota é parcial?", tipo: "simnao" },
+  { id: "nfFaturadaPor", grupo: "Nota fiscal", rotulo: "NF faturada por quem?", tipo: "lista", chaveLista: "faturadaPor" },
+  { id: "nfObs", grupo: "Nota fiscal", rotulo: "Observação da nota", tipo: "texto" },
+];
+
+const up = (v: unknown) => String(v ?? "").trim().replace(/\s+/g, " ").toLocaleUpperCase("pt-BR");
+
+/** Converte texto digitado em número, aceitando vírgula ou ponto decimal. */
+const numero = (v: unknown) => {
+  const t = String(v ?? "").trim();
+  if (!t) return 0;
+  const normalizado = t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t;
+  return Number(normalizado) || 0;
+};
+
+const inteiro = (v: unknown) => Math.round(numero(v));
+
+/** Lista suspensa que filtra conforme digita: primeiro quem começa com o termo, depois quem contém. */
+function CampoLista({
+  valor,
+  opcoes,
+  aoMudar,
+  placeholder,
+  autoFocus,
+}: {
+  valor: string;
+  opcoes: string[];
+  aoMudar: (v: string) => void;
+  placeholder?: string;
+  autoFocus?: boolean;
+}) {
+  const [texto, setTexto] = useState(valor);
+  const [aberto, setAberto] = useState(false);
+  const [destaque, setDestaque] = useState(0);
+
+  useEffect(() => {
+    setTexto(valor);
+  }, [valor]);
+
+  const sugestoes = useMemo(() => {
+    const termo = normalizarTexto(texto);
+    const base = opcoes.filter((o) => o && normalizarTexto(o) !== termo);
+    if (!termo) return base.slice(0, 8);
+    const prefixo = base.filter((o) => normalizarTexto(o).startsWith(termo));
+    const contem = base.filter((o) => !prefixo.includes(o) && normalizarTexto(o).includes(termo));
+    return [...prefixo, ...contem].slice(0, 8);
+  }, [texto, opcoes]);
+
+  const escolher = (v: string) => {
+    setTexto(v);
+    aoMudar(v);
+    setAberto(false);
+  };
+
+  return (
+    <div className="relative">
+      <Input
+        value={texto}
+        placeholder={placeholder}
+        autoComplete="off"
+        autoFocus={autoFocus}
+        onChange={(e) => {
+          setTexto(e.target.value);
+          aoMudar(e.target.value);
+          setDestaque(0);
+          setAberto(true);
+        }}
+        onFocus={() => setAberto(true)}
+        onBlur={() => window.setTimeout(() => setAberto(false), 120)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            setAberto(true);
+            setDestaque((d) => Math.min(d + 1, Math.max(0, sugestoes.length - 1)));
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            setDestaque((d) => Math.max(d - 1, 0));
+          } else if (e.key === "Enter" && aberto && sugestoes[destaque]) {
+            e.preventDefault();
+            escolher(sugestoes[destaque]!);
+          } else if (e.key === "Escape") {
+            setAberto(false);
+          }
+        }}
+      />
+      {aberto && sugestoes.length > 0 && (
+        <div className="absolute z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-md border-2 border-border bg-popover p-1 shadow-lg">
+          {sugestoes.map((o, i) => (
+            <button
+              key={o}
+              type="button"
+              className={`block w-full rounded px-2 py-1.5 text-left text-sm ${i === destaque ? "bg-accent text-accent-foreground" : "hover:bg-accent hover:text-accent-foreground"}`}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => escolher(o)}
+            >
+              {o}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function CadastroPerguntas({
+  listas,
+  viagens,
+  diasComCadastro,
+  onAdicionarLista,
+  onSalvar,
+  onVerRegistros,
+}: {
+  listas: Listas;
+  viagens: Viagem[];
+  diasComCadastro: string[];
+  onAdicionarLista: (chave: keyof Listas, valor: string) => void;
+  onSalvar: (v: Viagem) => Promise<void>;
+  onVerRegistros: () => void;
+}) {
+  const [respostas, setRespostas] = useState<Respostas>(respostasIniciais);
+  const [passo, setPasso] = useState(0);
+  const [revisao, setRevisao] = useState(false);
+  const [extras, setExtras] = useState<Record<string, string[]>>({});
+  const [salvando, setSalvando] = useState(false);
+  const [salvo, setSalvo] = useState(false);
+  const topoRef = useRef<HTMLDivElement>(null);
+
+  const definir = (id: keyof Respostas, valor: string | boolean) =>
+    setRespostas((prev) => ({ ...prev, [id]: valor }) as Respostas);
+
+  const opcoesPorChave = useMemo<Record<ChaveLista, string[]>>(() => ({
+    produto: normalizarLista([...listas.produto, ...viagens.map((v) => v.produto)]),
+    veiculo: normalizarLista([...listas.veiculo, ...viagens.map((v) => v.veiculo)]),
+    motorista: normalizarLista([...listas.motorista, ...viagens.map((v) => v.motorista)]),
+    ajudante: normalizarLista([...listas.ajudante, ...viagens.map((v) => v.ajudante)]),
+    local: normalizarLista([...listas.local, ...viagens.flatMap((v) => v.nfs.map((n) => n.local))]),
+    faturadaPor: normalizarLista([
+      ...listas.faturadaPor,
+      ...viagens.map((v) => v.faturadaPor ?? ""),
+      ...viagens.flatMap((v) => v.nfs.map((n) => n.faturadaPor ?? "")),
+    ]),
+  }), [listas, viagens]);
+
+  const opcoesPergunta = (p: Pergunta): string[] => {
+    const proprios = extras[p.id] ?? [];
+    if (p.opcoesFixas) return normalizarLista([...p.opcoesFixas, ...viagens.flatMap((v) => v.nfs.map((n) => n.tipo)), ...proprios]);
+    if (p.chaveLista) return normalizarLista([...opcoesPorChave[p.chaveLista], ...proprios]);
+    return [];
+  };
+
+  const total = PERGUNTAS.length;
+  const progresso = revisao ? 100 : Math.round((passo / total) * 100);
+
+  const proximo = () => {
+    if (passo < total - 1) setPasso(passo + 1);
+    else setRevisao(true);
+    setSalvo(false);
+    topoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const avancar = () => {
+    const p = PERGUNTAS[passo]!;
+    const valor = respostas[p.id];
+    if (p.tipo === "lista" && typeof valor === "string" && valor.trim()) {
+      const existentes = opcoesPergunta(p);
+      if (!existentes.some((o) => normalizarTexto(o) === normalizarTexto(valor))) {
+        if (p.chaveLista) onAdicionarLista(p.chaveLista, valor);
+        else setExtras((prev) => ({ ...prev, [p.id]: [...(prev[p.id] ?? []), valor] }));
+      }
+    }
+    proximo();
+  };
+
+  const voltar = () => {
+    setSalvo(false);
+    if (revisao) {
+      setRevisao(false);
+      setPasso(total - 1);
+    } else {
+      setPasso((p) => Math.max(0, p - 1));
+    }
+    topoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const pular = () => {
+    const p = PERGUNTAS[passo]!;
+    if (p.id === "data") definir("data", hojeISO());
+    else if (typeof respostas[p.id] === "boolean") definir(p.id, false);
+    else definir(p.id, "");
+    proximo();
+  };
+
+  const montarViagem = (): Viagem => {
+    const local = [up(respostas.nfLocal1), up(respostas.nfLocal2)].filter(Boolean);
+    return {
+      id: crypto.randomUUID(),
+      data: respostas.data || hojeISO(),
+      produto: up(respostas.produto),
+      veiculo: formatarPlaca(up(respostas.veiculo)),
+      motorista: up(respostas.motorista),
+      ajudante: up(respostas.ajudante),
+      paletes: inteiro(respostas.paletes),
+      perfil: up(respostas.perfil),
+      entrada: numero(respostas.entrada),
+      saida: numero(respostas.saida),
+      celular: respostas.celular,
+      cartao: respostas.cartao,
+      rastreado: respostas.rastreado,
+      viagemLonga: respostas.viagemLonga,
+      nfAcompanhar: respostas.nfAcompanhar ? up(respostas.acompanharNumero) : "",
+      faturadaPor: up(respostas.faturadaPor),
+      nfs: [
+        {
+          id: crypto.randomUUID(),
+          nf: String(respostas.nfNumero).trim(),
+          qtde: inteiro(respostas.nfQtde),
+          peso: numero(respostas.nfPeso),
+          cliente: "",
+          local: local.join(" / "),
+          tipo: up(respostas.nfTipo) || "ENTREGA 1",
+          conferida: respostas.conferida,
+          concluida: respostas.nfConcluida,
+          parcial: respostas.nfParcial,
+          tipoDocumento: "NOTA",
+          faturadaPor: up(respostas.nfFaturadaPor),
+          obs: String(respostas.nfObs).trim(),
+        },
+      ],
+    };
+  };
+
+  const persistirNovos = () => {
+    const pares: [ChaveLista | null, string][] = [
+      ["produto", respostas.produto],
+      ["veiculo", respostas.veiculo],
+      ["motorista", respostas.motorista],
+      ["ajudante", respostas.ajudante],
+      ["local", respostas.nfLocal1],
+      ["local", respostas.nfLocal2],
+      ["faturadaPor", respostas.faturadaPor],
+      ["faturadaPor", respostas.nfFaturadaPor],
+    ];
+    for (const [chave, valorBruto] of pares) {
+      if (!chave) continue;
+      const valor = valorBruto.trim();
+      if (!valor) continue;
+      if (!opcoesPorChave[chave].some((o) => normalizarTexto(o) === normalizarTexto(valor))) {
+        onAdicionarLista(chave, valor);
+      }
+    }
+  };
+
+  const salvar = async () => {
+    if (salvando) return;
+    persistirNovos();
+    setSalvando(true);
+    try {
+      await onSalvar(montarViagem());
+      setSalvo(true);
+      toast.success("Viagem salva no Saídas");
+      topoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (e) {
+      toast.error("Não foi possível salvar: " + (e instanceof Error ? e.message : "erro"));
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  const reiniciar = () => {
+    setRespostas(respostasIniciais());
+    setPasso(0);
+    setRevisao(false);
+    setExtras({});
+    setSalvo(false);
+    topoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const textoResposta = (p: Pergunta) => {
+    const valor = respostas[p.id];
+    if (typeof valor === "boolean") return valor ? "Sim" : "Não";
+    if (p.tipo === "data") return valor ? isoParaBR(String(valor)) : "(pulado)";
+    const texto = String(valor ?? "").trim();
+    return texto ? texto : "(pulado)";
+  };
+
+  const campoPara = (p: Pergunta, naRevisao: boolean) => {
+    const valor = respostas[p.id];
+    if (p.tipo === "data") {
+      return <CampoData value={String(valor ?? "")} onChange={(iso) => definir(p.id, iso)} diasComCadastro={diasComCadastro} />;
+    }
+    if (p.tipo === "lista") {
+      return (
+        <CampoLista
+          valor={String(valor ?? "")}
+          opcoes={opcoesPergunta(p)}
+          aoMudar={(v) => definir(p.id, v)}
+          placeholder={p.grupo === "Nota fiscal" ? "Digite ou selecione..." : "Digite ou selecione..."}
+          autoFocus={!naRevisao}
+        />
+      );
+    }
+    if (p.tipo === "simnao") {
+      if (naRevisao) {
+        return (
+          <Switch checked={Boolean(valor)} onCheckedChange={(c) => definir(p.id, c)} aria-label={p.rotulo} />
+        );
+      }
+      return (
+        <div className="flex gap-2">
+          {[true, false].map((opcao) => (
+            <Button
+              key={String(opcao)}
+              type="button"
+              size="sm"
+              variant={Boolean(valor) === opcao ? "default" : "outline"}
+              onClick={() => definir(p.id, opcao)}
+            >
+              {opcao ? <Check className="h-4 w-4" /> : null}
+              {opcao ? "Sim" : "Não"}
+            </Button>
+          ))}
+        </div>
+      );
+    }
+    return (
+      <Input
+        value={String(valor ?? "")}
+        placeholder={p.tipo === "numero" ? "0" : "Digite..."}
+        inputMode={p.tipo === "numero" ? "decimal" : "text"}
+        autoFocus={!naRevisao}
+        onChange={(e) => definir(p.id, e.target.value)}
+      />
+    );
+  };
+
+  const campoAutomatico = (rotulo: string, id: keyof Respostas, dica: string) => (
+    <div className="flex items-center justify-between gap-2 rounded-lg border bg-background/60 px-2.5 py-2">
+      <div className="min-w-0">
+        <p className="text-xs font-bold">{rotulo}</p>
+        <p className="text-[10px] text-muted-foreground">{dica} · automático</p>
+      </div>
+      <Switch checked={Boolean(respostas[id])} onCheckedChange={(c) => definir(id, c)} aria-label={rotulo} />
+    </div>
+  );
+
+  const respondidas = revisao ? PERGUNTAS : PERGUNTAS.slice(0, passo);
+  const atual = PERGUNTAS[passo]!;
+
+  if (salvo) {
+    return (
+      <div ref={topoRef} className="mx-auto w-full max-w-3xl">
+        <div className="rounded-2xl border bg-card p-6 text-center shadow-sm">
+          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground">
+            <Check className="h-7 w-7" />
+          </div>
+          <h2 className="font-display text-2xl font-black uppercase">Viagem salva no Saídas</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Registro gravado e conferido no banco.</p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <Button onClick={reiniciar}><RotateCcw className="h-4 w-4" />Nova viagem</Button>
+            <Button variant="outline" onClick={onVerRegistros}><ListChecks className="h-4 w-4" />Ver registros</Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div ref={topoRef} className="mx-auto w-full max-w-3xl space-y-3">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 className="font-display text-xl font-black uppercase">Cadastro por perguntas</h2>
+          <p className="text-xs text-muted-foreground">
+            {revisao ? "Confira o resumo, ajuste se precisar e salve a viagem." : `${atual.grupo} · pergunta ${passo + 1} de ${total}`}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="h-2 w-28 overflow-hidden rounded-full bg-muted">
+            <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${progresso}%` }} />
+          </div>
+          <span className="text-xs font-black">{progresso}%</span>
+        </div>
+      </div>
+
+      <div className="space-y-3 rounded-2xl border bg-card p-3 shadow-sm sm:p-4">
+        <div className="max-h-[52vh] space-y-2.5 overflow-y-auto pr-1 md:max-h-[58vh]">
+          {respondidas.map((p) => (
+            <div key={p.id} className="space-y-1.5">
+              <div className="max-w-[90%] rounded-2xl rounded-bl-sm bg-muted px-3 py-2 text-sm">
+                <span className="block text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{p.grupo}</span>
+                {p.rotulo}
+              </div>
+              <div className="ml-auto max-w-[90%] rounded-2xl rounded-br-sm bg-primary px-3 py-2 text-right text-sm font-bold text-primary-foreground">
+                {textoResposta(p)}
+              </div>
+            </div>
+          ))}
+          {!revisao && (
+            <div className="max-w-[90%] rounded-2xl rounded-bl-sm bg-muted px-3 py-2 text-sm">
+              <span className="block text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{atual.grupo}</span>
+              {atual.rotulo}
+              {atual.dica && <span className="mt-0.5 block text-[10px] text-muted-foreground">{atual.dica}</span>}
+            </div>
+          )}
+        </div>
+
+        {!revisao ? (
+          <div className="rounded-xl border-2 border-primary/30 bg-background/60 p-2.5 sm:p-3">
+            <div key={passo}>{campoPara(atual, false)}</div>
+            <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
+              <Button type="button" variant="ghost" size="sm" onClick={voltar} disabled={passo === 0}>
+                <ArrowLeft className="h-4 w-4" />Voltar
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={pular}>Pular</Button>
+              <Button type="button" size="sm" onClick={avancar}>
+                {passo === total - 1 ? "Revisar" : "Continuar"}
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {(["Viagem", "Nota fiscal"] as const).map((grupo) => (
+              <section key={grupo} className="space-y-2">
+                <h3 className="text-[11px] font-black uppercase tracking-wide text-muted-foreground">{grupo}</h3>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {PERGUNTAS.filter((p) => p.grupo === grupo).map((p) => (
+                    <div key={p.id} className={p.tipo === "data" ? "sm:col-span-2" : ""}>
+                      <span className="mb-0.5 block text-[11px] font-bold">{p.rotulo}</span>
+                      {campoPara(p, true)}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ))}
+
+            <section className="space-y-2">
+              <h3 className="text-[11px] font-black uppercase tracking-wide text-muted-foreground">Automáticos</h3>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {campoAutomatico("Celular", "celular", "Sim")}
+                {campoAutomatico("Cartão", "cartao", "Não")}
+                {campoAutomatico("Rastreado", "rastreado", "Sim")}
+                {campoAutomatico("Viagem longa", "viagemLonga", "Não")}
+                {campoAutomatico("Acompanhar NF", "nfAcompanhar", "Não")}
+                {campoAutomatico("Nota conferida", "conferida", "Não")}
+              </div>
+              {respostas.nfAcompanhar && (
+                <div>
+                  <span className="mb-0.5 block text-[11px] font-bold">Número da NF para acompanhar</span>
+                  <Input value={respostas.acompanharNumero} onChange={(e) => definir("acompanharNumero", e.target.value)} placeholder="Ex.: 6752" />
+                </div>
+              )}
+            </section>
+
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-3">
+              <Button type="button" variant="ghost" onClick={voltar} disabled={salvando}>
+                <ArrowLeft className="h-4 w-4" />Voltar às perguntas
+              </Button>
+              <Button type="button" onClick={salvar} disabled={salvando}>
+                {salvando ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                {salvando ? "Salvando..." : "Salvar viagem"}
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
