@@ -94,10 +94,8 @@ const PERGUNTAS: Pergunta[] = [
   { id: "motorista", grupo: "Viagem", rotulo: "Quem é o motorista?", tipo: "lista", chaveLista: "motorista" },
   { id: "ajudante", grupo: "Viagem", rotulo: "Quem é o ajudante?", tipo: "lista", chaveLista: "ajudante" },
   { id: "paletes", grupo: "Viagem", rotulo: "Quantos paletes?", tipo: "numero" },
-  { id: "perfil", grupo: "Viagem", rotulo: "Qual é o perfil?", tipo: "texto" },
   { id: "entrada", grupo: "Viagem", rotulo: "Peso de entrada (kg)", tipo: "numero" },
   { id: "saida", grupo: "Viagem", rotulo: "Peso de saída (kg)", tipo: "numero" },
-  { id: "faturadaPor", grupo: "Viagem", rotulo: "Faturada por quem?", tipo: "lista", chaveLista: "faturadaPor" },
   { id: "nfNumero", grupo: "Nota fiscal", rotulo: "Número da nota fiscal", tipo: "texto" },
   { id: "nfQtde", grupo: "Nota fiscal", rotulo: "Quantidade de peças da NF", tipo: "numero" },
   { id: "nfPeso", grupo: "Nota fiscal", rotulo: "Peso da NF (kg)", tipo: "numero" },
@@ -445,7 +443,6 @@ export default function CadastroPerguntas({
       ["veiculo", respostas.veiculo],
       ["motorista", respostas.motorista],
       ["ajudante", respostas.ajudante],
-      ["faturadaPor", respostas.faturadaPor],
     ];
     for (const nota of [...notasExtras, notaAtualRespostas()]) {
       pares.push(["local", nota.nfLocal1], ["local", nota.nfLocal2], ["faturadaPor", nota.nfFaturadaPor]);
@@ -522,11 +519,6 @@ export default function CadastroPerguntas({
       );
     }
     if (p.tipo === "simnao") {
-      if (naRevisao) {
-        return (
-          <Switch checked={Boolean(valor)} onCheckedChange={(c) => definir(p.id, c)} aria-label={p.rotulo} />
-        );
-      }
       return (
         <div className="flex gap-2">
           {[true, false].map((opcao) => (
