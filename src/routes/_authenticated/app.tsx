@@ -502,7 +502,7 @@ function App() {
   if (semAcesso) return <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-4 text-center"><p>Seu acesso ao app foi desativado. Fale com o administrador.</p><Button onClick={sair}>Sair</Button></div>;
 
   /** Aba do menu: botão no rodapé no celular e linha alinhada na sidebar no desktop. */
-  const classeAba = "h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white md:h-8 md:shrink-0 md:flex-row md:items-center md:justify-start md:gap-2 md:whitespace-nowrap md:rounded-lg md:px-2.5 md:text-[14px] md:font-bold md:text-[#2c3b37] data-[state=active]:border-[#7fd9c9] data-[state=active]:bg-[#d7f2ec] data-[state=active]:text-[#10201d]";
+  const classeAba = "h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white md:h-8 md:shrink-0 md:flex-row md:items-center md:justify-start md:gap-2 md:whitespace-nowrap md:rounded-lg md:px-2.5 md:text-[14px] md:font-bold md:text-[#3f4254] data-[state=active]:border-[#9cc9ff] data-[state=active]:bg-[#e8f1fb] data-[state=active]:text-[#002e5f]";
   const abasMenu = [
     { valor: "dash", rotulo: "Painel", Icone: LayoutDashboard },
     { valor: "kanban", rotulo: "Kanban Frota", Icone: Kanban },

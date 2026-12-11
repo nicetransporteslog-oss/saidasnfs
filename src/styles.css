@@ -78,7 +78,7 @@
 
 :root {
   --radius: 0.75rem;
-  --azul-escuro: #10201d;
+  --azul-escuro: #002e5f;
 
   /* Modo escuro: cinza escuro com azul e vinho para contraste */
   --neon-blue: oklch(0.78 0.10 245);
@@ -186,18 +186,18 @@
   --overlay-escuro: oklch(0.18 0 0 / 0.82);
 }
 
-/* Tema claro: azul escuro, preto e branco (sem azul claro). */
+/* Tema claro de referência: fundo neutro, cards brancos, texto slate e azul-marinho. */
 .tema-claro {
   /* Paleta do tema claro */
-  --texto: #000000;
+  --texto: #3f4254;
   --branco: #ffffff;
-  --fundo-app: #f2f7f6;
-  --azul-escuro: #10201d;
-  /* Teal suave para faixas e superfícies, no lugar do azul-marinho. */
-  --azul-suave: #d7f2ec;
-  --azul-suave-borda: #a9ded4;
-  /* Faixa clara dos cabeçalhos de cartão: teal suave com texto escuro. */
-  --azul-faixa: linear-gradient(110deg, #d8f2ec 0%, #f1faf8 72%);
+  --fundo-app: #fafafb;
+  --azul-escuro: #002e5f;
+  /* Azul suave para faixas e superfícies, no lugar do azul-marinho. */
+  --azul-suave: #e8f1fb;
+  --azul-suave-borda: #c9d8ea;
+  /* Faixa clara dos cabeçalhos de cartão: azul suave com texto escuro. */
+  --azul-faixa: linear-gradient(110deg, #e9f2fc 0%, #f7f9fc 72%);
   --neon-blue: var(--azul-escuro);
   --neon-pink: var(--azul-escuro);
 
@@ -221,18 +221,18 @@
   --accent: var(--branco);
   --accent-foreground: var(--azul-escuro);
 
-  --destructive: var(--azul-escuro);
+  --destructive: #f1416c;
   --destructive-foreground: var(--branco);
 
-  --border: var(--azul-escuro);
-  --input: var(--azul-escuro);
+  --border: var(--azul-suave-borda);
+  --input: var(--azul-suave-borda);
   --ring: var(--azul-escuro);
 
-  --chart-1: var(--azul-escuro);
-  --chart-2: var(--texto);
-  --chart-3: var(--branco);
-  --chart-4: var(--azul-escuro);
-  --chart-5: var(--texto);
+  --chart-1: #002e5f;
+  --chart-2: #3e97ff;
+  --chart-3: #50cd89;
+  --chart-4: #f07d00;
+  --chart-5: #7239ea;
 
   --sidebar: var(--branco);
   --sidebar-foreground: var(--texto);
@@ -324,20 +324,20 @@ div.cartao-azul {
   overflow: hidden;
   border: 2px solid var(--neon-blue);
   border-radius: var(--radius-lg);
-  background: #0f1d22;
-  color: #eef8f8;
+  background: #1e2530;
+  color: #f2efe9;
   box-shadow: 0 0 18px -8px var(--neon-blue), inset 0 0 30px -24px var(--neon-pink);
 }
 
 /* Último cadastro salvo: sempre no topo da aba Registros e em destaque */
 div.cartao-ultimo-cadastro {
   border-color: var(--neon-pink) !important;
-  box-shadow: 0 0 0 3px rgba(79, 214, 196, 0.20), 0 0 26px -6px var(--neon-pink), inset 0 0 30px -24px var(--neon-pink);
+  box-shadow: 0 0 0 3px rgba(62, 151, 255, 0.20), 0 0 26px -6px var(--neon-pink), inset 0 0 30px -24px var(--neon-pink);
 }
 .selo-ultimo-cadastro {
   display: inline-flex; align-items: center; gap: 6px;
   border-radius: 999px; padding: 3px 10px;
-  background: #4fd6c4; color: #04231f;
+  background: #3e97ff; color: #0b1524;
   font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em;
 }
 
@@ -349,8 +349,8 @@ div.cartao-azul-cabecalho {
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.5rem 0.85rem;
-  background: #14262c;
-  color: #eef8f8;
+  background: #1e2530;
+  color: #f2efe9;
   border-bottom: 2px solid var(--neon-pink);
 }
 
@@ -359,21 +359,21 @@ div.cartao-azul-cabecalho .text-muted-foreground { color: #fff !important; opaci
 
 div.cartao-azul-corpo {
   padding: 0.85rem;
-  background: #0f1d22;
-  color: #eef8f8;
+  background: #1e2530;
+  color: #f2efe9;
   font-weight: 700;
 }
 
 /* Contraste e hierarquia dentro do corpo escuro */
 div.cartao-azul-corpo .text-foreground { color: #fff !important; }
-div.cartao-azul-corpo .text-muted-foreground { color: #d6d6e4 !important; }
+div.cartao-azul-corpo .text-muted-foreground { color: #9aa6b4 !important; }
 div.cartao-azul-corpo .text-primary { color: var(--neon-blue) !important; }
-div.cartao-azul-corpo .bg-card { background: #16292f !important; }
-div.cartao-azul-corpo [class*="bg-muted"] { background: #1b3037 !important; }
-div.cartao-azul-corpo [class*="border-"] { border-color: #2c474e !important; }
+div.cartao-azul-corpo .bg-card { background: #1a202b !important; }
+div.cartao-azul-corpo [class*="bg-muted"] { background: #242c38 !important; }
+div.cartao-azul-corpo [class*="border-"] { border-color: #2a3341 !important; }
 div.cartao-azul-corpo input,
 div.cartao-azul-corpo textarea,
-div.cartao-azul-corpo [role="combobox"] { background: #16292f !important; color: #eef8f8 !important; border-color: #315159 !important; }
+div.cartao-azul-corpo [role="combobox"] { background: #1a202b !important; color: #f2efe9 !important; border-color: #33404f !important; }
 
 /* Abas no modo escuro: azul escuro ativo com contorno vinho */
 [role="tablist"] { background: var(--sidebar) !important; border-color: var(--neon-blue) !important; }
@@ -434,13 +434,13 @@ tr.nf-sem-numero .text-primary,
 }
 /* Faixa do caminhão no modo escuro: cinza escuro com halo azul e vinho */
 :root .banner-carga {
-  background: radial-gradient(ellipse at 50% 45%, #1a333a 0%, #0f1d22 72%) !important;
+  background: radial-gradient(ellipse at 50% 45%, #242c38 0%, #1e2530 72%) !important;
   border-color: var(--neon-blue) !important;
   box-shadow: 0 0 20px -10px var(--neon-blue), inset 0 0 40px -30px var(--neon-pink);
 }
 .tema-claro .banner-carga {
-  background: linear-gradient(100deg, #0f8b7e 0%, #0d7569 60%, #0b5f56 100%) !important;
-  border-color: #0f8b7e !important;
+  background: linear-gradient(100deg, #3e97ff 0%, #0b3f78 60%, #083c72 100%) !important;
+  border-color: #3e97ff !important;
   box-shadow: none;
 }
 
@@ -463,15 +463,15 @@ tr.nf-sem-numero .text-primary,
 .tema-claro div.cartao-azul-corpo button.cartao-selecionado > span:last-child { color: var(--marinho) !important; }
 
 /* Ficha compartilhada nos Registros: branco, azul suave e fontes escuras. */
-div.cartao-azul.ficha-clara { background: #ffffff !important; color: #000000 !important; border-color: var(--azul-suave-borda, #a9ded4) !important; }
-div.cartao-azul.ficha-clara .cartao-azul-cabecalho { background: var(--azul-faixa, linear-gradient(110deg, #d8f2ec, #f1faf8)) !important; color: var(--marinho, #10201d) !important; border-bottom-color: var(--azul-suave-borda, #a9ded4) !important; }
-div.cartao-azul.ficha-clara .cartao-azul-cabecalho .text-primary { color: var(--marinho, #10201d) !important; opacity: 1 !important; }
-div.cartao-azul.ficha-clara .cartao-azul-cabecalho .text-muted-foreground { color: #0b3d38 !important; opacity: 1 !important; }
+div.cartao-azul.ficha-clara { background: #ffffff !important; color: #000000 !important; border-color: var(--azul-suave-borda, #c9d8ea) !important; }
+div.cartao-azul.ficha-clara .cartao-azul-cabecalho { background: var(--azul-faixa, linear-gradient(110deg, #e9f2fc, #f1faf8)) !important; color: var(--marinho, #002e5f) !important; border-bottom-color: var(--azul-suave-borda, #c9d8ea) !important; }
+div.cartao-azul.ficha-clara .cartao-azul-cabecalho .text-primary { color: var(--marinho, #002e5f) !important; opacity: 1 !important; }
+div.cartao-azul.ficha-clara .cartao-azul-cabecalho .text-muted-foreground { color: #3f4254 !important; opacity: 1 !important; }
 div.cartao-azul.ficha-clara .cartao-azul-corpo { background: #ffffff !important; color: #000000 !important; }
 div.cartao-azul.ficha-clara .cartao-azul-corpo .text-foreground,
 div.cartao-azul.ficha-clara .cartao-azul-corpo .text-muted-foreground,
 div.cartao-azul.ficha-clara .cartao-azul-corpo .text-primary { color: #000000 !important; }
-div.cartao-azul.ficha-clara .cartao-azul-corpo [class*="border-"] { border-color: var(--azul-suave-borda, #a9ded4) !important; }
+div.cartao-azul.ficha-clara .cartao-azul-corpo [class*="border-"] { border-color: var(--azul-suave-borda, #c9d8ea) !important; }
 div.cartao-azul.ficha-clara .cartao-azul-corpo [class*="bg-muted"] { background: #ffffff !important; color: #000000 !important; }
 div.cartao-azul.ficha-clara .linha-assinatura { border-color: #000000 !important; }
 
@@ -698,13 +698,13 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
 
 /* Dashboard de expedição — formato do dashboard_saidas_junho2026.html */
 .dash-exp {
-  --dash-bg: #f2f8f7;
+  --dash-bg: #fafafb;
   --dash-painel: #ffffff;
-  --dash-linha: #d3e5e1;
-  --dash-texto: #0b1c19;
-  --dash-dim: #3b4a46;
-  --dash-laranja: #ff8a3d;
-  --dash-laranja-2: #ffb35c;
+  --dash-linha: #dbe4f0;
+  --dash-texto: #3f4254;
+  --dash-dim: #6b7280;
+  --dash-laranja: #f07d00;
+  --dash-laranja-2: #ffb703;
   /* Transições dos KPIs: curva e tempos curtos, com direção por dígito. */
   --kpi-dur: 260ms;
   --kpi-ease: cubic-bezier(0.23, 1, 0.32, 1);
@@ -869,19 +869,19 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
 .dash-painel-acoes { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .dash-btn-compartilhar {
   display: inline-flex; align-items: center; gap: 6px;
-  background: linear-gradient(135deg, #7b2ff7, #f72585); color: #ffffff;
+  background: linear-gradient(135deg, #7239ea, #f1416c); color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 8px;
   padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer;
-  box-shadow: 0 6px 14px -8px #f72585;
+  box-shadow: 0 6px 14px -8px #f1416c;
 }
 .dash-btn-compartilhar:hover { filter: brightness(1.15); }
 .dash-btn-compartilhar:active { transform: translateY(1px); }
 .dash-btn-abrir-imagem {
   display: inline-flex; align-items: center; gap: 6px;
-  background: #00e5ff; color: #001a24;
+  background: #3e97ff; color: #001a24;
   border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 8px;
   padding: 6px 10px; font-size: 11px; font-weight: 800; cursor: pointer;
-  box-shadow: 0 6px 14px -8px #00e5ff;
+  box-shadow: 0 6px 14px -8px #3e97ff;
 }
 .dash-btn-abrir-imagem:hover { filter: brightness(1.12); }
 .dash-btn-abrir-imagem:active { transform: translateY(1px); }
@@ -903,7 +903,7 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
   width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent;
   color: var(--dash-texto); cursor: pointer;
 }
-.dash-btn-limpar:hover { background: rgba(10, 30, 27, 0.08); }
+.dash-btn-limpar:hover { background: rgba(12, 20, 34, 0.08); }
 .dash-tabela-rolagem { max-height: 420px; overflow-y: auto; border-radius: 8px; }
 .dash-tabela { width: 100%; border-collapse: collapse; font-size: 13px; }
 .dash-tabela thead th {
@@ -914,10 +914,10 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
 .dash-tabela thead th:hover { color: #a3500b; }
 .dash-tabela .num, .dash-tabela td.num { text-align: right; }
 .dash-tabela tbody td { padding: 9px 12px; border-bottom: 1px solid var(--dash-linha); }
-.dash-tabela tbody tr:hover { background: rgba(255, 138, 61, 0.05); }
+.dash-tabela tbody tr:hover { background: rgba(240, 125, 0, 0.06); }
 .dash-tabela tfoot td { padding: 10px 12px; border-top: 2px solid var(--dash-linha); font-weight: 900; }
 .dash-barra-linha { display: flex; align-items: center; gap: 8px; }
-.dash-barra { flex: 1; height: 6px; background: #cfe4de; border-radius: 4px; overflow: hidden; max-width: 120px; }
+.dash-barra { flex: 1; height: 6px; background: #dbe4f0; border-radius: 4px; overflow: hidden; max-width: 120px; }
 .dash-barra i { display: block; height: 100%; background: linear-gradient(90deg, var(--dash-laranja), var(--dash-laranja-2)); border-radius: 4px; }
 .dash-barra-pct { font-size: 11px; color: var(--dash-texto); }
 .dash-vazio { text-align: center; color: var(--dash-dim); padding: 20px !important; }
@@ -991,9 +991,9 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
   .lista-cartoes tr {
     box-sizing: border-box; margin: 0 0 10px; padding: 8px;
     border: 1px solid var(--dash-linha); border-radius: 10px;
-    background: #f4fbf9;
+    background: #f4f7fb;
   }
-  .lista-cartoes tfoot tr { border-color: var(--neon-blue); background: rgba(0, 229, 255, 0.08); }
+  .lista-cartoes tfoot tr { border-color: var(--neon-blue); background: rgba(62, 151, 255, 0.10); }
   .lista-cartoes td {
     box-sizing: border-box; border: 0; padding: 5px 6px;
     text-align: left !important; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere;
@@ -1018,13 +1018,13 @@ html.tema-claro .app-nav [role="tab"][data-state="active"] {
   .lista-itens .truncate { overflow: visible; text-overflow: clip; white-space: normal; }
 }
 
-/* Notas já adicionadas no Cadastro: fundo teal com campos claros e alto contraste. */
+/* Notas já adicionadas no Cadastro: fundo azul-escuro com campos claros e alto contraste. */
 div.cartao-azul-corpo div.nota-adicionada {
-  background: #0f5f56 !important;
+  background: #083c72 !important;
   color: #ffffff !important;
-  border-color: #5fb3a6 !important;
+  border-color: #3e97ff !important;
 }
-div.cartao-azul-corpo div.nota-adicionada .text-muted-foreground { color: #d6f5f0 !important; }
+div.cartao-azul-corpo div.nota-adicionada .text-muted-foreground { color: #dbe9ff !important; }
 div.cartao-azul-corpo div.nota-adicionada .text-primary { color: #ffffff !important; }
 div.cartao-azul-corpo div.nota-adicionada input,
 div.cartao-azul-corpo div.nota-adicionada textarea,
@@ -1039,13 +1039,13 @@ div.cartao-azul-corpo div.nota-adicionada button:not(.cartao-selecionado):not([r
   border-color: #adb5bd !important;
 }
 div.cartao-azul-corpo div.nota-adicionada button.cartao-selecionado {
-  background: #0a4a44 !important;
-  border-color: #0a4a44 !important;
+  background: #083c72 !important;
+  border-color: #083c72 !important;
   color: #ffffff !important;
 }
 div.cartao-azul-corpo div.nota-adicionada button[role="switch"][data-state="checked"],
 div.cartao-azul-corpo div.nota-adicionada button[role="checkbox"][data-state="checked"] {
-  background: #0a4a44 !important;
+  background: #083c72 !important;
   border-color: #ffffff !important;
 }
 div.cartao-azul-corpo div.nota-adicionada button[role="switch"][data-state="checked"] span { background: #ffffff !important; }
@@ -1076,19 +1076,19 @@ html:not(.tema-claro) :is(td, label, [data-slot="card-description"], [data-slot=
 }
 
 /* Tema escuro: textos azuis em tom claro para ficarem legíveis no fundo escuro. */
-html:not(.tema-claro) :is(.text-primary, .text-blue-500, .text-blue-600, .text-blue-700, .text-sky-600, .text-sky-700, .text-sky-800):not(:is(.dash-exp, .ficha-clara, .nota-adicionada) *) { color: #7de3d5 !important; }
-html:not(.tema-claro) a:not([class*="bg-"]):not(:is(.dash-exp, .ficha-clara, .nota-adicionada) *) { color: #8fe9dd; }
+html:not(.tema-claro) :is(.text-primary, .text-blue-500, .text-blue-600, .text-blue-700, .text-sky-600, .text-sky-700, .text-sky-800):not(:is(.dash-exp, .ficha-clara, .nota-adicionada) *) { color: #8cc5ff !important; }
+html:not(.tema-claro) a:not([class*="bg-"]):not(:is(.dash-exp, .ficha-clara, .nota-adicionada) *) { color: #9cc9ff; }
 /* Tema escuro: cartões de notas/listas no celular com fundo escuro e texto claro. */
 @media (max-width: 640px) {
-  html:not(.tema-claro) .lista-cartoes:not(.dash-exp *) tr { background: #16292f; color: #eef8f8; border-color: rgba(238, 248, 248, 0.18); }
-  html:not(.tema-claro) .dash-ordenacao-mobile button { background: #1b3037; color: #eef8f8; }
+  html:not(.tema-claro) .lista-cartoes:not(.dash-exp *) tr { background: #1a202b; color: #f2efe9; border-color: rgba(242, 239, 233, 0.18); }
+  html:not(.tema-claro) .dash-ordenacao-mobile button { background: #242c38; color: #f2efe9; }
 }
 
 /* ==========================================================================
    Painel logístico: barra lateral fixa, área direita rolável, cards claros
    ========================================================================== */
 .tema-claro {
-  --fundo-app: #f4f6f9;
+  --fundo-app: #fafafb;
 }
 
 @media (min-width: 768px) {
@@ -1098,7 +1098,7 @@ html:not(.tema-claro) a:not([class*="bg-"]):not(:is(.dash-exp, .ficha-clara, .no
     scrollbar-color: #cbd5e1 transparent;
   }
   .painel-principal::-webkit-scrollbar { width: 10px; }
-  .painel-principal::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; border: 3px solid #f4f6f9; }
+  .painel-principal::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; border: 3px solid #fafafb; }
 
   /* Midnight Glass: a barra lateral vira vidro azul-marinho translúcido. */
   .barra-lateral-card {
@@ -1117,14 +1117,14 @@ html:not(.tema-claro) a:not([class*="bg-"]):not(:is(.dash-exp, .ficha-clara, .no
     border-radius: inherit;
     pointer-events: none;
     background:
-      radial-gradient(120% 55% at 10% 0%, rgba(15, 139, 126, 0.22), transparent 62%),
+      radial-gradient(120% 55% at 10% 0%, rgba(62, 151, 255, 0.22), transparent 62%),
       radial-gradient(95% 45% at 100% 100%, rgba(10, 60, 55, 0.40), transparent 68%);
   }
   .tema-claro .barra-lateral-card {
     /* O vidro translúcido vem de --gradient-vidro; aqui fica só a moldura. */
     background-color: transparent;
     border: 1px solid rgba(255, 255, 255, 0.22);
-    box-shadow: 0 18px 46px -30px rgba(10, 30, 27, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    box-shadow: 0 18px 46px -30px rgba(12, 20, 34, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   }
   html:not(.tema-claro) .barra-lateral-card {
     background-color: transparent;
@@ -1134,8 +1134,8 @@ html:not(.tema-claro) a:not([class*="bg-"]):not(:is(.dash-exp, .ficha-clara, .no
 }
 
 .tema-claro .barra-lateral-usuario {
-  background: #f4fbf9;
-  border: 2px solid #cfe9e4;
+  background: #f4f7fb;
+  border: 2px solid #dbe4f0;
   border-radius: 12px;
 }
 html:not(.tema-claro) .barra-lateral-usuario {
@@ -1144,79 +1144,79 @@ html:not(.tema-claro) .barra-lateral-usuario {
   border-radius: 12px;
 }
 
-/* Item ativo do menu: texto quase preto sobre a pílula teal clara. */
+/* Item ativo do menu: texto quase preto sobre a pílula azul clara. */
 .tema-claro .app-nav [role="tab"][data-state="active"] { color: var(--marinho) !important; }
 .tema-claro .app-nav [role="tab"] { font-weight: 700; }
 
 /* Cards do painel: fundo branco, borda fina e cabeçalho claro e legível. */
 .tema-claro div.cartao-azul.cartao-painel {
   background: #ffffff !important;
-  color: #0b1c19 !important;
-  border: 1px solid #dcefe9 !important;
+  color: #3f4254 !important;
+  border: 1px solid #e4e9f2 !important;
   border-radius: 16px !important;
-  box-shadow: 0 1px 2px rgba(10, 30, 27, 0.04), 0 18px 40px -36px rgba(10, 30, 27, 0.45) !important;
+  box-shadow: 0 1px 2px rgba(12, 20, 34, 0.04), 0 18px 40px -36px rgba(12, 20, 34, 0.45) !important;
 }
 .tema-claro div.cartao-azul.cartao-painel > .cartao-azul-cabecalho {
   background: #ffffff !important;
-  color: #0b1c19 !important;
-  border-bottom: 1px solid #e6f4f0 !important;
+  color: #3f4254 !important;
+  border-bottom: 1px solid #e4e9f1 !important;
   padding: 0.8rem 1rem !important;
 }
 .tema-claro div.cartao-azul.cartao-painel > .cartao-azul-cabecalho .text-muted-foreground {
-  color: #44534f !important;
+  color: #6b7280 !important;
   opacity: 1 !important;
 }
 .tema-claro div.cartao-azul.cartao-painel > .cartao-azul-cabecalho .text-primary {
-  color: #10201d !important;
+  color: #002e5f !important;
 }
 .tema-claro div.cartao-azul.cartao-painel > .cartao-azul-corpo {
   background: #ffffff !important;
-  color: #0b1c19 !important;
+  color: #3f4254 !important;
   padding: 0.9rem 1rem !important;
 }
 .tema-claro div.cartao-azul.cartao-painel > .cartao-azul-corpo .text-muted-foreground {
-  color: #44534f !important;
+  color: #6b7280 !important;
 }
 .tema-claro div.cartao-azul.cartao-painel > .cartao-azul-corpo .text-foreground {
-  color: #0b1c19 !important;
+  color: #3f4254 !important;
 }
 .tema-claro div.cartao-azul.cartao-painel > .cartao-azul-corpo input,
 .tema-claro div.cartao-azul.cartao-painel > .cartao-azul-corpo textarea,
 .tema-claro div.cartao-azul.cartao-painel > .cartao-azul-corpo [role="combobox"] {
   background: #ffffff !important;
-  color: #0b1c19 !important;
-  border: 1px solid #cfe4de !important;
+  color: #3f4254 !important;
+  border: 1px solid #dbe4f0 !important;
 }
-.tema-claro div.cartao-azul.cartao-painel > .cartao-azul-corpo input::placeholder { color: #5f706b !important; }
+.tema-claro div.cartao-azul.cartao-painel > .cartao-azul-corpo input::placeholder { color: #6b7280 !important; }
 
 /* Tabela de registros: linhas leves, cabeçalho legível e filtros compactos. */
 .tabela-registros { font-size: 0.8125rem; }
-.tabela-registros thead th { background: #f4fbf9 !important; }
+.tabela-registros thead th { background: #f4f7fb !important; }
 .tema-claro .tabela-registros thead th {
-  background: #f4fbf9 !important;
-  border-color: #cfe4de !important;
-  color: #2c3b37 !important;
+  background: #f4f7fb !important;
+  border-color: #dbe4f0 !important;
+  color: #3f4254 !important;
 }
-.tema-claro .tabela-registros thead th .text-muted-foreground { color: #3b4a46 !important; }
-.tema-claro .tabela-registros tbody td { border-color: #e6f4f0 !important; color: #10201d !important; }
-.tema-claro .tabela-registros tbody tr:hover { background: #f2fbf8 !important; }
+.tema-claro .tabela-registros thead th .text-muted-foreground { color: #6b7280 !important; }
+.tema-claro .tabela-registros tbody td { border-color: #e4e9f1 !important; color: #002e5f !important; }
+.tema-claro .tabela-registros tbody tr:hover { background: #f4f7fb !important; }
 .tema-claro .tabela-registros input {
-  border: 1px solid #cfe4de !important;
+  border: 1px solid #dbe4f0 !important;
   background: #ffffff !important;
-  color: #0b1c19 !important;
+  color: #3f4254 !important;
   font-size: 12px !important;
   font-weight: 600 !important;
 }
-.tema-claro .tabela-registros input::placeholder { color: #5f706b !important; font-weight: 500 !important; }
-html:not(.tema-claro) .tabela-registros thead th { background: #1b3037 !important; border-color: #2c474e !important; }
-html:not(.tema-claro) .tabela-registros tbody td { border-color: #2c474e !important; }
-html:not(.tema-claro) .tabela-registros tbody tr:hover { background: #14262c !important; }
+.tema-claro .tabela-registros input::placeholder { color: #6b7280 !important; font-weight: 500 !important; }
+html:not(.tema-claro) .tabela-registros thead th { background: #242c38 !important; border-color: #2a3341 !important; }
+html:not(.tema-claro) .tabela-registros tbody td { border-color: #2a3341 !important; }
+html:not(.tema-claro) .tabela-registros tbody tr:hover { background: #1e2530 !important; }
 
 /* Destaque do último cadastro nas linhas da tabela. */
-.tema-claro tr.registro-ultimo > td { background: #e6f6f3 !important; }
-html:not(.tema-claro) tr.registro-ultimo > td { background: #173a3d !important; }
-.tema-claro tr.registro-detalhe > td { background: #f4fbf9 !important; }
-html:not(.tema-claro) tr.registro-detalhe > td { background: #14262c !important; }
+.tema-claro tr.registro-ultimo > td { background: #eaf2fb !important; }
+html:not(.tema-claro) tr.registro-ultimo > td { background: #223046 !important; }
+.tema-claro tr.registro-detalhe > td { background: #f4f7fb !important; }
+html:not(.tema-claro) tr.registro-detalhe > td { background: #1e2530 !important; }
 
 /* Painel de mapa expansível, com aviso de ausência de coordenadas. */
 .painel-mapa {
@@ -1237,13 +1237,13 @@ html:not(.tema-claro) tr.registro-detalhe > td { background: #14262c !important;
   padding: 1rem;
   border: 1px dashed #cbd5e1;
   border-radius: 12px;
-  background: #f4fbf9;
-  color: #0b1c19;
+  background: #f4f7fb;
+  color: #3f4254;
 }
 html:not(.tema-claro) .mapa-logistico-vazio {
-  background: #14262c;
-  border-color: #2c474e;
-  color: #eef8f8;
+  background: #1e2530;
+  border-color: #2a3341;
+  color: #f2efe9;
 }
 html:not(.tema-claro) .mapa-logistico-vazio p { color: oklch(0.9 0 0) !important; }
 
@@ -1291,7 +1291,7 @@ html:not(.tema-claro) .overflow-x-auto::-webkit-scrollbar-thumb { background: ok
   html:not(.tema-claro) .app-nav [role="tab"]:not([data-state="active"]) {
     background: rgba(255, 255, 255, 0.05) !important;
     border-color: rgba(255, 255, 255, 0.09) !important;
-    color: rgba(214, 240, 236, 0.92) !important;
+    color: rgba(242, 239, 233, 0.92) !important;
   }
   html:not(.tema-claro) .app-nav [role="tab"]:not([data-state="active"]):hover {
     background: rgba(255, 255, 255, 0.10) !important;
@@ -1306,14 +1306,14 @@ html:not(.tema-claro) .overflow-x-auto::-webkit-scrollbar-thumb { background: ok
 /* Textos da barra lateral: claros sobre o vidro azul-marinho, nos dois temas. */
 .tema-claro .barra-lateral-card { color: rgb(226 232 240); }
 .tema-claro .barra-lateral-card p { color: inherit; }
-html.tema-claro .barra-lateral-card .text-muted-foreground { color: rgba(214, 240, 236, 0.82) !important; }
-.tema-claro .barra-lateral-usuario .text-muted-foreground { color: rgba(214, 240, 236, 0.82) !important; }
+html.tema-claro .barra-lateral-card .text-muted-foreground { color: rgba(242, 239, 233, 0.82) !important; }
+.tema-claro .barra-lateral-usuario .text-muted-foreground { color: rgba(242, 239, 233, 0.82) !important; }
 
 /* O nome "NC Service" fica legível sobre o vidro escuro. */
 .barra-lateral-card .text-neon-blue { color: var(--azul-claro) !important; }
 
 /* Botões de ícone do topo (recolher menu, reorganizar abas). */
-.barra-lateral-card button.text-muted-foreground { color: rgba(214, 240, 236, 0.85) !important; }
+.barra-lateral-card button.text-muted-foreground { color: rgba(242, 239, 233, 0.85) !important; }
 .barra-lateral-card button:hover { color: #ffffff !important; }
 
 @media (min-width: 768px) {
@@ -1355,7 +1355,7 @@ html.tema-claro .barra-lateral-card .text-muted-foreground { color: rgba(214, 24
   background: rgba(5, 20, 18, 0.88) !important;
   border-color: rgba(255, 255, 255, 0.16) !important;
 }
-.barra-lateral-card [role="tablist"].app-nav [role="tab"] { color: rgba(214, 240, 236, 0.9) !important; }
+.barra-lateral-card [role="tablist"].app-nav [role="tab"] { color: rgba(242, 239, 233, 0.9) !important; }
 .barra-lateral-card [role="tablist"].app-nav [role="tab"][data-state="active"] {
   background: transparent !important;
   border-color: transparent !important;
@@ -1389,7 +1389,7 @@ html.tema-claro .barra-lateral-card .text-muted-foreground { color: rgba(214, 24
   backdrop-filter: blur(12px) saturate(140%);
   border-width: 1px;
   border-color: color-mix(in oklab, var(--azul-claro) 45%, transparent);
-  box-shadow: 0 10px 24px -18px rgba(10, 30, 27, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  box-shadow: 0 10px 24px -18px rgba(12, 20, 34, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.26);
   transition:
     background-color 160ms var(--tab-ease),
     border-color 160ms var(--tab-ease),
@@ -1399,7 +1399,7 @@ html.tema-claro .barra-lateral-card .text-muted-foreground { color: rgba(214, 24
 .vidro-azul:hover {
   background-color: color-mix(in oklab, var(--azul-claro) 26%, transparent);
   border-color: color-mix(in oklab, var(--azul-claro) 62%, transparent);
-  box-shadow: 0 14px 28px -18px rgba(10, 30, 27, 0.60), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  box-shadow: 0 14px 28px -18px rgba(12, 20, 34, 0.60), inset 0 1px 0 rgba(255, 255, 255, 0.34);
 }
 .vidro-azul:active { transform: scale(0.99); }
 
@@ -1426,7 +1426,7 @@ html:not(.tema-claro) .vidro-azul:hover {
   backdrop-filter: blur(18px) saturate(150%);
   background-color: transparent;
   border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow: 0 18px 46px -30px rgba(10, 30, 27, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  box-shadow: 0 18px 46px -30px rgba(12, 20, 34, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 .aviso-sp::before {
   content: "";
@@ -1436,7 +1436,7 @@ html:not(.tema-claro) .vidro-azul:hover {
   border-radius: inherit;
   pointer-events: none;
   background:
-    radial-gradient(120% 55% at 10% 0%, rgba(15, 139, 126, 0.22), transparent 62%),
+    radial-gradient(120% 55% at 10% 0%, rgba(62, 151, 255, 0.22), transparent 62%),
     radial-gradient(95% 45% at 100% 100%, rgba(10, 60, 55, 0.40), transparent 68%);
 }
 html:not(.tema-claro) .aviso-sp {
@@ -1446,17 +1446,17 @@ html:not(.tema-claro) .aviso-sp {
 }
 
 /* Textos do contêiner: claros sobre o marinho, nos dois temas. */
-.aviso-sp > div:first-child > h2 { color: #d6f7f2 !important; }
+.aviso-sp > div:first-child > h2 { color: #f2efe9 !important; }
 .aviso-sp > div:first-child > span { color: rgba(191, 243, 236, 0.85) !important; }
-.aviso-sp > p { color: rgba(214, 240, 236, 0.90) !important; }
-.aviso-sp > p svg { color: #7de3d5 !important; }
+.aviso-sp > p { color: rgba(242, 239, 233, 0.90) !important; }
+.aviso-sp > p svg { color: #8cc5ff !important; }
 .aviso-sp :is(.border-b, .border-t) { border-color: rgba(127, 217, 201, 0.22) !important; }
 
 /* Cartões: continuam azul claro. Sobre a faixa escura o vidro recebe uma base
    sólida na mesma cor, para não escurecer. */
 .tema-claro .aviso-sp .vidro-azul {
   background-color: rgb(232 249 246);
-  background-image: linear-gradient(135deg, rgba(15, 139, 126, 0.30), rgba(255, 255, 255, 0.55) 52%, rgba(15, 139, 126, 0.14));
+  background-image: linear-gradient(135deg, rgba(62, 151, 255, 0.30), rgba(255, 255, 255, 0.55) 52%, rgba(62, 151, 255, 0.14));
   border-color: rgba(169, 222, 212, 0.85);
   box-shadow: 0 12px 26px -18px rgba(2, 15, 13, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
@@ -1466,9 +1466,9 @@ html:not(.tema-claro) .aviso-sp {
 }
 
 /* Fontes dos cartões no tema claro: escuras e firmes sobre o azul claro. */
-.tema-claro .aviso-sp .vidro-azul .text-foreground { color: #04231f !important; }
-.tema-claro .aviso-sp .vidro-azul .text-muted-foreground { color: #0b3d38 !important; }
-.tema-claro .aviso-sp .vidro-azul .text-primary { color: #10201d !important; }
+.tema-claro .aviso-sp .vidro-azul .text-foreground { color: #0b1524 !important; }
+.tema-claro .aviso-sp .vidro-azul .text-muted-foreground { color: #3f4254 !important; }
+.tema-claro .aviso-sp .vidro-azul .text-primary { color: #002e5f !important; }
 .tema-claro .aviso-sp .vidro-azul .text-emerald-600 { color: oklch(0.42 0.13 160) !important; }
 .tema-claro .aviso-sp .vidro-azul .text-destructive { color: #8f1d1d !important; }
 
@@ -1476,14 +1476,14 @@ html:not(.tema-claro) .aviso-sp {
    cheio para se separarem dela, com texto claro. */
 html:not(.tema-claro) .aviso-sp .vidro-azul {
   background-color: rgba(20, 60, 58, 0.55);
-  background-image: linear-gradient(135deg, rgba(15, 139, 126, 0.34), rgba(255, 255, 255, 0.07) 55%, rgba(5, 20, 18, 0.30));
+  background-image: linear-gradient(135deg, rgba(62, 151, 255, 0.34), rgba(255, 255, 255, 0.07) 55%, rgba(5, 20, 18, 0.30));
   border-color: rgba(95, 227, 211, 0.42);
 }
-html:not(.tema-claro) .aviso-sp .vidro-azul .text-foreground { color: #eefdfb !important; }
-html:not(.tema-claro) .aviso-sp .vidro-azul .text-muted-foreground { color: rgba(214, 240, 236, 0.85) !important; }
+html:not(.tema-claro) .aviso-sp .vidro-azul .text-foreground { color: #f2efe9 !important; }
+html:not(.tema-claro) .aviso-sp .vidro-azul .text-muted-foreground { color: rgba(242, 239, 233, 0.85) !important; }
 html:not(.tema-claro) .aviso-sp .vidro-azul .text-emerald-600 { color: oklch(0.82 0.14 165) !important; }
 /* Títulos e avisos dos cartões no tema escuro: mais claros que o azul do cartão. */
-html:not(.tema-claro) .aviso-sp .vidro-azul .text-primary { color: #c9faf3 !important; }
+html:not(.tema-claro) .aviso-sp .vidro-azul .text-primary { color: #9cc9ff !important; }
 html:not(.tema-claro) .aviso-sp .vidro-azul .text-destructive { color: oklch(0.85 0.14 25) !important; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1670,29 +1670,29 @@ div.cartao-azul-corpo .vidro-campo,
   .vidro-campo { transition: none; }
 }
 
-/* Paleta de contraste: branco suave, texto quase preto e acentos teal.
-   O azul-marinho foi removido; o teal dá destaque sem baixar o contraste. */
+/* Paleta de referência: fundo neutro, superfícies brancas, texto slate e azuis.
+   O teal foi substituído pelos azuis da referência, mantendo o contraste. */
 :root, .dark, html.tema-claro {
-  --branco-suave: oklch(0.985 0.004 180);
-  --marinho: #10201d;
-  --lilas: #0f8b7e;
-  --lilas-profundo: #0a6b61;
-  --lilas-suave: #e6f6f3;
-  --azul-claro: #7fd9c9;
+  --branco-suave: #fafafb;
+  --marinho: #002e5f;
+  --lilas: #3e97ff;
+  --lilas-profundo: #1e6fd0;
+  --lilas-suave: #eaf2fb;
+  --azul-claro: #9cc9ff;
   --azul-escuro: var(--marinho);
   --neon-blue: var(--azul-claro);
   --neon-pink: var(--lilas);
-  --primary: #0f766e;
+  --primary: #002e5f;
   --primary-foreground: var(--branco-suave);
-  --sidebar: color-mix(in oklab, var(--azul-claro) 34%, var(--marinho));
-  --sidebar-foreground: var(--branco-suave);
-  --sidebar-border: color-mix(in oklab, var(--azul-claro) 36%, var(--marinho));
+  --sidebar: #ffffff;
+  --sidebar-foreground: #3f4254;
+  --sidebar-border: #dbe4f0;
   --ring: color-mix(in oklab, var(--azul-claro) 55%, var(--marinho));
   --gradient-glass: linear-gradient(135deg, color-mix(in oklab, var(--azul-claro) 46%, var(--marinho)), color-mix(in oklab, var(--azul-claro) 16%, var(--marinho)) 72%);
   /* Vidro translúcido da barra lateral e do informativo: deixa o fundo aparecer. */
   --gradient-vidro:
-    linear-gradient(155deg, rgba(15, 139, 126, 0.20), rgba(15, 139, 126, 0.05) 48%, transparent 72%),
-    linear-gradient(160deg, rgba(16, 32, 29, 0.68), rgba(9, 20, 18, 0.54));
+    linear-gradient(155deg, rgba(62, 151, 255, 0.20), rgba(62, 151, 255, 0.05) 48%, transparent 72%),
+    linear-gradient(160deg, rgba(20, 25, 33, 0.68), rgba(13, 17, 24, 0.54));
   --gradient-campo: linear-gradient(135deg, var(--branco-suave), var(--lilas-suave));
   --shadow-glass: 0 14px 34px -24px color-mix(in oklab, var(--marinho) 48%, transparent), inset 0 1px 0 color-mix(in oklab, var(--branco-suave) 25%, transparent);
 }
@@ -1707,24 +1707,24 @@ html:not(.tema-claro) {
   --popover-foreground: oklch(0.98 0 0);
   --muted: oklch(0.25 0 0);
   --muted-foreground: oklch(0.82 0 0);
-  --border: #2c474e;
-  --input: #315159;
+  --border: #2a3341;
+  --input: #33404f;
 }
 html.tema-claro {
   --branco: var(--branco-suave);
-  --texto: var(--marinho);
-  --fundo-app: var(--branco-suave);
-  --background: var(--branco-suave);
-  --foreground: var(--marinho);
-  --card: var(--branco-suave);
-  --card-foreground: var(--marinho);
-  --popover: var(--branco-suave);
-  --popover-foreground: var(--marinho);
-  --muted: var(--lilas-suave);
-  --muted-foreground: #394743;
-  --border: #c9dfda;
+  --texto: #3f4254;
+  --fundo-app: #fafafb;
+  --background: #fafafb;
+  --foreground: #3f4254;
+  --card: #ffffff;
+  --card-foreground: #3f4254;
+  --popover: #ffffff;
+  --popover-foreground: #3f4254;
+  --muted: #f1f4f8;
+  --muted-foreground: #6b7280;
+  --border: #dbe4f0;
   --input: var(--border);
-  --destructive: oklch(0.48 0.18 25);
+  --destructive: #f1416c;
 }
 html .app-casca {
   background: linear-gradient(155deg, var(--background) 55%, color-mix(in oklab, var(--lilas) 9%, var(--background)));
@@ -1764,7 +1764,7 @@ html.tema-claro div.cartao-azul.cartao-painel > .cartao-azul-cabecalho {
   border-color: var(--border) !important;
 }
 html.tema-claro div.cartao-azul.cartao-painel > .cartao-azul-cabecalho {
-  background: linear-gradient(110deg, #e3f6f1, var(--branco-suave) 75%) !important;
+  background: linear-gradient(110deg, #e9f2fc, var(--branco-suave) 75%) !important;
 }
 html.tema-claro div.cartao-azul.cartao-painel .text-muted-foreground {
   color: var(--muted-foreground) !important;
@@ -1827,6 +1827,10 @@ html .app-nav [role="tab"][data-state="active"],
 html.tema-claro .app-nav [role="tab"][data-state="active"] { color: var(--marinho) !important; }
 html .app-nav [role="tab"][data-state="active"] svg,
 html.tema-claro .app-nav [role="tab"][data-state="active"] svg { color: var(--marinho) !important; }
+/* No tema escuro a pílula é azul-clara: mantém o texto quase preto para não sumir. */
+html.dark .app-nav [role="tab"][data-state="active"],
+html.dark .app-nav [role="tab"][data-state="active"] svg { color: #0b1524 !important; }
+html.dark .vidro-botao[data-variant="link"] { color: #9cc9ff; }
 
 /* ==========================================================================
    Liquid Glass branco (tema claro): superfícies de vidro leitoso com brilho
@@ -1837,28 +1841,28 @@ html.tema-claro {
   --gradient-vidro-branco:
     radial-gradient(120% 70% at 12% 0%, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0) 62%),
     linear-gradient(155deg, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.62) 48%, rgba(255, 255, 255, 0.72)),
-    linear-gradient(155deg, rgba(15, 139, 126, 0.22), rgba(15, 139, 126, 0.04) 55%, rgba(15, 139, 126, 0.16));
+    linear-gradient(155deg, rgba(62, 151, 255, 0.12), rgba(62, 151, 255, 0.03) 55%, rgba(62, 151, 255, 0.09));
   --sombra-vidro-branco:
-    0 26px 60px -38px rgba(10, 30, 27, 0.48),
-    0 2px 8px -5px rgba(10, 30, 27, 0.14),
+    0 26px 60px -38px rgba(12, 20, 34, 0.48),
+    0 2px 8px -5px rgba(12, 20, 34, 0.14),
     inset 0 1px 0 rgba(255, 255, 255, 0.98),
-    inset 0 -1px 0 rgba(15, 139, 126, 0.30);
+    inset 0 -1px 0 rgba(62, 151, 255, 0.30);
 }
 
 /* Fundo com brilhos suaves: dá ao vidro branco algo para refratar. */
 html.tema-claro .app-casca {
   background:
-    radial-gradient(50% 38% at 4% 0%, rgba(15, 139, 126, 0.35), transparent 70%),
-    radial-gradient(42% 30% at 100% 4%, rgba(15, 139, 126, 0.20), transparent 72%),
-    radial-gradient(45% 35% at 88% 100%, rgba(15, 139, 126, 0.18), transparent 72%),
-    linear-gradient(155deg, #f7fcfb 0%, #eef7f5 58%, #f4f8f7 100%);
+    radial-gradient(50% 38% at 4% 0%, rgba(62, 151, 255, 0.14), transparent 70%),
+    radial-gradient(42% 30% at 100% 4%, rgba(62, 151, 255, 0.09), transparent 72%),
+    radial-gradient(45% 35% at 88% 100%, rgba(62, 151, 255, 0.07), transparent 72%),
+    linear-gradient(155deg, #fafafb 0%, #f4f7fb 58%, #fafafb 100%);
 }
 
 /* Barra lateral e informativo: branco leitoso, borda luminosa e leve azul. */
 html.tema-claro .barra-lateral-card,
 html.tema-claro .aviso-sp {
   background: var(--gradient-vidro-branco);
-  border-color: rgba(15, 139, 126, 0.55);
+  border-color: rgba(0, 46, 95, 0.16);
   box-shadow: var(--sombra-vidro-branco);
   color: var(--marinho);
 }
@@ -1866,7 +1870,7 @@ html.tema-claro .barra-lateral-card::before,
 html.tema-claro .aviso-sp::before {
   background:
     radial-gradient(110% 70% at 8% 0%, rgba(255, 255, 255, 0.98), transparent 64%),
-    radial-gradient(90% 60% at 100% 100%, rgba(15, 139, 126, 0.20), transparent 70%);
+    radial-gradient(90% 60% at 100% 100%, rgba(62, 151, 255, 0.20), transparent 70%);
 }
 
 /* Textos da barra lateral sobre o vidro branco. */
@@ -1880,7 +1884,7 @@ html.tema-claro .barra-lateral-card .text-neon-blue { color: var(--marinho) !imp
 /* Itens do menu: transparentes no vidro; hover e item ativo em pílula azul. */
 html.tema-claro .barra-lateral-card [role="tablist"].app-nav {
   background: rgba(255, 255, 255, 0.55) !important;
-  border-color: rgba(15, 139, 126, 0.45) !important;
+  border-color: rgba(0, 46, 95, 0.14) !important;
   backdrop-filter: blur(22px) saturate(180%);
 }
 html.tema-claro .barra-lateral-card [role="tablist"].app-nav [role="tab"] {
@@ -1893,33 +1897,33 @@ html.tema-claro .barra-lateral-card .app-nav [role="tab"]:not([data-state="activ
 }
 html.tema-claro .barra-lateral-card .app-nav [role="tab"]:not([data-state="active"]):hover {
   background: rgba(255, 255, 255, 0.58) !important;
-  border-color: rgba(15, 139, 126, 0.50) !important;
+  border-color: rgba(0, 46, 95, 0.16) !important;
   color: var(--marinho) !important;
   backdrop-filter: blur(12px) saturate(160%);
 }
 html.tema-claro .app-nav-indicador {
-  background: linear-gradient(135deg, rgba(15, 139, 126, 0.55), rgba(255, 255, 255, 0.85));
-  border-color: rgba(15, 139, 126, 0.90);
-  box-shadow: 0 10px 24px -14px rgba(10, 30, 27, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  background: linear-gradient(135deg, rgba(0, 46, 95, 0.16), rgba(255, 255, 255, 0.85));
+  border-color: rgba(62, 151, 255, 0.90);
+  box-shadow: 0 10px 24px -14px rgba(12, 20, 34, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 @media (min-width: 768px) {
   html.tema-claro .barra-lateral-card [role="tablist"].app-nav {
     background: transparent !important;
     border-color: transparent !important;
   }
-  html.tema-claro .app-nav { scrollbar-color: rgba(10, 30, 27, 0.24) transparent; }
-  html.tema-claro .app-nav::-webkit-scrollbar-thumb { background: rgba(10, 30, 27, 0.24); }
+  html.tema-claro .app-nav { scrollbar-color: rgba(12, 20, 34, 0.24) transparent; }
+  html.tema-claro .app-nav::-webkit-scrollbar-thumb { background: rgba(12, 20, 34, 0.24); }
 
   /* Rodapé: ações secundárias em vidro branco; "Encerrar sessão" segue azul-marinho. */
   html.tema-claro .barra-lateral-rodape > div > :is(button, a) {
     color: var(--marinho);
     background: rgba(255, 255, 255, 0.52);
-    border-color: rgba(15, 139, 126, 0.42);
+    border-color: rgba(0, 46, 95, 0.14);
     backdrop-filter: blur(14px) saturate(160%);
   }
   html.tema-claro .barra-lateral-rodape > div > :is(button, a):hover {
     color: var(--marinho);
-    background: rgba(15, 139, 126, 0.22);
+    background: rgba(62, 151, 255, 0.22);
     border-color: var(--azul-claro);
   }
 }
@@ -1928,8 +1932,8 @@ html.tema-claro .app-nav-indicador {
 html.tema-claro .app-casca > header {
   background: rgba(255, 255, 255, 0.72);
   color: var(--marinho);
-  border-bottom: 1px solid rgba(15, 139, 126, 0.35);
-  box-shadow: 0 14px 30px -24px rgba(10, 30, 27, 0.35);
+  border-bottom: 1px solid rgba(0, 46, 95, 0.14);
+  box-shadow: 0 14px 30px -24px rgba(12, 20, 34, 0.35);
   backdrop-filter: blur(22px) saturate(180%);
 }
 html.tema-claro .app-casca > header h1 { color: var(--marinho) !important; }
@@ -1937,7 +1941,7 @@ html.tema-claro .app-casca > header p { color: var(--muted-foreground) !importan
 html.tema-claro .app-casca > header button { color: var(--marinho); }
 html.tema-claro .app-casca > header img {
   background: rgba(255, 255, 255, 0.55);
-  border-color: rgba(15, 139, 126, 0.45);
+  border-color: rgba(0, 46, 95, 0.14);
 }
 
 /* Informativo SP: textos escuros sobre o vidro branco. */
@@ -1945,13 +1949,13 @@ html.tema-claro .aviso-sp > div:first-child > h2 { color: var(--marinho) !import
 html.tema-claro .aviso-sp > div:first-child > span { color: var(--muted-foreground) !important; }
 html.tema-claro .aviso-sp > p { color: var(--muted-foreground) !important; }
 html.tema-claro .aviso-sp > p svg { color: var(--azul-claro) !important; }
-html.tema-claro .aviso-sp :is(.border-b, .border-t) { border-color: rgba(15, 139, 126, 0.35) !important; }
+html.tema-claro .aviso-sp :is(.border-b, .border-t) { border-color: rgba(0, 46, 95, 0.14) !important; }
 
 /* Filtros do painel em vidro branco, com texto marinho. */
 html.tema-claro .filtros-vidro :is(.vidro-azul, .vidro-campo) {
   background-color: rgba(255, 255, 255, 0.55) !important;
   background-image: var(--gradient-vidro-branco) !important;
-  border-color: rgba(15, 139, 126, 0.55) !important;
+  border-color: rgba(0, 46, 95, 0.16) !important;
   color: var(--marinho) !important;
   box-shadow: var(--sombra-vidro-branco) !important;
   backdrop-filter: blur(18px) saturate(170%);
@@ -1980,7 +1984,7 @@ html.tema-claro .filtros-vidro :is(.vidro-azul, .vidro-campo) .bg-primary {
 
 /* Tema escuro: os filtros mantêm o vidro azul-marinho com texto claro. */
 html:not(.tema-claro) .filtros-vidro :is(.vidro-azul, .vidro-campo) {
-  background-color: rgba(15, 139, 126, 0.10) !important;
+  background-color: rgba(62, 151, 255, 0.10) !important;
   background-image: var(--gradient-vidro) !important;
   border-color: color-mix(in oklab, var(--azul-claro) 55%, transparent) !important;
   color: var(--branco-suave) !important;
@@ -1988,17 +1992,17 @@ html:not(.tema-claro) .filtros-vidro :is(.vidro-azul, .vidro-campo) {
   backdrop-filter: blur(16px) saturate(150%);
 }
 html:not(.tema-claro) .filtros-vidro :is(.vidro-azul, .vidro-campo):hover {
-  background-color: rgba(15, 139, 126, 0.18) !important;
+  background-color: rgba(62, 151, 255, 0.18) !important;
   border-color: var(--azul-claro) !important;
 }
 html:not(.tema-claro) .filtros-vidro :is(.vidro-azul, .vidro-campo) .text-muted-foreground {
-  color: rgba(231, 243, 252, 0.82) !important;
+  color: rgba(242, 239, 233, 0.82) !important;
 }
 html:not(.tema-claro) .filtros-vidro :is(.vidro-azul, .vidro-campo)::placeholder {
-  color: rgba(231, 243, 252, 0.72) !important;
+  color: rgba(242, 239, 233, 0.72) !important;
 }
 html:not(.tema-claro) .filtros-vidro .relative > button.text-muted-foreground {
-  color: rgba(231, 243, 252, 0.86) !important;
+  color: rgba(242, 239, 233, 0.86) !important;
 }
 html:not(.tema-claro) .filtros-vidro :is(.vidro-azul, .vidro-campo) .bg-primary {
   background-color: color-mix(in oklab, var(--azul-claro) 86%, white) !important;
@@ -2007,89 +2011,89 @@ html:not(.tema-claro) .filtros-vidro :is(.vidro-azul, .vidro-campo) .bg-primary 
 
 /* Cartões brancos: brilho de vidro no topo e sombra mais suave. */
 html.tema-claro div.cartao-azul.cartao-painel > .cartao-azul-cabecalho {
-  background: linear-gradient(110deg, rgba(15, 139, 126, 0.18), rgba(255, 255, 255, 0.96) 72%) !important;
+  background: linear-gradient(110deg, rgba(62, 151, 255, 0.18), rgba(255, 255, 255, 0.96) 72%) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 html.tema-claro div.cartao-azul.cartao-painel {
   box-shadow:
-    0 24px 55px -44px rgba(10, 30, 27, 0.55),
+    0 24px 55px -44px rgba(12, 20, 34, 0.55),
     inset 0 1px 0 rgba(255, 255, 255, 0.98),
-    inset 0 0 0 1px rgba(15, 139, 126, 0.10) !important;
+    inset 0 0 0 1px rgba(62, 151, 255, 0.10) !important;
 }
 
 /* ==========================================================================
-   Paleta do modo escuro inspirada na imagem de referência: fundo verde-azulado
-   profundo (#0d1b20), superfícies em ardósia (#14262c) e acento teal (#0f8b7e).
+   Paleta do modo escuro de referência: fundo #141921, sidebar #1A202B,
+   cards #1E2530, bordas #2A3341, texto quente #F2EFE9 e azuis de destaque.
    Sobrescreve os tokens cinza anteriores apenas quando html.dark está ativo.
    ========================================================================== */
 html.dark {
-  --background: #0d1b20;
-  --foreground: #eef8f8;
-  --card: #14262c;
-  --card-foreground: #eef8f8;
-  --popover: #14262c;
-  --popover-foreground: #eef8f8;
+  --background: #141921;
+  --foreground: #f2efe9;
+  --card: #1e2530;
+  --card-foreground: #f2efe9;
+  --popover: #1e2530;
+  --popover-foreground: #f2efe9;
 
-  --primary: #0f8b7e;
-  --primary-foreground: #f2fbfb;
+  --primary: #083c72;
+  --primary-foreground: #ffffff;
 
-  --secondary: #1c333a;
-  --secondary-foreground: #e6f6f5;
+  --secondary: #242c38;
+  --secondary-foreground: #f2efe9;
 
-  --muted: #16292f;
-  --muted-foreground: #a7c4c9;
+  --muted: #1a202b;
+  --muted-foreground: #9aa6b4;
 
-  --accent: #1e4348;
-  --accent-foreground: #eafaf8;
+  --accent: #2a3341;
+  --accent-foreground: #f2efe9;
 
-  --destructive: #ef6b6b;
+  --destructive: #f1416c;
   --destructive-foreground: #ffffff;
 
-  --border: #2c474e;
-  --input: #315159;
-  --ring: #35c2b2;
+  --border: #2a3341;
+  --input: #33404f;
+  --ring: #3e97ff;
 
-  --chart-1: #4fd6c4;
-  --chart-2: #f08a8a;
-  --chart-3: #2d8fa3;
-  --chart-4: #c9a96a;
-  --chart-5: #0f766e;
+  --chart-1: #3e97ff;
+  --chart-2: #f1416c;
+  --chart-3: #7239ea;
+  --chart-4: #f07d00;
+  --chart-5: #50cd89;
 
-  --sidebar: #0a171b;
-  --sidebar-foreground: #eef8f8;
-  --sidebar-primary: #4fd6c4;
-  --sidebar-primary-foreground: #05201d;
-  --sidebar-accent: #16343a;
-  --sidebar-accent-foreground: #d9f5f2;
-  --sidebar-border: #274148;
-  --sidebar-ring: #35c2b2;
+  --sidebar: #1a202b;
+  --sidebar-foreground: #f2efe9;
+  --sidebar-primary: #3e97ff;
+  --sidebar-primary-foreground: #0b1524;
+  --sidebar-accent: #242c38;
+  --sidebar-accent-foreground: #f2efe9;
+  --sidebar-border: #2a3341;
+  --sidebar-ring: #3e97ff;
 
-  --azul-claro: #5fe3d3;
-  --marinho: #123338;
-  --lilas: #35c2b2;
-  --lilas-suave: #cdeee9;
-  --neon-blue: #4fd6c4;
-  --neon-pink: #0f766e;
+  --azul-claro: #9cc9ff;
+  --marinho: #063b70;
+  --lilas: #3e97ff;
+  --lilas-suave: #dce9fb;
+  --neon-blue: #3e97ff;
+  --neon-pink: #3e97ff;
 
-  --stripe: linear-gradient(90deg, #4fd6c4 0 50%, #0f766e 50% 100%);
+  --stripe: linear-gradient(90deg, #3e97ff 0 50%, #083c72 50% 100%);
 
-  --gradient-glass: linear-gradient(135deg, #21434a, #14262c 72%);
+  --gradient-glass: linear-gradient(135deg, #242c38, #1e2530 72%);
   --gradient-vidro:
-    linear-gradient(155deg, rgba(79, 214, 196, 0.18), rgba(79, 214, 196, 0.05) 48%, transparent 72%),
-    linear-gradient(160deg, rgba(13, 27, 32, 0.86), rgba(8, 17, 20, 0.72));
-  --gradient-campo: linear-gradient(135deg, #14262c, #1b3037);
+    linear-gradient(155deg, rgba(62, 151, 255, 0.18), rgba(62, 151, 255, 0.05) 48%, transparent 72%),
+    linear-gradient(160deg, rgba(20, 25, 33, 0.90), rgba(13, 17, 24, 0.78));
+  --gradient-campo: linear-gradient(135deg, #1e2530, #242c38);
   --shadow-glass: 0 14px 34px -24px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 
-  --cinza-escuro: #14262c;
-  --overlay-escuro: rgba(6, 17, 20, 0.84);
+  --cinza-escuro: #1e2530;
+  --overlay-escuro: rgba(13, 17, 24, 0.86);
 }
 
-/* Filtros e vidro do modo escuro seguem o acento teal da nova paleta. */
+/* Filtros e vidro do modo escuro seguem o azul de destaque da nova paleta. */
 html:not(.tema-claro) .filtros-vidro :is(.vidro-azul, .vidro-campo) {
-  background-color: rgba(79, 214, 196, 0.10) !important;
+  background-color: rgba(62, 151, 255, 0.10) !important;
 }
 html:not(.tema-claro) .filtros-vidro :is(.vidro-azul, .vidro-campo):hover {
-  background-color: rgba(79, 214, 196, 0.18) !important;
+  background-color: rgba(62, 151, 255, 0.18) !important;
 }
 
 /* ==========================================================================
@@ -2097,10 +2101,10 @@ html:not(.tema-claro) .filtros-vidro :is(.vidro-azul, .vidro-campo):hover {
    marcações (OK e linhas de assinatura), que herdavam o cinza suave do painel.
    ========================================================================== */
 div.cartao-azul.ficha-clara .cartao-azul-corpo .text-muted-foreground {
-  color: #2c3b37 !important;
+  color: #3f4254 !important;
 }
 div.cartao-azul.cartao-painel div.cartao-azul.ficha-clara .cartao-azul-corpo .text-muted-foreground {
-  color: #2c3b37 !important;
+  color: #3f4254 !important;
 }
 div.cartao-azul.ficha-clara .cartao-azul-corpo .border-current {
   border-color: currentColor !important;

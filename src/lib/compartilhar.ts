@@ -75,7 +75,7 @@ function desenharPlaca(g: CanvasRenderingContext2D, x: number, y: number, texto:
   const h = 30;
   g.fillStyle = "#ffffff"; g.fillRect(x, y, w, h);
   g.strokeStyle = "#000000"; g.lineWidth = 1.5; g.strokeRect(x, y, w, h);
-  g.fillStyle = "#10201d"; g.fillRect(x + 1.5, y + 1.5, w - 3, 10);
+  g.fillStyle = "#002e5f"; g.fillRect(x + 1.5, y + 1.5, w - 3, 10);
   g.fillStyle = "#ffffff"; g.font = "bold 7px Barlow, sans-serif"; g.fillText("FROTA", x + 5, y + 8.5);
   g.fillStyle = "#009c3b"; g.fillRect(x + w - 17, y + 3, 7, 7);
   g.fillStyle = "#ffdf00"; g.fillRect(x + w - 15, y + 4.5, 4, 4);
@@ -107,7 +107,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   c.width = W; c.height = H;
   const g = c.getContext("2d")!;
 
-  const azul = "#10201d";
+  const azul = "#002e5f";
   const preto = "#000000";
   const branco = "#ffffff";
   const amarelo = "#fde047";
@@ -176,7 +176,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   campo("Peso entrada", kg(v.entrada), x);
   campo("Peso saída", kg(v.saida), x + passo4);
   campo("Peso líquido", kg(r.liquido), x + passo4 * 2);
-  campo("Diferença", kgComSinal(r.diferenca), x + passo4 * 3, r.diferenca >= 0 ? "#0f766e" : vermelho, 22);
+  campo("Diferença", kgComSinal(r.diferenca), x + passo4 * 3, r.diferenca >= 0 ? "#002e5f" : vermelho, 22);
   y += 30;
   linha(y);
   y += 14;

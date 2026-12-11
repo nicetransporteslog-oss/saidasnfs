@@ -12,24 +12,24 @@ import { useIsMobile } from "@/hooks/use-mobile";
 
 /** Dashboard escuro no formato do arquivo dashboard_saidas_junho2026.html. */
 const COR = {
-  texto: "#ffffff", dim: "#ffffff", laranja: "#ff6b35", laranja2: "#ffb703",
-  aco: "#00e5ff", ok: "#39ff14", warn: "#ffd166", ruim: "#f72585", grid: "rgba(10,30,27,0.12)",
+  texto: "#ffffff", dim: "#ffffff", laranja: "#f07d00", laranja2: "#ffb703",
+  aco: "#3e97ff", ok: "#50cd89", warn: "#ffc700", ruim: "#f1416c", grid: "rgba(20,25,33,0.12)",
 };
-/** Paleta do KPI de barras: verde, teal, amarelo, roxo e rosa (cores do print de referência). */
-const CORES_BARRAS = ["#50CD89", "#0f8b7e", "#FFC700", "#7239EA", "#F1416C"];
+/** Paleta do KPI de barras: verde, azul, amarelo, roxo e rosa (cores da referência). */
+const CORES_BARRAS = ["#50CD89", "#3E97FF", "#FFC700", "#7239EA", "#F1416C"];
 /** Fundos vibrantes com cor de texto escolhida para contraste. */
 type TemaKpi = { fundo: string; texto: string };
-const TEMA_PADRAO: TemaKpi = { fundo: "#0a6b61", texto: "#ffffff" };
+const TEMA_PADRAO: TemaKpi = { fundo: "#002e5f", texto: "#ffffff" };
 const TEMAS_KPI: TemaKpi[] = [
-  { fundo: "#ff7b00", texto: "#160a00" },
-  { fundo: "#ffd166", texto: "#1a1200" },
-  { fundo: "#00e5ff", texto: "#001a24" },
-  { fundo: "#7b2ff7", texto: "#ffffff" },
-  { fundo: "#39ff14", texto: "#062000" },
-  { fundo: "#f72585", texto: "#ffffff" },
+  { fundo: "#f07d00", texto: "#160a00" },
+  { fundo: "#ffc700", texto: "#1a1200" },
+  { fundo: "#3e97ff", texto: "#001a24" },
+  { fundo: "#7239ea", texto: "#ffffff" },
+  { fundo: "#50cd89", texto: "#062000" },
+  { fundo: "#f1416c", texto: "#ffffff" },
 ];
-const TEMA_VEICULO = { fundo: "#0a6b61", texto: "#ffffff" };
-const TEMA_MOTORISTA = { fundo: "#ff3d81", texto: "#1a000d" };
+const TEMA_VEICULO = { fundo: "#002e5f", texto: "#ffffff" };
+const TEMA_MOTORISTA = { fundo: "#f1416c", texto: "#ffffff" };
 /** Placas informadas para monitoramento, normalizadas com os aliases do sistema. */
 const PLACAS_FROTA = [
   "BYY3J82", "DIP5A99", "ELO1A63", "FCV6G15", "FYQ-1G19", "GDI0C87", "GDY5H31", "GEN0F35",
@@ -43,7 +43,7 @@ const texto = (s: string) => String(s ?? "").trim().toUpperCase() || "SEM INFORM
 const chaveLocal = (s: string) => texto(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\s/\\-]+/g, " ").trim();
 const clienteDaNota = (n: { cliente?: string; local?: string }) => texto(n.local || n.cliente || "");
 const diaCurto = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
-const dica = { contentStyle: { background: "#0f2420", border: "1px solid #26433e", borderRadius: 8, color: "#ffffff", fontSize: 12 }, labelStyle: { color: "#ffffff" }, itemStyle: { color: "#ffffff" } };
+const dica = { contentStyle: { background: "#1a202b", border: "1px solid #2a3341", borderRadius: 8, color: "#f2efe9", fontSize: 12 }, labelStyle: { color: "#f2efe9" }, itemStyle: { color: "#f2efe9" } };
 
 /** Duração da troca de dígitos; mantida em sincronia com --kpi-dur em styles.css. */
 const KPI_TROCA_MS = 260;
@@ -422,7 +422,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
           })}
         </div>
 
-        <div className={`dash-kpi dash-kpi-combustivel${blocoCombustivel.visivel ? " is-visivel" : ""}`} ref={blocoCombustivel.ref} style={{ background: "linear-gradient(110deg, #ff7b00, #ffb703)", color: "#160a00", "--kpi-indice": 0, "--kpi-cor": "#ff7b00" } as CSSProperties}>
+        <div className={`dash-kpi dash-kpi-combustivel${blocoCombustivel.visivel ? " is-visivel" : ""}`} ref={blocoCombustivel.ref} style={{ background: "linear-gradient(110deg, #f07d00, #ffb703)", color: "#160a00", "--kpi-indice": 0, "--kpi-cor": "#f07d00" } as CSSProperties}>
           <div className="dash-combustivel-destaque">
             <p className="dash-kpi-rotulo"><Fuel size={14} aria-hidden="true" /> Combustível — todas as informações</p>
             <p className="dash-kpi-valor"><NumeroKpi valor={fmt(combustivel.litros, 2)} numero={combustivel.litros} contar={blocoCombustivel.visivel && temDados} formatar={(n) => fmt(n, 2)} /><span>L</span></p>
@@ -451,11 +451,11 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={dados.porDia} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={COR.grid} vertical={false} />
-                  <XAxis dataKey="data" tickFormatter={diaCurto} tick={{ fill: "#2c3b37", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} />
-                  <YAxis yAxisId="peso" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#2c3b37", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} width={mobile ? 34 : 42} />
-                  <YAxis yAxisId="viagens" orientation="right" allowDecimals={false} tick={{ fill: "#2c3b37", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} width={mobile ? 24 : 28} />
+                  <XAxis dataKey="data" tickFormatter={diaCurto} tick={{ fill: "#3f4254", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} />
+                  <YAxis yAxisId="peso" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#3f4254", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} width={mobile ? 34 : 42} />
+                  <YAxis yAxisId="viagens" orientation="right" allowDecimals={false} tick={{ fill: "#3f4254", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} width={mobile ? 24 : 28} />
                   <Tooltip {...dica} formatter={(valor: number, nome: string) => [nome === "Viagens" ? fmt(valor) : fmt(valor, 2), nome]} />
-                  <Legend wrapperStyle={{ color: "#2c3b37", fontSize: mobile ? 10 : 11 }} />
+                  <Legend wrapperStyle={{ color: "#3f4254", fontSize: mobile ? 10 : 11 }} />
                   <Bar yAxisId="peso" dataKey="peso" name="Peso (kg)" radius={[4, 4, 0, 0]}>
                     {dados.porDia.map((_, i) => <Cell key={i} fill={CORES_BARRAS[i % CORES_BARRAS.length]} />)}
                   </Bar>
@@ -485,8 +485,8 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={dados.porCliente.slice(0, 15)} layout="vertical" margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={COR.grid} horizontal={false} />
-                  <XAxis type="number" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#2c3b37", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} />
-                  <YAxis type="category" dataKey="empresa" width={mobile ? 78 : 112} tick={{ fill: "#2c3b37", fontSize: mobile ? 9 : 9.5 }} axisLine={false} tickLine={false} />
+                  <XAxis type="number" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#3f4254", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} />
+                  <YAxis type="category" dataKey="empresa" width={mobile ? 78 : 112} tick={{ fill: "#3f4254", fontSize: mobile ? 9 : 9.5 }} axisLine={false} tickLine={false} />
                   <Tooltip {...dica} formatter={(valor: number) => [fmt(valor, 2), "Peso (kg)"]} />
                   <Bar dataKey="peso" radius={[0, 4, 4, 0]} barSize={13}>
                     {dados.porCliente.slice(0, 15).map((_, i) => <Cell key={i} fill={CORES_BARRAS[i % CORES_BARRAS.length]} />)}
@@ -501,8 +501,8 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={dados.porMotorista.slice(0, 15)} layout="vertical" margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={COR.grid} horizontal={false} />
-                  <XAxis type="number" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#2c3b37", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} />
-                  <YAxis type="category" dataKey="motorista" width={mobile ? 70 : 92} tick={{ fill: "#2c3b37", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} />
+                  <XAxis type="number" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#3f4254", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} />
+                  <YAxis type="category" dataKey="motorista" width={mobile ? 70 : 92} tick={{ fill: "#3f4254", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} />
                   <Tooltip {...dica} formatter={(valor: number, _nome: string, props: { payload?: { viagens?: number } }) => [fmt(valor, 2), `Peso (kg) · ${props.payload?.viagens ?? 0} viagem(ns)`]} />
                   <Bar dataKey="peso" radius={[0, 4, 4, 0]} barSize={13}>
                     {dados.porMotorista.slice(0, 15).map((_, i) => <Cell key={i} fill={CORES_BARRAS[i % CORES_BARRAS.length]} />)}
@@ -516,11 +516,11 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
             <div className="dash-grafico altura-320">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie data={dados.porProduto} dataKey="peso" nameKey="produto" outerRadius="76%" stroke="#0f2420" strokeWidth={3}>
+                  <Pie data={dados.porProduto} dataKey="peso" nameKey="produto" outerRadius="76%" stroke="#1e2530" strokeWidth={3}>
                     {dados.porProduto.map((p, i) => <Cell key={p.produto} fill={[COR.laranja, COR.aco, COR.warn, COR.ok][i % 4]} />)}
                   </Pie>
                   <Tooltip {...dica} formatter={(valor: number) => fmtKg(valor)} />
-                  <Legend wrapperStyle={{ color: "#2c3b37", fontSize: mobile ? 9 : 10 }} />
+                  <Legend wrapperStyle={{ color: "#3f4254", fontSize: mobile ? 9 : 10 }} />
                 </PieChart>
               </ResponsiveContainer>
             </div>
@@ -532,12 +532,12 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={dados.porVeiculo} margin={{ top: mobile ? 18 : 24, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke={COR.grid} vertical={false} />
-                <XAxis dataKey="veiculo" tick={{ fill: "#2c3b37", fontSize: mobile ? 8 : 9.5, textAnchor: "end" }} angle={mobile ? -50 : 0} textAnchor="end" interval={0} height={mobile ? 88 : 52} axisLine={false} tickLine={false} />
-                <YAxis tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#2c3b37", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} width={mobile ? 34 : 42} />
+                <XAxis dataKey="veiculo" tick={{ fill: "#3f4254", fontSize: mobile ? 8 : 9.5, textAnchor: "end" }} angle={mobile ? -50 : 0} textAnchor="end" interval={0} height={mobile ? 88 : 52} axisLine={false} tickLine={false} />
+                <YAxis tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#3f4254", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} width={mobile ? 34 : 42} />
                 <Tooltip {...dica} formatter={(valor: number, _nome: string, props: { payload?: { viagens?: number; nfs?: number } }) => [fmt(valor, 2), `Peso (kg) · ${props.payload?.viagens ?? 0} viagem(ns) · ${props.payload?.nfs ?? 0} NFs`]} />
                 <Bar dataKey="peso" radius={[5, 5, 0, 0]} maxBarSize={34}>
                   {dados.porVeiculo.map((_, i) => <Cell key={i} fill={CORES_BARRAS[i % CORES_BARRAS.length]} />)}
-                  <LabelList dataKey="viagens" position="top" fill="#2c3b37" fontSize={mobile ? 9 : 11} fontWeight={700} />
+                  <LabelList dataKey="viagens" position="top" fill="#3f4254" fontSize={mobile ? 9 : 11} fontWeight={700} />
                 </Bar>
               </BarChart>
             </ResponsiveContainer>

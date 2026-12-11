@@ -50,22 +50,22 @@ export async function imagemPesoPorDia(r: ResumoPesoDia): Promise<Blob> {
   const g = c.getContext("2d")!;
   const branco = "#ffffff";
   const cinza = "#c7d2dd";
-  const laranja = "#ff8a3d";
-  const ciano = "#00e5ff";
-  const magenta = "#f72585";
+  const laranja = "#f07d00";
+  const ciano = "#3e97ff";
+  const magenta = "#f1416c";
 
   // Fundo escuro com brilho vibrante, igual ao dashboard.
   g.fillStyle = "#080b1a"; g.fillRect(0, 0, W, H);
   const brilho1 = g.createRadialGradient(W, 0, 10, W, 0, 620);
-  brilho1.addColorStop(0, "rgba(247,37,133,0.28)"); brilho1.addColorStop(1, "rgba(247,37,133,0)");
+  brilho1.addColorStop(0, "rgba(241,65,108,0.28)"); brilho1.addColorStop(1, "rgba(241,65,108,0)");
   g.fillStyle = brilho1; g.fillRect(0, 0, W, H);
   const brilho2 = g.createRadialGradient(0, 120, 10, 0, 120, 620);
-  brilho2.addColorStop(0, "rgba(0,229,255,0.20)"); brilho2.addColorStop(1, "rgba(0,229,255,0)");
+  brilho2.addColorStop(0, "rgba(62,151,255,0.20)"); brilho2.addColorStop(1, "rgba(62,151,255,0)");
   g.fillStyle = brilho2; g.fillRect(0, 0, W, H);
 
   // Cabeçalho.
   const cabecalho = g.createLinearGradient(0, 0, W, 130);
-  cabecalho.addColorStop(0, "#0f8b7e"); cabecalho.addColorStop(0.58, "#0b6b61"); cabecalho.addColorStop(1, "#0a4a44");
+  cabecalho.addColorStop(0, "#002e5f"); cabecalho.addColorStop(0.58, "#083c72"); cabecalho.addColorStop(1, "#0b3f78");
   g.save();
   caminhoArredondado(g, 0, 0, W, 130, 18);
   g.fillStyle = cabecalho; g.fill();
@@ -92,8 +92,8 @@ export async function imagemPesoPorDia(r: ResumoPesoDia): Promise<Blob> {
   const cartoes = [
     { rotulo: "PESO TOTAL", valor: `${fmt(r.totalPeso, 2)} kg`, cor: laranja },
     { rotulo: "VIAGENS", valor: fmt(r.viagens), cor: ciano },
-    { rotulo: "NOTAS FISCAIS", valor: fmt(r.totalNfs), cor: "#ffd166" },
-    { rotulo: "VOLUMES", valor: fmt(r.totalQtde), cor: "#39ff14" },
+    { rotulo: "NOTAS FISCAIS", valor: fmt(r.totalNfs), cor: "#ffc700" },
+    { rotulo: "VOLUMES", valor: fmt(r.totalQtde), cor: "#50cd89" },
   ];
   const larguraCartao = (W - M * 2 - 3 * 14) / 4;
   cartoes.forEach((cartao, i) => {

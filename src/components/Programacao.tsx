@@ -79,7 +79,7 @@ export default function Programacao({ viagens, listas, onAdicionarLocal, onAdici
   const [carregado, setCarregado] = useState(false);
   const [modoObs, setModoObs] = useState<Record<string, boolean>>({});
   const [gerenciar, setGerenciar] = useState(false);
-  const [novo, setNovo] = useState<TipoRascunho>({ nome: "", fundo: "#10201d", texto: "#ffffff" });
+  const [novo, setNovo] = useState<TipoRascunho>({ nome: "", fundo: "#002e5f", texto: "#ffffff" });
   const [ocupado, setOcupado] = useState(false);
   const [backupsAbertos, setBackupsAbertos] = useState(false);
   const [backupData, setBackupData] = useState(data);
@@ -183,7 +183,7 @@ export default function Programacao({ viagens, listas, onAdicionarLocal, onAdici
     if (!nome) { toast.error("Informe o nome do tipo/local"); return; }
     if (tipos.some((t) => t.nome === nome)) { toast.error("Já existe um tipo com esse nome"); return; }
     setTipos((anteriores) => [...anteriores, { id: crypto.randomUUID(), nome, fundo: novo.fundo, texto: novo.texto, padrao: false }]);
-    setNovo({ nome: "", fundo: "#10201d", texto: "#ffffff" });
+    setNovo({ nome: "", fundo: "#002e5f", texto: "#ffffff" });
     toast.success("Tipo/local criado");
   };
 

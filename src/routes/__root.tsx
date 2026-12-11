@@ -164,7 +164,7 @@ function RootComponent() {
       {splashAtivo && (
         <SplashCursor
           theme={temaClaro ? "light" : "dark"}
-          colors={["#00e5ff", "#f72585", "#ff8a3d"]}
+          colors={["#3e97ff", "#f1416c", "#f07d00"]}
           rainbow={false}
           quality="medium"
           glow={0.35}
