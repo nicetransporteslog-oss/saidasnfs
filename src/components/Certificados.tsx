@@ -1,0 +1,562 @@
+import { useMemo, useRef, useState } from "react";
+import { FileBadge, ImagePlus, Printer, RotateCcw, Trash2, Upload } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { CampoData, ListaSuspensa } from "@/components/campos";
+import { isoParaBR, dateParaIso } from "@/lib/datas";
+import type { Listas } from "@/lib/viagens";
+import {
+  LOGOS_EMITENTES,
+  MODELOS_CERTIFICADO,
+  carregarCertificados,
+  dataCompacta,
+  guardarCertificados,
+  logoPorId,
+  modeloPorId,
+  proximoNumero,
+  reservarSequencia,
+  type CertificadoDados,
+  type CertificadoSalvo,
+  type ModeloCertificado,
+} from "@/lib/certificados";
+
+const SEM_LOGO = "sem-logo";
+const TAMANHO_MAXIMO_LOGO = 450 * 1024;
+
+const hoje = () => dateParaIso(new Date());
+
+const dadosIniciais = (numero: number, base?: CertificadoDados): CertificadoDados => {
+  const modelo = base ? modeloPorId(base.modeloId) : MODELOS_CERTIFICADO[0]!;
+  return {
+    modeloId: modelo.id,
+    logoId: base?.logoId ?? modelo.logoId,
+    logoPersonalizado: base?.logoPersonalizado ?? "",
+    emitenteNome: base?.emitenteNome ?? modelo.emitente.nome,
+    emitenteEndereco: base?.emitenteEndereco ?? modelo.emitente.endereco,
+    numero,
+    data: hoje(),
+    produto: "",
+    pedido: "",
+    cliente: "",
+    local: "",
+    nf: "",
+    dureza: base?.dureza ?? modelo.dureza,
+    rastreamento: base?.rastreamento ?? "F0963",
+    fornecedor: base?.fornecedor ?? "PROLIND",
+    obs: base?.obs ?? "Dados transcritos do certificado do fabricante. Testes de dureza realizados pelo durômetro marca WEBSTER MODEL B para dureza rockwell.",
+  };
+};
+
+type Props = {
+  listas: Listas;
+  onAdicionarLocal: (valor: string) => void;
+};
+
+export default function Certificados({ listas, onAdicionarLocal }: Props) {
+  const [registros, setRegistros] = useState<CertificadoSalvo[]>(carregarCertificados);
+  const [dados, setDados] = useState<CertificadoDados>(() => dadosIniciais(proximoNumero(registros)));
+  const [paraImprimir, setParaImprimir] = useState<CertificadoSalvo | null>(null);
+  const arquivoRef = useRef<HTMLInputElement>(null);
+
+  const modelo = useMemo(() => modeloPorId(dados.modeloId), [dados.modeloId]);
+  const modeloImpressao = useMemo(
+    () => (paraImprimir ? modeloPorId(paraImprimir.modeloId) : modelo),
+    [paraImprimir, modelo],
+  );
+  const logoSrc = dados.logoPersonalizado || logoPorId(dados.logoId)?.arquivo || "";
+  const logoImpressao = paraImprimir
+    ? paraImprimir.logoPersonalizado || logoPorId(paraImprimir.logoId)?.arquivo || ""
+    : logoSrc;
+
+  const definir = <K extends keyof CertificadoDados>(campo: K, valor: CertificadoDados[K]) => {
+    setParaImprimir(null);
+    setDados((atual) => ({ ...atual, [campo]: valor }));
+  };
+
+  const trocarModelo = (id: string) => {
+    const proximo = modeloPorId(id);
+    setParaImprimir(null);
+    setDados((atual) => ({
+      ...atual,
+      modeloId: proximo.id,
+      logoId: proximo.logoId,
+      logoPersonalizado: "",
+      emitenteNome: proximo.emitente.nome,
+      emitenteEndereco: proximo.emitente.endereco,
+      dureza: proximo.dureza,
+    }));
+  };
+
+  const enviarLogo = (arquivo: File | undefined) => {
+    if (!arquivo) return;
+    if (!arquivo.type.startsWith("image/")) {
+      toast.error("Escolha um arquivo de imagem (PNG, JPG ou WEBP).");
+      return;
+    }
+    if (arquivo.size > TAMANHO_MAXIMO_LOGO) {
+      toast.error("Use uma imagem de até 450 KB para caber no certificado.");
+      return;
+    }
+    const leitor = new FileReader();
+    leitor.onload = () => definir("logoPersonalizado", String(leitor.result ?? ""));
+    leitor.onerror = () => toast.error("Não foi possível ler a imagem.");
+    leitor.readAsDataURL(arquivo);
+  };
+
+  const emitir = () => {
+    if (!dados.produto.trim()) {
+      toast.error("Informe o produto antes de emitir.");
+      return;
+    }
+    if (!dados.local.trim()) {
+      toast.error("Selecione o local de entrega.");
+      return;
+    }
+    const numeroAtual = Math.max(1, Math.floor(Number(dados.numero) || 1));
+    const registro: CertificadoSalvo = {
+      ...dados,
+      numero: numeroAtual,
+      produto: dados.produto.trim(),
+      pedido: dados.pedido.trim(),
+      cliente: dados.cliente.trim(),
+      nf: dados.nf.trim(),
+      id: crypto.randomUUID(),
+      criadoEm: new Date().toISOString(),
+    };
+    const lista = [...registros, registro];
+    setRegistros(lista);
+    guardarCertificados(lista);
+    reservarSequencia(numeroAtual);
+    setParaImprimir(registro);
+    setDados(dadosIniciais(numeroAtual + 1, registro));
+    toast.success(`Certificado nº ${registro.numero} emitido.`);
+    window.setTimeout(() => window.print(), 400);
+  };
+
+  const reimprimir = (registro: CertificadoSalvo) => {
+    setParaImprimir(registro);
+    toast.info(`Abrindo impressão do certificado nº ${registro.numero}.`);
+    window.setTimeout(() => window.print(), 300);
+  };
+
+  const limpar = () => {
+    setParaImprimir(null);
+    setDados((atual) => dadosIniciais(Math.max(1, Math.floor(atual.numero) || 1), atual));
+    toast.info("Campos do certificado limpos. A numeração foi mantida.");
+  };
+
+  const ultimos = [...registros].reverse().slice(0, 8);
+
+  return (
+    <div className="mx-auto w-full max-w-6xl space-y-4">
+      <div className="no-print flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 className="font-display text-xl font-black uppercase">Certificados de qualidade</h2>
+          <p className="text-xs text-muted-foreground">
+            Escolha o modelo, ajuste o logo e emita o certificado com numeração sequencial e data atual.
+          </p>
+        </div>
+        <div className="rounded-xl border-2 border-primary/30 bg-primary/10 px-3 py-1.5 text-right">
+          <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Próximo certificado</p>
+          <p className="font-display text-lg font-black leading-none">
+            Nº {dados.numero} / {dataCompacta(dados.data)}
+          </p>
+        </div>
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,430px)_minmax(0,1fr)]">
+        <div className="no-print space-y-3">
+          <section className="space-y-3 rounded-2xl border bg-card p-3 shadow-sm sm:p-4">
+            <h3 className="text-[11px] font-black uppercase tracking-wide text-muted-foreground">Modelo e logo</h3>
+
+            <div className="space-y-1">
+              <Label>Modelo do certificado</Label>
+              <Select value={dados.modeloId} onValueChange={trocarModelo}>
+                <SelectTrigger aria-label="Modelo do certificado">
+                  <SelectValue placeholder="Escolha o modelo" />
+                </SelectTrigger>
+                <SelectContent>
+                  {MODELOS_CERTIFICADO.map((m) => (
+                    <SelectItem key={m.id} value={m.id}>
+                      {m.nome}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-[11px] text-muted-foreground">
+                Liga {modelo.liga} · Têmpera {modelo.tempera} · Dureza {modelo.dureza}
+              </p>
+            </div>
+
+            <div className="space-y-1">
+              <Label>Logo do emitente</Label>
+              <Select
+                value={dados.logoId || SEM_LOGO}
+                onValueChange={(v) => definir("logoId", v === SEM_LOGO ? "" : v)}
+              >
+                <SelectTrigger aria-label="Logo do emitente">
+                  <SelectValue placeholder="Escolha o logo" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={SEM_LOGO}>Sem logo</SelectItem>
+                  {LOGOS_EMITENTES.map((l) => (
+                    <SelectItem key={l.id} value={l.id}>
+                      {l.nome}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex items-center gap-3 rounded-xl border bg-background/60 p-2">
+              <div className="flex h-16 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-white p-1">
+                {logoSrc ? (
+                  <img src={logoSrc} alt="Logo selecionado" className="max-h-full max-w-full object-contain" />
+                ) : (
+                  <ImagePlus className="h-5 w-5 text-muted-foreground" />
+                )}
+              </div>
+              <div className="min-w-0 space-y-1.5">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+                  Logo no certificado
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  <Button type="button" size="sm" variant="outline" onClick={() => arquivoRef.current?.click()}>
+                    <Upload className="h-3.5 w-3.5" />Enviar logo
+                  </Button>
+                  {dados.logoPersonalizado && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => definir("logoPersonalizado", "")}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />Remover
+                    </Button>
+                  )}
+                </div>
+                <input
+                  ref={arquivoRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  className="hidden"
+                  onChange={(e) => {
+                    enviarLogo(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div className="space-y-1 sm:col-span-2">
+                <Label>Nome do emitente</Label>
+                <Input
+                  value={dados.emitenteNome}
+                  onChange={(e) => definir("emitenteNome", e.target.value)}
+                  placeholder="Razão social do emitente"
+                />
+              </div>
+              <div className="space-y-1 sm:col-span-2">
+                <Label>Endereço do emitente</Label>
+                <Input
+                  value={dados.emitenteEndereco}
+                  onChange={(e) => definir("emitenteEndereco", e.target.value)}
+                  placeholder="Endereço, cidade e CEP"
+                />
+              </div>
+            </div>
+          </section>
+
+          <section className="space-y-3 rounded-2xl border bg-card p-3 shadow-sm sm:p-4">
+            <h3 className="text-[11px] font-black uppercase tracking-wide text-muted-foreground">Dados do certificado</h3>
+
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label>Número sequencial</Label>
+                <Input
+                  type="number"
+                  min={1}
+                  inputMode="numeric"
+                  value={dados.numero || ""}
+                  onChange={(e) => definir("numero", Math.max(0, Math.floor(Number(e.target.value) || 0)))}
+                  placeholder="Nº"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Data</Label>
+                <CampoData value={dados.data} onChange={(iso) => definir("data", iso)} />
+              </div>
+              <div className="space-y-1 sm:col-span-2">
+                <Label>Produto</Label>
+                <Input
+                  value={dados.produto}
+                  onChange={(e) => definir("produto", e.target.value)}
+                  placeholder="Ex.: MACF - 1672"
+                  autoFocus
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Pedido</Label>
+                <Input
+                  value={dados.pedido}
+                  onChange={(e) => definir("pedido", e.target.value)}
+                  placeholder="Número do pedido"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Cliente</Label>
+                <Input
+                  value={dados.cliente}
+                  onChange={(e) => definir("cliente", e.target.value)}
+                  placeholder="Nome do cliente"
+                />
+              </div>
+              <div className="space-y-1 sm:col-span-2">
+                <Label>Local de entrega</Label>
+                <ListaSuspensa
+                  valor={dados.local}
+                  opcoes={listas.local}
+                  aoMudar={(v) => definir("local", v)}
+                  placeholder="Selecione o local de entrega"
+                  rotuloBusca="Pesquisar local de entrega..."
+                  rotuloNovo="Novo local de entrega"
+                  permitirNovo
+                  mensagemSucesso="Local de entrega adicionado"
+                  aoAdicionar={onAdicionarLocal}
+                  ariaLabel="Local de entrega"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>NF</Label>
+                <Input value={dados.nf} onChange={(e) => definir("nf", e.target.value)} placeholder="Número da NF" />
+              </div>
+              <div className="space-y-1">
+                <Label>Dureza</Label>
+                <Input value={dados.dureza} onChange={(e) => definir("dureza", e.target.value)} placeholder="Ex.: 14 WB" />
+              </div>
+              <div className="space-y-1">
+                <Label>Rastreamento</Label>
+                <Input
+                  value={dados.rastreamento}
+                  onChange={(e) => definir("rastreamento", e.target.value)}
+                  placeholder="Matéria-prima"
+                />
+              </div>
+              <div className="space-y-1 sm:col-span-2">
+                <Label>Fornecedor</Label>
+                <Input
+                  value={dados.fornecedor}
+                  onChange={(e) => definir("fornecedor", e.target.value)}
+                  placeholder="Fornecedor da matéria-prima"
+                />
+              </div>
+              <div className="space-y-1 sm:col-span-2">
+                <Label>Observação</Label>
+                <Textarea
+                  value={dados.obs}
+                  onChange={(e) => definir("obs", e.target.value)}
+                  rows={3}
+                  placeholder="Observações do certificado"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" onClick={emitir}>
+                <Printer className="h-4 w-4" />Emitir e imprimir
+              </Button>
+              <Button type="button" variant="outline" onClick={limpar}>
+                <RotateCcw className="h-4 w-4" />Limpar campos
+              </Button>
+            </div>
+            <p className="text-[11px] text-muted-foreground">
+              O número {dados.numero || "—"} será usado na emissão. Depois de emitir, a numeração avança automaticamente.
+            </p>
+          </section>
+
+          {ultimos.length > 0 && (
+            <section className="rounded-2xl border bg-card p-3 shadow-sm sm:p-4">
+              <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wide text-muted-foreground">
+                <FileBadge className="h-3.5 w-3.5" />Últimos certificados
+              </h3>
+              <ul className="divide-y">
+                {ultimos.map((r) => (
+                  <li key={r.id} className="flex items-center gap-2 py-1.5">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-bold">
+                        Nº {r.numero} · {isoParaBR(r.data)} · {r.produto || "Sem produto"}
+                      </p>
+                      <p className="truncate text-[11px] text-muted-foreground">
+                        {r.cliente || "Sem cliente"} · {r.local || "Sem local"}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      className="h-8 w-8 shrink-0"
+                      onClick={() => reimprimir(r)}
+                      title={`Reimprimir certificado ${r.numero}`}
+                      aria-label={`Reimprimir certificado ${r.numero}`}
+                    >
+                      <Printer className="h-4 w-4" />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+
+        <div className="min-w-0 space-y-2">
+          <div className="no-print flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11px] font-black uppercase tracking-wide text-muted-foreground">
+              Prévia do certificado — nº {dados.numero || "—"}
+            </p>
+            <span className="text-[11px] text-muted-foreground">A4 · preto e branco · pronto para imprimir ou salvar em PDF</span>
+          </div>
+          <div className="overflow-x-auto rounded-2xl border bg-white p-1 sm:p-3">
+            <div className="certificado-visual mx-auto">
+              <FolhaCertificado dados={dados} modelo={modelo} logoSrc={logoSrc} />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="certificado-impressao" aria-hidden="true">
+        <FolhaCertificado
+          dados={paraImprimir ?? dados}
+          modelo={modeloImpressao}
+          logoSrc={logoImpressao}
+        />
+      </div>
+    </div>
+  );
+}
+
+function FolhaCertificado({
+  dados,
+  modelo,
+  logoSrc,
+}: {
+  dados: CertificadoDados;
+  modelo: ModeloCertificado;
+  logoSrc: string;
+}) {
+  const rotulo = "border border-[#3f3f3f] bg-[#e9edf1] px-1.5 py-1 text-[9px] font-bold uppercase leading-tight";
+  const valor = "border border-[#3f3f3f] px-1.5 py-1 text-[9px] leading-tight";
+
+  return (
+    <div className="certificado-folha bg-white text-black">
+      <div className="flex items-start justify-between gap-4 border-b-2 border-black pb-2">
+        {logoSrc ? (
+          <img src={logoSrc} alt={dados.emitenteNome || "Logo do emitente"} className="h-[58px] max-w-[240px] object-contain object-left" />
+        ) : (
+          <div className="flex h-[58px] w-10 items-center justify-center text-[8px] font-bold text-[#666]">LOGO</div>
+        )}
+        <div className="min-w-0 text-right">
+          <p className="text-[10px] font-black uppercase leading-tight">{dados.emitenteNome || "Emitente"}</p>
+          <p className="mt-0.5 text-[8px] leading-tight text-[#333]">{dados.emitenteEndereco}</p>
+        </div>
+      </div>
+
+      <div className="py-2 text-center">
+        <h1 className="text-[15px] font-black uppercase leading-none tracking-[0.12em]">Certificado de Qualidade</h1>
+        <p className="mt-1 text-[11px] font-bold">
+          CERTIFICADO Nº {dados.numero} / {dataCompacta(dados.data)}
+        </p>
+      </div>
+
+      <p className="mb-1 text-[9px]">
+        <strong>Rastreamento da Matéria-Prima:</strong> {dados.rastreamento || "—"} <span className="mx-1">/</span>
+        <strong>Fornecedor:</strong> {dados.fornecedor || "—"}
+      </p>
+
+      <table className="w-full border-collapse">
+        <tbody>
+          <tr>
+            <td className={`${rotulo} w-[16%]`}>Produto</td>
+            <td className={`${valor} w-[34%] font-bold`}>{dados.produto || "—"}</td>
+            <td className={`${rotulo} w-[16%]`}>Têmpera</td>
+            <td className={`${valor} w-[34%]`}>{modelo.tempera}</td>
+          </tr>
+          <tr>
+            <td className={rotulo}>Pedido</td>
+            <td className={valor}>{dados.pedido || "—"}</td>
+            <td className={rotulo}>Liga</td>
+            <td className={valor}>{modelo.liga}</td>
+          </tr>
+          <tr>
+            <td className={rotulo}>NF</td>
+            <td className={valor}>{dados.nf || "—"}</td>
+            <td className={rotulo}>Dureza</td>
+            <td className={valor}>{dados.dureza || "—"}</td>
+          </tr>
+          <tr>
+            <td className={rotulo}>Cliente</td>
+            <td className={`${valor} font-bold`} colSpan={3}>{dados.cliente || "—"}</td>
+          </tr>
+          <tr>
+            <td className={rotulo}>Local de entrega</td>
+            <td className={`${valor} font-bold`} colSpan={3}>{dados.local || "—"}</td>
+          </tr>
+          <tr>
+            <td className={rotulo}>Data</td>
+            <td className={valor}>{isoParaBR(dados.data) || "—"}</td>
+            <td className={rotulo}>Certificado</td>
+            <td className={valor}>Nº {dados.numero}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p className="mb-1 mt-3 text-center text-[10px] font-black uppercase tracking-wide">Composição Química</p>
+      <table className="w-full border-collapse text-center">
+        <thead>
+          <tr>
+            <th className={`${rotulo} text-left`}>Elementos</th>
+            <th className={rotulo}>Especificado (%) — Liga {modelo.liga}</th>
+            <th className={`${rotulo} w-[22%]`}>Concentração (%)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {modelo.elementos.map((e) => (
+            <tr key={e.simbolo}>
+              <td className={`${valor} text-left`}>
+                <strong>{e.simbolo}</strong> {e.nome}
+              </td>
+              <td className={valor}>{e.especificado}</td>
+              <td className={valor}>{e.concentracao}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <div className="mt-3 space-y-1.5 text-[9px] leading-snug">
+        <p>
+          <strong>PROCESSO DE FABRICAÇÃO:</strong> Processo por deformação com tarugo a quente.
+        </p>
+        <p>
+          <strong>ACABAMENTO:</strong> Acabamento nº 2: Rugosidade limite 2,5 micrômetros.
+        </p>
+        <p>
+          <strong>TOLERÂNCIAS DIMENSIONAIS:</strong> De acordo com norma ABNT NBR 8116.
+        </p>
+        <p>
+          <strong>Obs.:</strong> {dados.obs || "—"}
+        </p>
+      </div>
+
+      <div className="mt-6 flex justify-end">
+        <div className="w-[280px] border-t border-black pt-1 text-center">
+          <p className="text-[10px] font-bold">Cleiton Ferreira</p>
+          <p className="text-[8px]">Coordenador de Processos e Qualidade</p>
+        </div>
+      </div>
+    </div>
+  );
+}

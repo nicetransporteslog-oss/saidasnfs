@@ -1057,6 +1057,44 @@ div.cartao-azul-corpo div.nota-adicionada button[role="switch"][data-state="chec
   .no-print { display: none !important; }
 }
 
+/* Certificado de qualidade: folha A4 na prévia e somente ela na impressão. */
+.certificado-visual .certificado-folha,
+.certificado-impressao .certificado-folha {
+  width: 210mm;
+  max-width: 100%;
+  padding: 9mm;
+  background: #ffffff;
+  color: #111111;
+  font-family: Arial, Helvetica, sans-serif;
+  line-height: 1.25;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.certificado-impressao { display: none; }
+/* A folha é sempre branca com texto escuro, inclusive no tema escuro. */
+html body .certificado-folha :is(h1, h2, h3, h4, p, strong, span, th, td) { color: #111111 !important; }
+@media print {
+  @page { size: A4 portrait; margin: 10mm; }
+  body { background: #ffffff !important; color: #111111 !important; }
+  body * { visibility: hidden !important; }
+  .certificado-impressao,
+  .certificado-impressao * { visibility: visible !important; }
+  .certificado-impressao {
+    display: block !important;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: #ffffff;
+  }
+  .certificado-impressao .certificado-folha {
+    width: 100%;
+    max-width: none;
+    padding: 0;
+  }
+  .certificado-visual { display: none !important; }
+  [role="tabpanel"] { animation: none !important; transform: none !important; }
+}
+
 /* Contraste no tema escuro e ajustes gerais para celular. */
 html, body { overflow-x: hidden; max-width: 100%; }
 html:not(.tema-claro) :is(input, textarea):not(:is(.dash-exp, .ficha-clara, .nota-adicionada) *)::placeholder { color: oklch(0.78 0 0); opacity: 1; }

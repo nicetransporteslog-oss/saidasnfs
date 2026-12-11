@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel, unificarNomesNuvem } from "@/lib/viagens-db";
 import { lazy, Suspense, Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Contact, Route as RouteIcon, Scale, Printer, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle, ScanLine, Kanban, CalendarDays, ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronsLeft, ChevronsRight, Map as MapIcon, MessagesSquare } from "lucide-react";
+import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Contact, Route as RouteIcon, Scale, Printer, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle, ScanLine, Kanban, CalendarDays, ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronsLeft, ChevronsRight, Map as MapIcon, MessagesSquare, FileBadge } from "lucide-react";
 import { toast } from "sonner";
 import { normalizarOrdemMenu, ORDEM_MENU } from "@/lib/menu-ordem";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -38,6 +38,7 @@ import { pesoPorProduto, atualizarViagens, pesoPorCaminhao, pesoViagem, diferenc
 /** Módulos pesados carregados sob demanda: gráficos, fichas e logs não travam o primeiro render. */
 const DashboardExpedicao = lazy(() => import("@/components/DashboardExpedicao"));
 const CadastroPerguntas = lazy(() => import("@/components/CadastroPerguntas"));
+const Certificados = lazy(() => import("@/components/Certificados"));
 const FichaViagem = lazy(() => import("@/components/FichaViagem").then((m) => ({ default: m.FichaViagem })));
 const Logs = lazy(() => import("@/components/Logs").then((m) => ({ default: m.Logs })));
 const Carregando = () => <div className="py-10 text-center text-sm text-muted-foreground" aria-live="polite">Carregando...</div>;
@@ -511,6 +512,7 @@ function App() {
     { valor: "novo", rotulo: "Cadastro", Icone: Plus },
     { valor: "perguntas", rotulo: "Por perguntas", Icone: MessagesSquare },
     { valor: "lista", rotulo: "Registros", Icone: ClipboardList },
+    { valor: "certificados", rotulo: "Certificados", Icone: FileBadge },
     { valor: "listas", rotulo: "Listas", Icone: Users },
     { valor: "diretorio", rotulo: "Diretório", Icone: Contact },
     { valor: "enderecos", rotulo: "Endereços", Icone: MapIcon },
@@ -572,7 +574,7 @@ function App() {
                 </Button>
               </div>
 
-              <TabsList ref={navTabsRef} data-pronto={indicadorPronto ? "true" : "false"} className="app-nav fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-4 rounded-none border-t-2 border-white bg-neutral-800/90 p-1 shadow-[0_-4px_12px_-6px_var(--border)] backdrop-blur-xl md:static md:flex md:h-auto md:min-h-0 md:w-full md:flex-1 md:flex-col md:items-stretch md:justify-start md:gap-1 md:overflow-y-auto md:rounded-xl md:border-0 md:bg-transparent md:p-1 md:shadow-none">
+              <TabsList ref={navTabsRef} data-pronto={indicadorPronto ? "true" : "false"} className="app-nav fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-5 rounded-none border-t-2 border-white bg-neutral-800/90 p-1 shadow-[0_-4px_12px_-6px_var(--border)] backdrop-blur-xl md:static md:flex md:h-auto md:min-h-0 md:w-full md:flex-1 md:flex-col md:items-stretch md:justify-start md:gap-1 md:overflow-y-auto md:rounded-xl md:border-0 md:bg-transparent md:p-1 md:shadow-none">
                 <span aria-hidden="true" className="app-nav-indicador" />
                 {[...abasMenu].sort((a, b) => ordemMenu.indexOf(a.valor) - ordemMenu.indexOf(b.valor)).map(({ valor, rotulo, Icone }) => (
                   <TabsTrigger
@@ -661,6 +663,11 @@ function App() {
           }} />
         </TabsContent>
         <TabsContent value="listas"><GerenciarListas listas={listas} onChange={mudarListas} /></TabsContent>
+        <TabsContent value="certificados">
+          <Suspense fallback={<Carregando />}>
+            <Certificados listas={listas} onAdicionarLocal={(valor) => adicionarNaLista("local", valor)} />
+          </Suspense>
+        </TabsContent>
         <TabsContent value="diretorio"><Diretorio dados={diretorio} setDados={setDiretorio} /></TabsContent>
         <TabsContent value="enderecos"><Enderecos enderecos={enderecos} setEnderecos={setEnderecos} listas={listas} onAdicionarLocal={(valor) => adicionarNaLista("local", valor)} /></TabsContent>
         <TabsContent value="roteirizacao"><Roteirizacao enderecos={enderecos} viagens={viagens} onIrParaEnderecos={() => setTab("enderecos")} /></TabsContent>
