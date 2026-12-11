@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, ListChecks, LoaderCircle, RotateCcw } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ListChecks, LoaderCircle, Plus, RotateCcw, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,7 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { CampoData } from "@/components/campos";
 import { normalizarTexto } from "@/lib/danfe";
 import { isoParaBR } from "@/lib/datas";
-import { TIPOS, formatarPlaca, normalizarLista, type Listas, type Viagem } from "@/lib/viagens";
+import { TIPOS, formatarPlaca, normalizarLista, type Listas, type NF, type Viagem } from "@/lib/viagens";
 
 type ChaveLista = "produto" | "veiculo" | "motorista" | "ajudante" | "local" | "faturadaPor";
 
@@ -32,6 +32,7 @@ type Respostas = {
   nfParcial: boolean;
   nfFaturadaPor: string;
   nfObs: string;
+  nfAdicionarOutra: boolean;
   celular: boolean;
   cartao: boolean;
   rastreado: boolean;
@@ -76,6 +77,7 @@ const respostasIniciais = (): Respostas => ({
   nfParcial: false,
   nfFaturadaPor: "",
   nfObs: "",
+  nfAdicionarOutra: false,
   celular: true,
   cartao: false,
   rastreado: true,
@@ -106,7 +108,19 @@ const PERGUNTAS: Pergunta[] = [
   { id: "nfParcial", grupo: "Nota fiscal", rotulo: "A nota é parcial?", tipo: "simnao" },
   { id: "nfFaturadaPor", grupo: "Nota fiscal", rotulo: "NF faturada por quem?", tipo: "lista", chaveLista: "faturadaPor" },
   { id: "nfObs", grupo: "Nota fiscal", rotulo: "Observação da nota", tipo: "texto" },
+  { id: "nfAdicionarOutra", grupo: "Nota fiscal", rotulo: "Adicionar outra nota nesta viagem?", tipo: "simnao", dica: "Sim começa uma nova nota; Não segue para a revisão" },
 ];
+
+/** Campos que pertencem a uma nota fiscal: cada nota guarda sua própria cópia. */
+type NotaRespostas = Pick<
+  Respostas,
+  "nfNumero" | "nfQtde" | "nfPeso" | "nfLocal1" | "nfLocal2" | "nfTipo" | "nfConcluida" | "nfParcial" | "nfFaturadaPor" | "nfObs"
+>;
+
+type ItemHistorico = { grupo: Pergunta["grupo"]; rotulo: string; texto: string };
+
+const IDX_PRIMEIRA_NF = PERGUNTAS.findIndex((p) => p.id === "nfNumero");
+const IDX_ADICIONAR_NOTA = PERGUNTAS.findIndex((p) => p.id === "nfAdicionarOutra");
 
 const up = (v: unknown) => String(v ?? "").trim().replace(/\s+/g, " ").toLocaleUpperCase("pt-BR");
 
@@ -226,9 +240,13 @@ export default function CadastroPerguntas({
   const [passo, setPasso] = useState(0);
   const [revisao, setRevisao] = useState(false);
   const [extras, setExtras] = useState<Record<string, string[]>>({});
+  const [notasExtras, setNotasExtras] = useState<NotaRespostas[]>([]);
+  const [rascunhoNotas, setRascunhoNotas] = useState<NotaRespostas[]>([]);
+  const [historico, setHistorico] = useState<ItemHistorico[]>([]);
   const [salvando, setSalvando] = useState(false);
   const [salvo, setSalvo] = useState(false);
   const topoRef = useRef<HTMLDivElement>(null);
+  const conversaRef = useRef<HTMLDivElement>(null);
 
   const definir = (id: keyof Respostas, valor: string | boolean) =>
     setRespostas((prev) => ({ ...prev, [id]: valor }) as Respostas);
@@ -256,11 +274,80 @@ export default function CadastroPerguntas({
   const total = PERGUNTAS.length;
   const progresso = revisao ? 100 : Math.round((passo / total) * 100);
 
+  /** Texto exibido no balão de resposta do histórico. */
+  const textoDoValor = (p: Pergunta, valor: string | boolean) => {
+    if (typeof valor === "boolean") return valor ? "Sim" : "Não";
+    if (p.tipo === "data") return valor ? isoParaBR(String(valor)) : "(pulado)";
+    const texto = String(valor ?? "").trim();
+    return texto || "(pulado)";
+  };
+
+  const registrarResposta = (p: Pergunta, valor: string | boolean) =>
+    setHistorico((prev) => [...prev, { grupo: p.grupo, rotulo: p.rotulo, texto: textoDoValor(p, valor) }]);
+
+  /** Instantâneo dos campos da nota em preenchimento. */
+  const notaAtualRespostas = (): NotaRespostas => ({
+    nfNumero: respostas.nfNumero,
+    nfQtde: respostas.nfQtde,
+    nfPeso: respostas.nfPeso,
+    nfLocal1: respostas.nfLocal1,
+    nfLocal2: respostas.nfLocal2,
+    nfTipo: respostas.nfTipo,
+    nfConcluida: respostas.nfConcluida,
+    nfParcial: respostas.nfParcial,
+    nfFaturadaPor: respostas.nfFaturadaPor,
+    nfObs: respostas.nfObs,
+  });
+
+  const limparCamposNota = () => setRespostas((prev) => ({
+    ...prev,
+    nfNumero: "",
+    nfQtde: "",
+    nfPeso: "",
+    nfLocal1: "",
+    nfLocal2: "",
+    nfTipo: "",
+    nfConcluida: false,
+    nfParcial: false,
+    nfFaturadaPor: "",
+    nfObs: "",
+    nfAdicionarOutra: false,
+  }));
+
+  const notaVaziaResp = (n: NotaRespostas) =>
+    !n.nfNumero.trim() && !n.nfQtde.trim() && !n.nfPeso.trim() && !n.nfLocal1.trim() && !n.nfLocal2.trim()
+    && !n.nfTipo.trim() && !n.nfFaturadaPor.trim() && !n.nfObs.trim() && !n.nfConcluida && !n.nfParcial;
+
+  const notaParaNF = (n: NotaRespostas): NF => {
+    const local = [up(n.nfLocal1), up(n.nfLocal2)].filter(Boolean);
+    return {
+      id: crypto.randomUUID(),
+      nf: String(n.nfNumero).trim(),
+      qtde: inteiro(n.nfQtde),
+      peso: numero(n.nfPeso),
+      cliente: "",
+      local: local.join(" / "),
+      tipo: up(n.nfTipo) || "ENTREGA 1",
+      conferida: respostas.conferida,
+      concluida: n.nfConcluida,
+      parcial: n.nfParcial,
+      tipoDocumento: "NOTA",
+      faturadaPor: up(n.nfFaturadaPor),
+      obs: String(n.nfObs).trim(),
+    };
+  };
+
+  // Mantém a pergunta atual visível no rodapé, rolando a conversa para baixo.
+  useEffect(() => {
+    const el = conversaRef.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  }, [passo, revisao, historico.length, notasExtras.length]);
+
   const proximo = () => {
     if (passo < total - 1) setPasso(passo + 1);
     else setRevisao(true);
     setSalvo(false);
-    topoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const avancar = () => {
@@ -273,30 +360,64 @@ export default function CadastroPerguntas({
         else setExtras((prev) => ({ ...prev, [p.id]: [...(prev[p.id] ?? []), valor] }));
       }
     }
+    registrarResposta(p, valor);
+    // "Sim" guarda a nota atual e volta às perguntas da nota fiscal para preencher a próxima.
+    if (p.id === "nfAdicionarOutra" && Boolean(valor)) {
+      const rascunho = rascunhoNotas[0];
+      setNotasExtras((prev) => [...prev, notaAtualRespostas()]);
+      if (rascunho) {
+        setRascunhoNotas((prev) => prev.slice(1));
+        setRespostas((prev) => ({ ...prev, ...rascunho, nfAdicionarOutra: false }));
+      } else {
+        limparCamposNota();
+      }
+      setPasso(IDX_PRIMEIRA_NF);
+      return;
+    }
     proximo();
   };
 
   const voltar = () => {
     setSalvo(false);
+    setHistorico((prev) => prev.slice(0, -1));
     if (revisao) {
       setRevisao(false);
       setPasso(total - 1);
-    } else {
-      setPasso((p) => Math.max(0, p - 1));
+      return;
     }
-    topoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    // Ao voltar da primeira pergunta de uma nova nota, a nota anterior volta a ser editada.
+    if (passo === IDX_PRIMEIRA_NF && notasExtras.length > 0) {
+      const ultima = notasExtras[notasExtras.length - 1]!;
+      setRascunhoNotas((prev) => [notaAtualRespostas(), ...prev]);
+      setNotasExtras((prev) => prev.slice(0, -1));
+      setRespostas((prev) => ({ ...prev, ...ultima }));
+      setPasso(IDX_ADICIONAR_NOTA);
+      return;
+    }
+    setPasso((p) => Math.max(0, p - 1));
   };
 
   const pular = () => {
     const p = PERGUNTAS[passo]!;
-    if (p.id === "data") definir("data", hojeISO());
-    else if (typeof respostas[p.id] === "boolean") definir(p.id, false);
-    else definir(p.id, "");
+    let valor: string | boolean;
+    if (p.id === "data") {
+      valor = hojeISO();
+      definir("data", valor);
+    } else if (typeof respostas[p.id] === "boolean") {
+      valor = false;
+      definir(p.id, false);
+    } else {
+      valor = "";
+      definir(p.id, "");
+    }
+    registrarResposta(p, valor);
     proximo();
   };
 
   const montarViagem = (): Viagem => {
-    const local = [up(respostas.nfLocal1), up(respostas.nfLocal2)].filter(Boolean);
+    const notasBase = [...notasExtras, notaAtualRespostas()];
+    const notas = notasBase.filter((n) => !notaVaziaResp(n));
+    if (notas.length === 0) notas.push(notaAtualRespostas());
     return {
       id: crypto.randomUUID(),
       data: respostas.data || hojeISO(),
@@ -314,23 +435,7 @@ export default function CadastroPerguntas({
       viagemLonga: respostas.viagemLonga,
       nfAcompanhar: respostas.nfAcompanhar ? up(respostas.acompanharNumero) : "",
       faturadaPor: up(respostas.faturadaPor),
-      nfs: [
-        {
-          id: crypto.randomUUID(),
-          nf: String(respostas.nfNumero).trim(),
-          qtde: inteiro(respostas.nfQtde),
-          peso: numero(respostas.nfPeso),
-          cliente: "",
-          local: local.join(" / "),
-          tipo: up(respostas.nfTipo) || "ENTREGA 1",
-          conferida: respostas.conferida,
-          concluida: respostas.nfConcluida,
-          parcial: respostas.nfParcial,
-          tipoDocumento: "NOTA",
-          faturadaPor: up(respostas.nfFaturadaPor),
-          obs: String(respostas.nfObs).trim(),
-        },
-      ],
+      nfs: notas.map(notaParaNF),
     };
   };
 
@@ -340,11 +445,11 @@ export default function CadastroPerguntas({
       ["veiculo", respostas.veiculo],
       ["motorista", respostas.motorista],
       ["ajudante", respostas.ajudante],
-      ["local", respostas.nfLocal1],
-      ["local", respostas.nfLocal2],
       ["faturadaPor", respostas.faturadaPor],
-      ["faturadaPor", respostas.nfFaturadaPor],
     ];
+    for (const nota of [...notasExtras, notaAtualRespostas()]) {
+      pares.push(["local", nota.nfLocal1], ["local", nota.nfLocal2], ["faturadaPor", nota.nfFaturadaPor]);
+    }
     for (const [chave, valorBruto] of pares) {
       if (!chave) continue;
       const valor = valorBruto.trim();
@@ -376,16 +481,28 @@ export default function CadastroPerguntas({
     setPasso(0);
     setRevisao(false);
     setExtras({});
+    setNotasExtras([]);
+    setRascunhoNotas([]);
+    setHistorico([]);
     setSalvo(false);
     topoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  const textoResposta = (p: Pergunta) => {
-    const valor = respostas[p.id];
-    if (typeof valor === "boolean") return valor ? "Sim" : "Não";
-    if (p.tipo === "data") return valor ? isoParaBR(String(valor)) : "(pulado)";
-    const texto = String(valor ?? "").trim();
-    return texto ? texto : "(pulado)";
+  /** Na revisão, guarda a nota atual e volta às perguntas para preencher mais uma. */
+  const adicionarOutraNaRevisao = () => {
+    const p = PERGUNTAS[IDX_ADICIONAR_NOTA]!;
+    setHistorico((prev) => [...prev.slice(0, -1), { grupo: p.grupo, rotulo: p.rotulo, texto: "Sim" }]);
+    setNotasExtras((prev) => [...prev, notaAtualRespostas()]);
+    const rascunho = rascunhoNotas[0];
+    if (rascunho) {
+      setRascunhoNotas((prev) => prev.slice(1));
+      setRespostas((prev) => ({ ...prev, ...rascunho, nfAdicionarOutra: false }));
+    } else {
+      limparCamposNota();
+    }
+    setRevisao(false);
+    setPasso(IDX_PRIMEIRA_NF);
+    setSalvo(false);
   };
 
   const campoPara = (p: Pergunta, naRevisao: boolean) => {
@@ -448,7 +565,9 @@ export default function CadastroPerguntas({
     </div>
   );
 
-  const respondidas = revisao ? PERGUNTAS : PERGUNTAS.slice(0, passo);
+  const notasPreenchidas = notasExtras
+    .map((nota, indice) => ({ nota, indice }))
+    .filter(({ nota }) => !notaVaziaResp(nota));
   const atual = PERGUNTAS[passo]!;
 
   if (salvo) {
@@ -487,15 +606,15 @@ export default function CadastroPerguntas({
       </div>
 
       <div className="space-y-3 rounded-2xl border bg-card p-3 shadow-sm sm:p-4">
-        <div className="max-h-[52vh] space-y-2.5 overflow-y-auto pr-1 md:max-h-[58vh]">
-          {respondidas.map((p) => (
-            <div key={p.id} className="space-y-1.5">
+        <div ref={conversaRef} className="max-h-[52vh] space-y-2.5 overflow-y-auto pr-1 md:max-h-[58vh]">
+          {historico.map((h, i) => (
+            <div key={`${h.rotulo}-${i}`} className="space-y-1.5">
               <div className="max-w-[90%] rounded-2xl rounded-bl-sm bg-muted px-3 py-2 text-sm">
-                <span className="block text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{p.grupo}</span>
-                {p.rotulo}
+                <span className="block text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{h.grupo}</span>
+                {h.rotulo}
               </div>
               <div className="ml-auto max-w-[90%] rounded-2xl rounded-br-sm bg-primary px-3 py-2 text-right text-sm font-bold text-primary-foreground">
-                {textoResposta(p)}
+                {h.texto}
               </div>
             </div>
           ))}
@@ -524,11 +643,37 @@ export default function CadastroPerguntas({
           </div>
         ) : (
           <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-primary/25 bg-background/60 px-3 py-2">
+              <div className="min-w-0 text-xs">
+                <p className="font-black uppercase tracking-wide">Notas nesta viagem: {notasPreenchidas.length + 1}</p>
+                {notasPreenchidas.length > 0 && (
+                  <ul className="mt-1 flex flex-wrap gap-1">
+                    {notasPreenchidas.map(({ nota, indice }) => (
+                      <li key={indice}>
+                        <button
+                          type="button"
+                          onClick={() => setNotasExtras((prev) => prev.filter((_, j) => j !== indice))}
+                          className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold text-foreground hover:bg-destructive/15"
+                          title="Remover esta nota da viagem"
+                        >
+                          NF {up(nota.nfNumero) || "—"}
+                          <X className="h-3 w-3" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <Button type="button" size="sm" variant="outline" onClick={adicionarOutraNaRevisao}>
+                <Plus className="h-4 w-4" />Adicionar outra nota
+              </Button>
+            </div>
+
             {(["Viagem", "Nota fiscal"] as const).map((grupo) => (
               <section key={grupo} className="space-y-2">
                 <h3 className="text-[11px] font-black uppercase tracking-wide text-muted-foreground">{grupo}</h3>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {PERGUNTAS.filter((p) => p.grupo === grupo).map((p) => (
+                  {PERGUNTAS.filter((p) => p.grupo === grupo && p.id !== "nfAdicionarOutra").map((p) => (
                     <div key={p.id} className={p.tipo === "data" ? "sm:col-span-2" : ""}>
                       <span className="mb-0.5 block text-[11px] font-bold">{p.rotulo}</span>
                       {campoPara(p, true)}

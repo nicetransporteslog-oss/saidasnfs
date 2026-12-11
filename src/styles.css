@@ -467,6 +467,8 @@ div.cartao-azul.ficha-clara { background: #ffffff !important; color: #000000 !im
 div.cartao-azul.ficha-clara .cartao-azul-cabecalho { background: var(--azul-faixa, linear-gradient(110deg, #e9f2fc, #f1faf8)) !important; color: var(--marinho, #002e5f) !important; border-bottom-color: var(--azul-suave-borda, #c9d8ea) !important; }
 div.cartao-azul.ficha-clara .cartao-azul-cabecalho .text-primary { color: var(--marinho, #002e5f) !important; opacity: 1 !important; }
 div.cartao-azul.ficha-clara .cartao-azul-cabecalho .text-muted-foreground { color: #3f4254 !important; opacity: 1 !important; }
+/* Números grandes do cabeçalho da ficha: escuros sobre a faixa clara. */
+div.cartao-azul.ficha-clara .cartao-azul-cabecalho .font-display.text-white { color: var(--marinho, #002e5f) !important; }
 div.cartao-azul.ficha-clara .cartao-azul-corpo { background: #ffffff !important; color: #000000 !important; }
 div.cartao-azul.ficha-clara .cartao-azul-corpo .text-foreground,
 div.cartao-azul.ficha-clara .cartao-azul-corpo .text-muted-foreground,

@@ -566,7 +566,7 @@ function App() {
                   title={menuRecolhido ? "Expandir menu" : "Recolher menu"}
                   aria-label={menuRecolhido ? "Expandir menu" : "Recolher menu"}
                   aria-expanded={!menuRecolhido}
-                  className="h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground"
+                  className="h-8 w-8 shrink-0 rounded-full border border-border/70 bg-white text-[#002e5f] shadow-sm hover:bg-[#e8f1fb] hover:text-[#002e5f]"
                 >
                   {menuRecolhido ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
                 </Button>
