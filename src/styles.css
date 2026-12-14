@@ -2179,10 +2179,18 @@ div.cartao-azul.cartao-painel div.cartao-azul.ficha-clara .cartao-azul-corpo .li
 /* Sem efeito ao passar o mouse: nada se move, brilha ou muda de cor no hover.
    Fica só o retorno ao clicar/tocar e o foco pelo teclado. */
 @media (hover: hover) and (pointer: fine) {
-  *:hover {
+  /* Só nos elementos com efeito próprio. Nunca usar *:hover aqui: o
+     transform posiciona as listas suspensas (popover) e removê-lo joga
+     a lista para o canto da tela. */
+  .app-nav [role="tab"]:hover,
+  .dash-kpi:hover,
+  .dash-kpi:hover .dash-kpi-valor {
     transform: none !important;
-    filter: none !important;
     animation: none !important;
+  }
+  .dash-btn-compartilhar:hover,
+  .dash-btn-abrir-imagem:hover {
+    filter: none !important;
   }
   .app-nav [role="tab"]:hover,
   .dash-kpi:hover,
