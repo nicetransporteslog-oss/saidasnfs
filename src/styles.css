@@ -2203,3 +2203,36 @@ div.cartao-azul.cartao-painel div.cartao-azul.ficha-clara .cartao-azul-corpo .li
     box-shadow: inherit;
   }
 }
+
+/* Remoção completa do efeito do mouse (menu, vidro, filtros, tabelas).
+   Seletores específicos de propósito: nada de *:hover, para não quebrar
+   o posicionamento das listas suspensas. */
+@media (hover: hover) and (pointer: fine) {
+  .app-nav [role="tab"]:hover,
+  .barra-lateral-card button:hover,
+  .barra-lateral-rodape > div > :is(button, a):hover,
+  .barra-lateral-rodape > :is(button, a):hover,
+  .vidro-azul:hover,
+  .vidro-botao:hover:not(:disabled),
+  .vidro-campo:hover:not(:disabled),
+  .filtros-vidro :is(.vidro-azul, .vidro-campo):hover,
+  .dash-kpi:hover,
+  .dash-btn-compartilhar:hover,
+  .dash-btn-abrir-imagem:hover,
+  .dash-btn-limpar:hover,
+  .dash-tabela thead th:hover,
+  .dash-tabela tbody tr:hover,
+  .tabela-registros tbody tr:hover {
+    transform: none !important;
+    filter: none !important;
+    animation: none !important;
+    background: inherit !important;
+    background-color: inherit !important;
+    color: inherit !important;
+    border-color: inherit !important;
+    box-shadow: inherit !important;
+  }
+  .dash-kpi:hover::before { width: 0 !important; opacity: 0 !important; }
+  .dash-kpi:hover::after { animation: none !important; opacity: 0 !important; }
+  .dash-kpi:hover .dash-kpi-valor { transform: none !important; }
+}
