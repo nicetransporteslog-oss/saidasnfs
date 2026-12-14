@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { toast } from "sonner";
 
 const ITENS = [
   "Cintas conferidas e apertadas",
@@ -29,6 +31,51 @@ export function AlertaDiario() {
     }
   });
   const [oculto, setOculto] = useState(false);
+  const [webhook, setWebhook] = useState(() => { try { return localStorage.getItem("nc-alerta-webhook") ?? ""; } catch { return ""; } });
+  const [chuva, setChuva] = useState<string>("");
+  const [enviando, setEnviando] = useState(false);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const resposta = await fetch("https://api.open-meteo.com/v1/forecast?latitude=-23.396&longitude=-46.321&daily=precipitation_probability_max,weather_code&timezone=America%2FSao_Paulo&forecast_days=1");
+        const dados = await resposta.json();
+        const chance = Number(dados?.daily?.precipitation_probability_max?.[0] ?? 0);
+        const codigo = Number(dados?.daily?.weather_code?.[0] ?? 0);
+        setChuva(chance >= 40 || codigo >= 51
+          ? `Chuva prevista hoje em Arujá e região (chance ${chance}%). Cuidado ao lonar, confira cintas e lona, reduza a velocidade e aumente a distância.`
+          : `Sem chuva forte prevista hoje em Arujá e região (chance ${chance}%). Mesmo assim confira cintas e lona e mantenha velocidade segura.`);
+      } catch {
+        setChuva("Não foi possível consultar a previsão agora. Confira cintas e lona e mantenha velocidade segura.");
+      }
+    })();
+  }, []);
+
+  const enviarWhatsAppPost = async () => {
+    const url = webhook.trim();
+    if (!url) { toast.error("Cole primeiro a URL do POST do WhatsApp no campo abaixo."); return; }
+    try { localStorage.setItem("nc-alerta-webhook", url); } catch { /* sem armazenamento */ }
+    const faltam = ITENS.filter((_, i) => !marcados[i]);
+    const mensagem = [
+      "⚠️ Alerta diário Saídas",
+      chuva,
+      faltam.length ? `Conferência pendente: ${faltam.join("; ")}.` : "Conferência do dia completa: cintas, lona, celular, tablet e demais itens ok.",
+    ].join("\n");
+    setEnviando(true);
+    try {
+      const resposta = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tipo: "alerta-diario-chuva", mensagem, data: new Date().toISOString() }),
+      });
+      if (!resposta.ok) throw new Error(String(resposta.status));
+      toast.success("Alertas enviados por WhatsApp via POST.");
+    } catch {
+      toast.error("Não foi possível enviar o POST. Confira a URL do serviço de WhatsApp.");
+    } finally {
+      setEnviando(false);
+    }
+  };
   const feitos = marcados.filter(Boolean).length;
   const completo = feitos === ITENS.length;
 
@@ -68,6 +115,20 @@ export function AlertaDiario() {
             ))}
           </div>
         )}
+        <div className="mt-3 space-y-2">
+          {chuva && <p className="text-sm font-semibold">{chuva}</p>}
+          <div className="flex flex-wrap gap-2">
+            <Input
+              value={webhook}
+              onChange={(e) => setWebhook(e.target.value)}
+              placeholder="URL do POST do WhatsApp (serviço/API)"
+              className="min-w-64 flex-1"
+            />
+            <Button type="button" size="sm" disabled={enviando} onClick={() => void enviarWhatsAppPost()}>
+              {enviando ? "Enviando..." : "Enviar alertas no WhatsApp"}
+            </Button>
+          </div>
+        </div>
       </div>
     </Card>
   );
