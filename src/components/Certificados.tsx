@@ -48,9 +48,9 @@ const dadosIniciais = (numero: number, base?: CertificadoDados): CertificadoDado
     cliente: "",
     local: "",
     nf: "",
-    dureza: base?.dureza ?? modelo.dureza,
-    rastreamento: base?.rastreamento ?? "F0963",
-    fornecedor: base?.fornecedor ?? "PROLIND",
+    dureza: modelo.dureza,
+    rastreamento: "F0963",
+    fornecedor: "HRF Comércio e Fundição em Alumínio LTDA",
     obs: base?.obs ?? "Dados transcritos do certificado do fabricante. Testes de dureza realizados pelo durômetro marca WEBSTER MODEL B para dureza rockwell.",
   };
 };
@@ -111,6 +111,18 @@ export default function Certificados({
     [paraImprimir, modelo],
   );
   const indiceEnderecos = useMemo(() => indexarEnderecos(enderecos), [enderecos]);
+  // Cliente e local de entrega usam a lista padrão de endereços do sistema.
+  const nomesEnderecos = useMemo(
+    () =>
+      [...new Set(enderecos.map((e) => (e.local || e.cliente || "").trim()).filter(Boolean))].sort((a, b) =>
+        a.localeCompare(b, "pt-BR"),
+      ),
+    [enderecos],
+  );
+  const opcoesLocal = useMemo(
+    () => [...new Set([...nomesEnderecos, ...listasCertificado.local])].sort((a, b) => a.localeCompare(b, "pt-BR")),
+    [nomesEnderecos, listasCertificado.local],
+  );
   const descricao = (local: string) => descricaoLocal(local, indiceEnderecos);
   const sinonimos = (local: string) => fantasiaLocal(local, indiceEnderecos);
   const enderecoLocal = descricao(dados.local);
@@ -507,17 +519,26 @@ export default function Certificados({
               </div>
               <div className="space-y-1">
                 <Label>Cliente</Label>
-                <Input
-                  value={dados.cliente}
-                  onChange={(e) => definir("cliente", e.target.value)}
-                  placeholder="Nome do cliente"
+                <ListaSuspensa
+                  valor={dados.cliente}
+                  opcoes={nomesEnderecos}
+                  aoMudar={(v) => definir("cliente", v)}
+                  placeholder="Selecione o cliente"
+                  rotuloBusca="Pesquisar cliente, fantasia ou endereço..."
+                  rotuloNovo="Novo cliente"
+                  permitirNovo
+                  mensagemSucesso="Cliente adicionado"
+                  aoAdicionar={onAdicionarLocal}
+                  ariaLabel="Cliente"
+                  descricao={descricao}
+                  sinonimos={sinonimos}
                 />
               </div>
               <div className="space-y-1 sm:col-span-2">
                 <Label>Local de entrega</Label>
                 <ListaSuspensa
                   valor={dados.local}
-                  opcoes={listasCertificado.local}
+                  opcoes={opcoesLocal}
                   aoMudar={(v) => definir("local", v)}
                   placeholder="Selecione o local de entrega"
                   rotuloBusca="Pesquisar local, fantasia ou endereço..."
@@ -533,18 +554,6 @@ export default function Certificados({
               <div className="space-y-1">
                 <Label>NF</Label>
                 <Input value={dados.nf} onChange={(e) => definir("nf", e.target.value)} placeholder="Número da NF" />
-              </div>
-              <div className="space-y-1">
-                <Label>Dureza</Label>
-                <Input value={dados.dureza} onChange={(e) => definir("dureza", e.target.value)} placeholder="Ex.: 14 WB" />
-              </div>
-              <div className="space-y-1">
-                <Label>Rastreamento</Label>
-                <Input
-                  value={dados.rastreamento}
-                  onChange={(e) => definir("rastreamento", e.target.value)}
-                  placeholder="Matéria-prima"
-                />
               </div>
               <div className="space-y-1 sm:col-span-2">
                 <Label>Fornecedor</Label>
