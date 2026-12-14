@@ -34,7 +34,7 @@ const chaveFotosHoje = () => `nc-alerta-fotos-${new Date().toISOString().slice(0
 export function AlertaDiario() {
   const [marcados, setMarcados] = useState<boolean[]>(() => {
     try {
-      const bruto = JSON.parse(localStorage.getItem(chaveHoje()) ?? "[]") as boolean[];
+      const bruto = typeof window === "undefined" ? [] : (JSON.parse(localStorage.getItem(chaveHoje()) ?? "[]") as boolean[]);
       return ITENS.map((_, i) => Boolean(bruto[i]));
     } catch {
       return ITENS.map(() => false);
@@ -43,7 +43,7 @@ export function AlertaDiario() {
   const [oculto, setOculto] = useState(false);
   const [fotos, setFotos] = useState<boolean[]>(() => {
     try {
-      const bruto = JSON.parse(localStorage.getItem(chaveFotosHoje()) ?? "[]") as boolean[];
+      const bruto = typeof window === "undefined" ? [] : (JSON.parse(localStorage.getItem(chaveFotosHoje()) ?? "[]") as boolean[]);
       return ITENS_FOTOS.map((_, i) => Boolean(bruto[i]));
     } catch {
       return ITENS_FOTOS.map(() => false);
@@ -52,7 +52,7 @@ export function AlertaDiario() {
   useEffect(() => {
     try { localStorage.setItem(chaveFotosHoje(), JSON.stringify(fotos)); } catch { /* sem armazenamento */ }
   }, [fotos]);
-  const [webhook, setWebhook] = useState(() => { try { return localStorage.getItem("nc-alerta-webhook") ?? ""; } catch { return ""; } });
+  const [webhook, setWebhook] = useState(() => { try { return typeof window === "undefined" ? "" : (localStorage.getItem("nc-alerta-webhook") ?? ""); } catch { return ""; } });
   const [chuva, setChuva] = useState<string>("");
   const [enviando, setEnviando] = useState(false);
 
