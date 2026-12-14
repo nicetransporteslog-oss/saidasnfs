@@ -1,36 +1,61 @@
 import { useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, ExternalLink, MapPin, Navigation, RotateCcw, Search, Truck } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowDown,
+  ArrowUp,
+  ExternalLink,
+  GripVertical,
+  MapPin,
+  Navigation,
+  Pencil,
+  RotateCcw,
+  Search,
+  Truck,
+} from "lucide-react";
 import { toast } from "sonner";
 import { BotaoLimpar } from "@/components/BotaoLimpar";
+import { EnderecoCampos } from "@/components/EnderecoCampos";
 import { PlacaVeiculo } from "@/components/Identificacao";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  ORIGEM_ROTA,
+  PLACAS_ROTEIRIZACAO,
   carregarOrdemRotas,
+  enderecoCompleto,
+  enderecoIncompleto,
   linkMapsParada,
   montarTrechosRota,
   normalizarChave,
-  PLACAS_ROTEIRIZACAO,
   salvarOrdemRotas,
   type EnderecoEntrega,
 } from "@/lib/enderecos";
+import {
+  editorEnderecoDe,
+  enderecoDoEditor,
+  type EditorEndereco,
+} from "@/lib/enderecos-editor";
 import { formatarPlaca, type Viagem } from "@/lib/viagens";
 
 type Props = {
   enderecos: EnderecoEntrega[];
   viagens: Viagem[];
+  onSalvarEndereco: (endereco: EnderecoEntrega) => void;
   onIrParaEnderecos: () => void;
 };
 
-export default function Roteirizacao({ enderecos, viagens, onIrParaEnderecos }: Props) {
+export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onIrParaEnderecos }: Props) {
   const [placa, setPlaca] = useState<string>(() =>
     PLACAS_ROTEIRIZACAO.find((item) => enderecos.some((endereco) => endereco.placa === item))
       ?? PLACAS_ROTEIRIZACAO[0]
       ?? "BYY-3J82");
   const [busca, setBusca] = useState("");
   const [ordemRotas, setOrdemRotas] = useState<Record<string, string[]>>(carregarOrdemRotas);
+  const [arrastandoId, setArrastandoId] = useState<string | null>(null);
+  const [editando, setEditando] = useState<EditorEndereco | null>(null);
 
   const motoristaPorPlaca = useMemo(() => {
     const mapa = new Map<string, string>();
@@ -44,6 +69,38 @@ export default function Roteirizacao({ enderecos, viagens, onIrParaEnderecos }: 
       });
     return mapa;
   }, [viagens]);
+
+  /** Número da nota de cada parada, buscando a viagem mais recente do caminhão. */
+  const notasPorChave = useMemo(() => {
+    const mapa = new Map<string, string[]>();
+    [...viagens]
+      .sort((a, b) => String(b.data).localeCompare(String(a.data)))
+      .forEach((viagem) => {
+        const placaViagem = formatarPlaca(viagem.veiculo);
+        if (!placaViagem) return;
+        viagem.nfs.forEach((nota) => {
+          const numero = String(nota.nf ?? "").trim();
+          if (!numero) return;
+          String(nota.local ?? "")
+            .split(/\s*(?:\/|\+)\s*/)
+            .map((local) => local.trim())
+            .filter(Boolean)
+            .forEach((local) => {
+              const chave = `${placaViagem}|${normalizarChave(local)}`;
+              const atual = mapa.get(chave) ?? [];
+              if (!atual.includes(numero)) atual.push(numero);
+              mapa.set(chave, atual);
+            });
+        });
+      });
+    return mapa;
+  }, [viagens]);
+
+  const notasDaParada = (endereco: EnderecoEntrega) => {
+    const porLocal = notasPorChave.get(`${endereco.placa}|${normalizarChave(endereco.local)}`);
+    if (porLocal?.length) return porLocal;
+    return notasPorChave.get(`${endereco.placa}|${normalizarChave(endereco.cliente)}`) ?? [];
+  };
 
   const contagemPorPlaca = useMemo(() => {
     const mapa = new Map<string, number>();
@@ -68,13 +125,29 @@ export default function Roteirizacao({ enderecos, viagens, onIrParaEnderecos }: 
     const termo = normalizarChave(busca);
     if (!termo) return ordenadas;
     return ordenadas.filter((endereco) =>
-      [endereco.local, endereco.endereco, endereco.cidade, endereco.uf, endereco.cliente]
-        .some((valor) => normalizarChave(valor).includes(termo)));
+      [
+        endereco.local,
+        endereco.fantasia,
+        endereco.endereco,
+        endereco.bairro,
+        endereco.cidade,
+        endereco.uf,
+        endereco.cep,
+        endereco.telefone,
+        endereco.cliente,
+      ].some((valor) => normalizarChave(valor).includes(termo)));
   }, [busca, ordenadas]);
 
   const trechos = useMemo(() => montarTrechosRota(ordenadas), [ordenadas]);
   const motorista = motoristaPorPlaca.get(placa);
   const placasComEndereco = PLACAS_ROTEIRIZACAO.filter((item) => (contagemPorPlaca.get(item) ?? 0) > 0).length;
+  const incompletos = useMemo(() => ordenadas.filter(enderecoIncompleto).length, [ordenadas]);
+
+  const salvarOrdem = (ids: string[]) => {
+    const nova = { ...ordemRotas, [placa]: ids };
+    setOrdemRotas(nova);
+    salvarOrdemRotas(nova);
+  };
 
   const mover = (id: string, direcao: -1 | 1) => {
     const ids = ordenadas.map((endereco) => endereco.id);
@@ -86,9 +159,21 @@ export default function Roteirizacao({ enderecos, viagens, onIrParaEnderecos }: 
     if (!atual || !alvo) return;
     ids[indice] = alvo;
     ids[destino] = atual;
-    const nova = { ...ordemRotas, [placa]: ids };
-    setOrdemRotas(nova);
-    salvarOrdemRotas(nova);
+    salvarOrdem(ids);
+  };
+
+  /** Solta uma parada sobre outra, mantendo a sequência exibida no Maps. */
+  const reposicionar = (origemId: string, destinoId: string) => {
+    if (origemId === destinoId) return;
+    const ids = ordenadas.map((endereco) => endereco.id);
+    const de = ids.indexOf(origemId);
+    const para = ids.indexOf(destinoId);
+    if (de < 0 || para < 0) return;
+    const [movido] = ids.splice(de, 1);
+    if (!movido) return;
+    ids.splice(para, 0, movido);
+    salvarOrdem(ids);
+    toast.success(`Parada reposicionada para a ${para + 1}ª posição`);
   };
 
   const resetarOrdem = () => {
@@ -100,6 +185,25 @@ export default function Roteirizacao({ enderecos, viagens, onIrParaEnderecos }: 
   };
 
   const posicao = (id: string) => ordenadas.findIndex((endereco) => endereco.id === id) + 1;
+
+  const alterarEditor = (campo: keyof EditorEndereco, valor: string) => {
+    setEditando((anterior) => (anterior ? { ...anterior, [campo]: valor } : anterior));
+  };
+
+  const abrirEdicao = (endereco: EnderecoEntrega) => setEditando(editorEnderecoDe(endereco));
+
+  const salvarEdicao = () => {
+    if (!editando) return;
+    const base = enderecos.find((endereco) => endereco.id === editando.id);
+    const registro = enderecoDoEditor(editando, base);
+    if (!registro.local) {
+      toast.error("Informe o nome do local.");
+      return;
+    }
+    onSalvarEndereco(registro);
+    toast.success("Endereço atualizado");
+    setEditando(null);
+  };
 
   return (
     <div className="space-y-4">
@@ -149,12 +253,17 @@ export default function Roteirizacao({ enderecos, viagens, onIrParaEnderecos }: 
           <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">{trechos.length} trecho(s)</span>
         </div>
         <CardContent className="cartao-azul-corpo space-y-3">
+          <p className="flex items-start gap-1.5 rounded-lg border border-border/60 bg-muted/20 px-2.5 py-1.5 text-[11px] font-bold text-muted-foreground">
+            <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+            <span><span className="uppercase tracking-wide">Origem fixa:</span> {ORIGEM_ROTA}</span>
+          </p>
+
           <div className="filtros-horizontais flex flex-wrap items-end gap-2.5">
             <div className="min-w-[14rem] flex-[2] space-y-1">
               <Label htmlFor="busca-paradas">Buscar parada</Label>
               <div className="relative">
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                <Input id="busca-paradas" value={busca} onChange={(evento) => setBusca(evento.target.value)} placeholder="Buscar local, endereço, cidade ou cliente..." className="h-10 pl-8" />
+                <Input id="busca-paradas" value={busca} onChange={(evento) => setBusca(evento.target.value)} placeholder="Buscar nome, fantasia, endereço, bairro, cidade, CEP..." className="h-10 pl-8" />
               </div>
             </div>
             <BotaoLimpar className="h-10" aoLimpar={() => setBusca("")} />
@@ -175,6 +284,15 @@ export default function Roteirizacao({ enderecos, viagens, onIrParaEnderecos }: 
             ))}
           </div>
 
+          {incompletos > 0 && (
+            <div className="flex items-start gap-2 rounded-lg border-2 border-amber-400/70 bg-amber-400/10 p-2 text-[11px] font-bold text-amber-800" role="alert">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                {incompletos} parada(s) com <strong>Endereço incompleto</strong>. Toque em “Endereço incompleto” na parada para completar rua, cidade e UF antes de abrir o Google Maps.
+              </span>
+            </div>
+          )}
+
           {!ordenadas.length ? (
             <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border/70 bg-muted/10 p-6 text-center">
               <Truck className="h-8 w-8 text-primary" aria-hidden="true" />
@@ -191,14 +309,61 @@ export default function Roteirizacao({ enderecos, viagens, onIrParaEnderecos }: 
               <ol className="space-y-2">
                 {filtradas.map((endereco) => {
                   const pos = posicao(endereco.id);
-                  const localCompleto = [endereco.endereco, [endereco.cidade, endereco.uf].filter(Boolean).join("/")].filter(Boolean).join(" · ");
+                  const enderecoTexto = enderecoCompleto(endereco);
+                  const incompleto = enderecoIncompleto(endereco);
+                  const notas = notasDaParada(endereco);
                   return (
-                    <li key={endereco.id} className="flex items-start gap-2 rounded-lg border border-border/70 bg-muted/20 p-2.5">
+                    <li
+                      key={endereco.id}
+                      draggable={!busca}
+                      onDragStart={(evento) => {
+                        if (busca) return;
+                        setArrastandoId(endereco.id);
+                        evento.dataTransfer.effectAllowed = "move";
+                        evento.dataTransfer.setData("text/plain", endereco.id);
+                      }}
+                      onDragOver={(evento) => {
+                        if (!busca && arrastandoId && arrastandoId !== endereco.id) {
+                          evento.preventDefault();
+                          evento.dataTransfer.dropEffect = "move";
+                        }
+                      }}
+                      onDrop={(evento) => {
+                        if (busca) return;
+                        evento.preventDefault();
+                        const origem = arrastandoId || evento.dataTransfer.getData("text/plain");
+                        if (origem) reposicionar(origem, endereco.id);
+                        setArrastandoId(null);
+                      }}
+                      onDragEnd={() => setArrastandoId(null)}
+                      className={`flex items-start gap-2 rounded-lg border border-border/70 bg-muted/20 p-2.5 ${arrastandoId === endereco.id ? "opacity-50 ring-2 ring-primary/50" : ""} ${!busca ? "cursor-grab" : ""}`}
+                    >
+                      {!busca && (
+                        <span className="mt-0.5 shrink-0 text-muted-foreground" title="Arraste para reordenar" aria-hidden="true">
+                          <GripVertical className="h-4 w-4" />
+                        </span>
+                      )}
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-black text-primary-foreground">{pos}</span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold" title={endereco.local || endereco.endereco}>{endereco.local || endereco.endereco || "Sem identificação"}</p>
-                        <p className="truncate text-xs text-muted-foreground" title={localCompleto || "Sem endereço cadastrado"}>{localCompleto || "Sem endereço cadastrado"}</p>
-                        {endereco.cliente && <p className="truncate text-[10px] text-muted-foreground" title={endereco.cliente}>{endereco.cliente}</p>}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="break-words text-sm font-bold" title={endereco.local || endereco.endereco}>{endereco.local || endereco.endereco || "Sem identificação"}</p>
+                          {endereco.fantasia && <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-bold text-muted-foreground" title="Nome fantasia">{endereco.fantasia}</span>}
+                          <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-black text-primary">
+                            {notas.length ? `NF ${notas.join(" / ")}` : "NF —"}
+                          </span>
+                        </div>
+                        <p className={`mt-0.5 break-words text-xs ${incompleto ? "text-amber-700" : "text-muted-foreground"}`} title={enderecoTexto || "Sem endereço cadastrado"}>
+                          {enderecoTexto || "Sem endereço cadastrado"}
+                        </p>
+                        {incompleto && (
+                          <button
+                            type="button"
+                            onClick={() => abrirEdicao(endereco)}
+                            className="mt-1 inline-flex items-center gap-1 rounded border border-amber-400/70 bg-amber-400/10 px-1.5 py-0.5 text-[10px] font-black uppercase text-amber-800 hover:bg-amber-400/20"
+                          >
+                            <AlertTriangle className="h-3 w-3" />Endereço incompleto · editar
+                          </button>
+                        )}
                       </div>
                       <div className="flex shrink-0 items-center gap-0.5">
                         <Button type="button" size="icon" variant="ghost" className="h-7 w-7" disabled={!!busca || pos <= 1} onClick={() => mover(endereco.id, -1)} title={busca ? "Limpe a busca para reordenar" : "Subir parada"} aria-label="Subir parada">
@@ -206,6 +371,9 @@ export default function Roteirizacao({ enderecos, viagens, onIrParaEnderecos }: 
                         </Button>
                         <Button type="button" size="icon" variant="ghost" className="h-7 w-7" disabled={!!busca || pos >= ordenadas.length} onClick={() => mover(endereco.id, 1)} title={busca ? "Limpe a busca para reordenar" : "Descer parada"} aria-label="Descer parada">
                           <ArrowDown className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button type="button" size="icon" variant="ghost" className="h-7 w-7" onClick={() => abrirEdicao(endereco)} title="Editar endereço" aria-label="Editar endereço">
+                          <Pencil className="h-3.5 w-3.5" />
                         </Button>
                         <Button asChild size="icon" variant="ghost" className="h-7 w-7" title="Abrir parada no Google Maps" aria-label="Abrir parada no Google Maps">
                           <a href={linkMapsParada(endereco)} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" /></a>
@@ -221,12 +389,25 @@ export default function Roteirizacao({ enderecos, viagens, onIrParaEnderecos }: 
                 </p>
               )}
               <p className="text-[11px] text-muted-foreground">
-                O link abre o Google Maps na ordem exibida. Rotas com mais de 10 paradas são divididas automaticamente em trechos que compartilham uma parada.
+                Arraste as paradas ou use as setas para mudar a ordem. O link abre o Google Maps na sequência exibida, saindo de {ORIGEM_ROTA}. Rotas com mais de 10 paradas são divididas automaticamente em trechos que compartilham uma parada.
               </p>
             </>
           )}
         </CardContent>
       </Card>
+
+      <Dialog open={editando !== null} onOpenChange={(aberto) => { if (!aberto) setEditando(null); }}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Editar endereço da parada</DialogTitle>
+          </DialogHeader>
+          {editando && <EnderecoCampos editor={editando} onChange={alterarEditor} />}
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" onClick={() => setEditando(null)}>Cancelar</Button>
+            <Button type="button" onClick={salvarEdicao}>Salvar endereço</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

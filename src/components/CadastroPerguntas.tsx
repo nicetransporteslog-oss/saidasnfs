@@ -3,10 +3,10 @@ import { ArrowLeft, ArrowRight, Check, ListChecks, LoaderCircle, Plus, RotateCcw
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import { CampoData } from "@/components/campos";
 import { normalizarTexto } from "@/lib/danfe";
 import { isoParaBR } from "@/lib/datas";
+import { descricaoLocal, fantasiaLocal, indexarEnderecos, type EnderecoEntrega } from "@/lib/enderecos";
 import { TIPOS, formatarPlaca, normalizarLista, type Listas, type NF, type Viagem } from "@/lib/viagens";
 
 type ChaveLista = "produto" | "veiculo" | "motorista" | "ajudante" | "local" | "faturadaPor";
@@ -42,12 +42,14 @@ type Respostas = {
   conferida: boolean;
 };
 
-type TipoPergunta = "data" | "texto" | "numero" | "lista" | "simnao";
+type TipoPergunta = "data" | "texto" | "numero" | "lista" | "simnao" | "botoes";
 
 type Pergunta = {
   id: keyof Respostas;
   grupo: "Viagem" | "Nota fiscal";
   rotulo: string;
+  /** Rótulo usado no resumo final, quando precisa ser mais objetivo que a pergunta. */
+  rotuloResumo?: string;
   tipo: TipoPergunta;
   chaveLista?: ChaveLista;
   opcoesFixas?: string[];
@@ -89,24 +91,24 @@ const respostasIniciais = (): Respostas => ({
 
 const PERGUNTAS: Pergunta[] = [
   { id: "data", grupo: "Viagem", rotulo: "Qual é a data da viagem?", tipo: "data", dica: "Hoje, automático" },
-  { id: "produto", grupo: "Viagem", rotulo: "Qual é o produto transportado?", tipo: "lista", chaveLista: "produto" },
-  { id: "veiculo", grupo: "Viagem", rotulo: "Qual é a placa do veículo?", tipo: "lista", chaveLista: "veiculo" },
+  { id: "produto", grupo: "Viagem", rotulo: "Qual é o produto?", tipo: "lista", chaveLista: "produto" },
+  { id: "veiculo", grupo: "Viagem", rotulo: "Qual é a placa?", tipo: "lista", chaveLista: "veiculo" },
   { id: "motorista", grupo: "Viagem", rotulo: "Quem é o motorista?", tipo: "lista", chaveLista: "motorista" },
   { id: "ajudante", grupo: "Viagem", rotulo: "Quem é o ajudante?", tipo: "lista", chaveLista: "ajudante" },
   { id: "paletes", grupo: "Viagem", rotulo: "Quantos paletes?", tipo: "numero" },
   { id: "entrada", grupo: "Viagem", rotulo: "Peso de entrada (kg)", tipo: "numero" },
   { id: "saida", grupo: "Viagem", rotulo: "Peso de saída (kg)", tipo: "numero" },
   { id: "nfNumero", grupo: "Nota fiscal", rotulo: "Número da nota fiscal", tipo: "texto" },
-  { id: "nfQtde", grupo: "Nota fiscal", rotulo: "Quantidade de peças da NF", tipo: "numero" },
+  { id: "nfQtde", grupo: "Nota fiscal", rotulo: "Quantas peças tem na nota?", tipo: "numero" },
   { id: "nfPeso", grupo: "Nota fiscal", rotulo: "Peso da NF (kg)", tipo: "numero" },
-  { id: "nfLocal1", grupo: "Nota fiscal", rotulo: "Local de entrega 1", tipo: "lista", chaveLista: "local" },
-  { id: "nfLocal2", grupo: "Nota fiscal", rotulo: "Local de entrega 2", tipo: "lista", chaveLista: "local" },
-  { id: "nfTipo", grupo: "Nota fiscal", rotulo: "Tipo da nota", tipo: "lista", opcoesFixas: TIPOS },
-  { id: "nfConcluida", grupo: "Nota fiscal", rotulo: "A nota está concluída?", tipo: "simnao" },
-  { id: "nfParcial", grupo: "Nota fiscal", rotulo: "A nota é parcial?", tipo: "simnao" },
-  { id: "nfFaturadaPor", grupo: "Nota fiscal", rotulo: "NF faturada por quem?", tipo: "lista", chaveLista: "faturadaPor" },
+  { id: "nfLocal1", grupo: "Nota fiscal", rotulo: "Para onde vai a venda?", rotuloResumo: "Local de entrega 1 (venda)", tipo: "lista", chaveLista: "local", dica: "Local de entrega 1" },
+  { id: "nfLocal2", grupo: "Nota fiscal", rotulo: "E a remessa, vai para onde?", rotuloResumo: "Local de entrega 2 (remessa)", tipo: "lista", chaveLista: "local", dica: "Local de entrega 2 — se não tiver remessa, toque em Pular" },
+  { id: "nfTipo", grupo: "Nota fiscal", rotulo: "Essa nota é de que tipo?", tipo: "botoes", opcoesFixas: TIPOS },
+  { id: "nfConcluida", grupo: "Nota fiscal", rotulo: "Nota concluída?", tipo: "simnao" },
+  { id: "nfParcial", grupo: "Nota fiscal", rotulo: "É parcial?", tipo: "simnao" },
+  { id: "nfFaturadaPor", grupo: "Nota fiscal", rotulo: "Faturada por qual empresa?", tipo: "lista", chaveLista: "faturadaPor" },
   { id: "nfObs", grupo: "Nota fiscal", rotulo: "Observação da nota", tipo: "texto" },
-  { id: "nfAdicionarOutra", grupo: "Nota fiscal", rotulo: "Adicionar outra nota nesta viagem?", tipo: "simnao", dica: "Sim começa uma nova nota; Não segue para a revisão" },
+  { id: "nfAdicionarOutra", grupo: "Nota fiscal", rotulo: "Tem outra nota nessa viagem?", tipo: "simnao", dica: "Sim começa uma nova nota; Não segue para a revisão" },
 ];
 
 /** Campos que pertencem a uma nota fiscal: cada nota guarda sua própria cópia. */
@@ -139,12 +141,16 @@ function CampoLista({
   aoMudar,
   placeholder,
   autoFocus,
+  descricao,
+  sinonimos,
 }: {
   valor: string;
   opcoes: string[];
   aoMudar: (v: string) => void;
   placeholder?: string;
   autoFocus?: boolean;
+  descricao?: ((o: string) => string) | undefined;
+  sinonimos?: ((o: string) => string) | undefined;
 }) {
   const [texto, setTexto] = useState(valor);
   const [aberto, setAberto] = useState(false);
@@ -158,10 +164,13 @@ function CampoLista({
     const termo = normalizarTexto(texto);
     const base = opcoes.filter((o) => o && normalizarTexto(o) !== termo);
     if (!termo) return base.slice(0, 8);
-    const prefixo = base.filter((o) => normalizarTexto(o).startsWith(termo));
-    const contem = base.filter((o) => !prefixo.includes(o) && normalizarTexto(o).includes(termo));
+    const combina = (o: string) =>
+      normalizarTexto([o, sinonimos?.(o) ?? "", descricao?.(o) ?? ""].join(" ")).includes(termo);
+    const prefixo = base.filter((o) =>
+      normalizarTexto(o).startsWith(termo) || normalizarTexto(sinonimos?.(o) ?? "").startsWith(termo));
+    const contem = base.filter((o) => !prefixo.includes(o) && combina(o));
     return [...prefixo, ...contem].slice(0, 8);
-  }, [texto, opcoes]);
+  }, [texto, opcoes, descricao, sinonimos]);
 
   const escolher = (v: string) => {
     setTexto(v);
@@ -200,6 +209,9 @@ function CampoLista({
           }
         }}
       />
+      {descricao?.(valor) && (
+        <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{descricao(valor)}</p>
+      )}
       {aberto && sugestoes.length > 0 && (
         <div className="absolute z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-md border-2 border-border bg-popover p-1 shadow-lg">
           {sugestoes.map((o, i) => (
@@ -210,7 +222,8 @@ function CampoLista({
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => escolher(o)}
             >
-              {o}
+              <span className="block">{o}</span>
+              {descricao?.(o) && <span className="block text-[10px] leading-snug opacity-80">{descricao(o)}</span>}
             </button>
           ))}
         </div>
@@ -222,6 +235,7 @@ function CampoLista({
 export default function CadastroPerguntas({
   listas,
   viagens,
+  enderecos,
   diasComCadastro,
   onAdicionarLista,
   onSalvar,
@@ -229,6 +243,7 @@ export default function CadastroPerguntas({
 }: {
   listas: Listas;
   viagens: Viagem[];
+  enderecos: EnderecoEntrega[];
   diasComCadastro: string[];
   onAdicionarLista: (chave: keyof Listas, valor: string) => void;
   onSalvar: (v: Viagem) => Promise<void>;
@@ -245,6 +260,9 @@ export default function CadastroPerguntas({
   const [salvo, setSalvo] = useState(false);
   const topoRef = useRef<HTMLDivElement>(null);
   const conversaRef = useRef<HTMLDivElement>(null);
+  const indiceEnderecos = useMemo(() => indexarEnderecos(enderecos), [enderecos]);
+  const descricaoLocalDe = (local: string) => descricaoLocal(local, indiceEnderecos);
+  const sinonimosLocalDe = (local: string) => fantasiaLocal(local, indiceEnderecos);
 
   const definir = (id: keyof Respostas, valor: string | boolean) =>
     setRespostas((prev) => ({ ...prev, [id]: valor }) as Respostas);
@@ -326,7 +344,7 @@ export default function CadastroPerguntas({
       cliente: "",
       local: local.join(" / "),
       tipo: up(n.nfTipo) || "ENTREGA 1",
-      conferida: respostas.conferida,
+      conferida: false,
       concluida: n.nfConcluida,
       parcial: n.nfParcial,
       tipoDocumento: "NOTA",
@@ -427,11 +445,12 @@ export default function CadastroPerguntas({
       perfil: up(respostas.perfil),
       entrada: numero(respostas.entrada),
       saida: numero(respostas.saida),
-      celular: respostas.celular,
-      cartao: respostas.cartao,
-      rastreado: respostas.rastreado,
-      viagemLonga: respostas.viagemLonga,
-      nfAcompanhar: respostas.nfAcompanhar ? up(respostas.acompanharNumero) : "",
+      // Campos automáticos fixos: o cadastro por perguntas não pede mais essas informações.
+      celular: true,
+      cartao: false,
+      rastreado: true,
+      viagemLonga: false,
+      nfAcompanhar: "",
       faturadaPor: up(respostas.faturadaPor),
       nfs: notas.map(notaParaNF),
     };
@@ -515,7 +534,27 @@ export default function CadastroPerguntas({
           aoMudar={(v) => definir(p.id, v)}
           placeholder={p.grupo === "Nota fiscal" ? "Digite ou selecione..." : "Digite ou selecione..."}
           autoFocus={!naRevisao}
+          descricao={p.chaveLista === "local" ? descricaoLocalDe : undefined}
+          sinonimos={p.chaveLista === "local" ? sinonimosLocalDe : undefined}
         />
+      );
+    }
+    if (p.tipo === "botoes") {
+      const opcoes = opcoesPergunta(p);
+      return (
+        <div className="grid gap-2 sm:grid-cols-2">
+          {opcoes.map((opcao) => (
+            <Button
+              key={opcao}
+              type="button"
+              variant={normalizarTexto(String(valor ?? "")) === normalizarTexto(opcao) ? "default" : "outline"}
+              className="h-auto min-h-11 justify-start whitespace-normal px-3 py-2 text-left text-sm font-bold leading-tight"
+              onClick={() => definir(p.id, opcao)}
+            >
+              {opcao}
+            </Button>
+          ))}
+        </div>
       );
     }
     if (p.tipo === "simnao") {
@@ -546,16 +585,6 @@ export default function CadastroPerguntas({
       />
     );
   };
-
-  const campoAutomatico = (rotulo: string, id: keyof Respostas, dica: string) => (
-    <div className="flex items-center justify-between gap-2 rounded-lg border bg-background/60 px-2.5 py-2">
-      <div className="min-w-0">
-        <p className="text-xs font-bold">{rotulo}</p>
-        <p className="text-[10px] text-muted-foreground">{dica} · automático</p>
-      </div>
-      <Switch checked={Boolean(respostas[id])} onCheckedChange={(c) => definir(id, c)} aria-label={rotulo} />
-    </div>
-  );
 
   const notasPreenchidas = notasExtras
     .map((nota, indice) => ({ nota, indice }))
@@ -666,32 +695,14 @@ export default function CadastroPerguntas({
                 <h3 className="text-[11px] font-black uppercase tracking-wide text-muted-foreground">{grupo}</h3>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {PERGUNTAS.filter((p) => p.grupo === grupo && p.id !== "nfAdicionarOutra").map((p) => (
-                    <div key={p.id} className={p.tipo === "data" ? "sm:col-span-2" : ""}>
-                      <span className="mb-0.5 block text-[11px] font-bold">{p.rotulo}</span>
+                    <div key={p.id} className={p.tipo === "data" || p.tipo === "botoes" ? "sm:col-span-2" : ""}>
+                      <span className="mb-0.5 block text-[11px] font-bold">{p.rotuloResumo ?? p.rotulo}</span>
                       {campoPara(p, true)}
                     </div>
                   ))}
                 </div>
               </section>
             ))}
-
-            <section className="space-y-2">
-              <h3 className="text-[11px] font-black uppercase tracking-wide text-muted-foreground">Automáticos</h3>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {campoAutomatico("Celular", "celular", "Sim")}
-                {campoAutomatico("Cartão", "cartao", "Não")}
-                {campoAutomatico("Rastreado", "rastreado", "Sim")}
-                {campoAutomatico("Viagem longa", "viagemLonga", "Não")}
-                {campoAutomatico("Acompanhar NF", "nfAcompanhar", "Não")}
-                {campoAutomatico("Nota conferida", "conferida", "Não")}
-              </div>
-              {respostas.nfAcompanhar && (
-                <div>
-                  <span className="mb-0.5 block text-[11px] font-bold">Número da NF para acompanhar</span>
-                  <Input value={respostas.acompanharNumero} onChange={(e) => definir("acompanharNumero", e.target.value)} placeholder="Ex.: 6752" />
-                </div>
-              )}
-            </section>
 
             <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-3">
               <Button type="button" variant="ghost" onClick={voltar} disabled={salvando}>

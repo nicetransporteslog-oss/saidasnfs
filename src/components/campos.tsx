@@ -17,6 +17,9 @@ const SEP = " / ";
 /** Aceita também o separador antigo (+) para não perder locais já salvos. */
 const separar = (v: string) => v.split(/\s*(?:\+|\/)\s*/).map((x) => x.trim()).filter(Boolean);
 const ordenar = (v: string[]) => [...new Set(v.filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR", { sensitivity: "base" }));
+/** Busca sem acentos e sem diferença de caixa, como nos cadastros. */
+const semAcento = (v: unknown) =>
+  String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
 type SuspensaProps = {
   valor: string;
@@ -40,6 +43,10 @@ type SuspensaProps = {
   negrito?: boolean;
   /** Chamado quando um valor novo é digitado no campo "Novo", para persistir na lista mestra. */
   aoAdicionar?: ((v: string) => void) | undefined;
+  /** Endereço completo exibido abaixo do campo e usado na busca. */
+  descricao?: ((o: string) => string) | undefined;
+  /** Termos extras usados só na busca (nome fantasia, por exemplo). */
+  sinonimos?: ((o: string) => string) | undefined;
 };
 
 /** Modelo único de lista suspensa: botão azul claro, busca, campo para adicionar e opções com marcador. */
@@ -47,6 +54,7 @@ export function ListaSuspensa({
   valor, opcoes, aoMudar, placeholder = "Selecione", rotuloBusca = "Pesquisar...", rotuloNovo = "Novo",
   permitirNovo = false, multiplo = false, limite, mensagemSucesso = "Adicionado com sucesso",
   renderizar, formatarNovo, className = "", ariaLabel, disabled = false, aoAdicionar, compacto = false, negrito = false,
+  descricao, sinonimos,
 }: SuspensaProps) {
   const [busca, setBusca] = useState("");
   const [novo, setNovo] = useState("");
@@ -79,7 +87,14 @@ export function ListaSuspensa({
     }
     setNovo(""); setBusca(""); setAberto(false);
   };
-  const filtradas = ordenar([...opcoes, ...sel]).filter((o) => o.toLocaleUpperCase("pt-BR").includes(busca.toLocaleUpperCase("pt-BR")));
+  const filtradas = ordenar([...opcoes, ...sel]).filter((o) => {
+    const alvo = semAcento(busca);
+    if (!alvo) return true;
+    return semAcento([o, descricao?.(o) ?? "", sinonimos?.(o) ?? ""].join(" ")).includes(alvo);
+  });
+  const descricoes = sel
+    .map((o) => ({ opcao: o, texto: descricao?.(o) ?? "" }))
+    .filter((item) => item.texto.trim());
   return (
     <Popover open={aberto} onOpenChange={setAberto}>
       <PopoverTrigger asChild>
@@ -89,6 +104,13 @@ export function ListaSuspensa({
             : sel.map((o) => <span key={o} className={`max-w-full truncate whitespace-nowrap rounded bg-primary font-bold text-primary-foreground ${compacto ? "px-1 py-0 text-[10px]" : "px-2 py-1"}`}>{renderizar ? renderizar(o) : o}</span>)}
         </button>
       </PopoverTrigger>
+      {descricoes.length > 0 && (
+        <div className="mt-1 space-y-0.5">
+          {descricoes.map(({ opcao, texto }) => (
+            <p key={opcao} className="text-[11px] leading-snug text-muted-foreground" title={texto}>{texto}</p>
+          ))}
+        </div>
+      )}
       <PopoverContent className="w-[min(20rem,calc(100vw-2rem))] space-y-2">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" style={{ width: "clamp(12px,calc(0.6vw + 8px),16px)", height: "clamp(12px,calc(0.6vw + 8px),16px)" }} aria-label={rotuloBusca} />
@@ -103,7 +125,13 @@ export function ListaSuspensa({
         <div className="max-h-64 space-y-1 overflow-y-auto">
           {filtradas.length === 0 && <p className="text-sm text-muted-foreground">Nenhum item encontrado.</p>}
           {filtradas.map((o) => (
-            <label key={o} className="flex items-center gap-2 text-sm"><Checkbox checked={sel.includes(o)} onCheckedChange={() => alternar(o)} /><span className="min-w-0 flex-1">{renderizar ? renderizar(o) : o}</span></label>
+            <label key={o} className="flex items-start gap-2 text-sm">
+              <Checkbox checked={sel.includes(o)} onCheckedChange={() => alternar(o)} className="mt-0.5" />
+              <span className="min-w-0 flex-1">
+                <span className="block">{renderizar ? renderizar(o) : o}</span>
+                {descricao?.(o) && <span className="block text-[11px] leading-snug text-muted-foreground">{descricao(o)}</span>}
+              </span>
+            </label>
           ))}
         </div>
       </PopoverContent>
@@ -202,12 +230,13 @@ export function CampoData({ value, onChange, placeholder = "dd/mm/aaaa", onBlur,
 }
 
 /** Lista suspensa de local de entrega: escolhe até 2 locais, pesquisa e digita nome novo. */
-export function LocalPicker({ value, opcoes, onChange, aoAdicionar }: { value: string; opcoes: string[]; onChange: (v: string) => void; aoAdicionar?: ((v: string) => void) | undefined }) {
+export function LocalPicker({ value, opcoes, onChange, aoAdicionar, descricao, sinonimos }: { value: string; opcoes: string[]; onChange: (v: string) => void; aoAdicionar?: ((v: string) => void) | undefined; descricao?: ((o: string) => string) | undefined; sinonimos?: ((o: string) => string) | undefined }) {
   return (
     <ListaSuspensa
       valor={value} opcoes={opcoes} aoMudar={onChange} placeholder="Selecione até 2 locais"
       rotuloBusca="Pesquisar local..." rotuloNovo="Novo local" permitirNovo multiplo limite={2}
       mensagemSucesso="Local adicionado com sucesso" ariaLabel="Local de entrega" aoAdicionar={aoAdicionar}
+      descricao={descricao} sinonimos={sinonimos}
     />
   );
 }

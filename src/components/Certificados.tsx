@@ -8,12 +8,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { CampoData, ListaSuspensa } from "@/components/campos";
 import { isoParaBR, dateParaIso } from "@/lib/datas";
+import { descricaoLocal, fantasiaLocal, indexarEnderecos, type EnderecoEntrega } from "@/lib/enderecos";
 import type { Listas } from "@/lib/viagens";
 import {
   LOGOS_EMITENTES,
   MODELOS_CERTIFICADO,
   carregarCertificados,
   dataCompacta,
+  emitenteDoLogo,
   guardarCertificados,
   logoPorId,
   modeloPorId,
@@ -21,6 +23,7 @@ import {
   reservarSequencia,
   type CertificadoDados,
   type CertificadoSalvo,
+  type EmitenteCertificado,
   type ModeloCertificado,
 } from "@/lib/certificados";
 
@@ -53,10 +56,21 @@ const dadosIniciais = (numero: number, base?: CertificadoDados): CertificadoDado
 
 type Props = {
   listas: Listas;
+  enderecos: EnderecoEntrega[];
+  emitentes: Record<string, EmitenteCertificado>;
   onAdicionarLocal: (valor: string) => void;
+  onAdicionarProduto: (valor: string) => void;
+  onVincularEmitente: (logoId: string, emitente: EmitenteCertificado) => void;
 };
 
-export default function Certificados({ listas, onAdicionarLocal }: Props) {
+export default function Certificados({
+  listas,
+  enderecos,
+  emitentes,
+  onAdicionarLocal,
+  onAdicionarProduto,
+  onVincularEmitente,
+}: Props) {
   const [registros, setRegistros] = useState<CertificadoSalvo[]>(carregarCertificados);
   const [dados, setDados] = useState<CertificadoDados>(() => dadosIniciais(proximoNumero(registros)));
   const [paraImprimir, setParaImprimir] = useState<CertificadoSalvo | null>(null);
@@ -67,6 +81,11 @@ export default function Certificados({ listas, onAdicionarLocal }: Props) {
     () => (paraImprimir ? modeloPorId(paraImprimir.modeloId) : modelo),
     [paraImprimir, modelo],
   );
+  const indiceEnderecos = useMemo(() => indexarEnderecos(enderecos), [enderecos]);
+  const descricao = (local: string) => descricaoLocal(local, indiceEnderecos);
+  const sinonimos = (local: string) => fantasiaLocal(local, indiceEnderecos);
+  const enderecoLocal = descricao(dados.local);
+  const enderecoImpressao = paraImprimir ? descricao(paraImprimir.local) : enderecoLocal;
   const logoSrc = dados.logoPersonalizado || logoPorId(dados.logoId)?.arquivo || "";
   const logoImpressao = paraImprimir
     ? paraImprimir.logoPersonalizado || logoPorId(paraImprimir.logoId)?.arquivo || ""
@@ -77,16 +96,43 @@ export default function Certificados({ listas, onAdicionarLocal }: Props) {
     setDados((atual) => ({ ...atual, [campo]: valor }));
   };
 
+  /** Guarda na nuvem o nome/endereço ligado ao logo, para reaproveitar no próximo certificado. */
+  const vincularEmitente = (atual: CertificadoDados) => {
+    const logoId = atual.logoId;
+    if (!logoId) return;
+    const nome = atual.emitenteNome.trim();
+    const endereco = atual.emitenteEndereco.trim();
+    if (!nome && !endereco) return;
+    const salvo = emitentes[logoId];
+    if (salvo && salvo.nome === nome && salvo.endereco === endereco) return;
+    onVincularEmitente(logoId, { nome, endereco });
+  };
+
+  const trocarLogo = (id: string) => {
+    const logoId = id === SEM_LOGO ? "" : id;
+    setParaImprimir(null);
+    const vinculo = logoId ? emitenteDoLogo(logoId, emitentes) : null;
+    setDados((atual) => ({
+      ...atual,
+      logoId,
+      logoPersonalizado: "",
+      ...(logoId
+        ? { emitenteNome: vinculo?.nome ?? "", emitenteEndereco: vinculo?.endereco ?? "" }
+        : {}),
+    }));
+  };
+
   const trocarModelo = (id: string) => {
     const proximo = modeloPorId(id);
+    const vinculo = proximo.logoId ? emitenteDoLogo(proximo.logoId, emitentes) : null;
     setParaImprimir(null);
     setDados((atual) => ({
       ...atual,
       modeloId: proximo.id,
       logoId: proximo.logoId,
       logoPersonalizado: "",
-      emitenteNome: proximo.emitente.nome,
-      emitenteEndereco: proximo.emitente.endereco,
+      emitenteNome: vinculo?.nome ?? proximo.emitente.nome,
+      emitenteEndereco: vinculo?.endereco ?? proximo.emitente.endereco,
       dureza: proximo.dureza,
     }));
   };
@@ -131,6 +177,10 @@ export default function Certificados({ listas, onAdicionarLocal }: Props) {
     setRegistros(lista);
     guardarCertificados(lista);
     reservarSequencia(numeroAtual);
+    // Itens novos viram opção na lista mestra (nuvem) e o vínculo do logo é aprendido.
+    onAdicionarProduto(registro.produto);
+    onAdicionarLocal(registro.local);
+    vincularEmitente(registro);
     setParaImprimir(registro);
     setDados(dadosIniciais(numeroAtual + 1, registro));
     toast.success(`Certificado nº ${registro.numero} emitido.`);
@@ -196,7 +246,7 @@ export default function Certificados({ listas, onAdicionarLocal }: Props) {
               <Label>Logo do emitente</Label>
               <Select
                 value={dados.logoId || SEM_LOGO}
-                onValueChange={(v) => definir("logoId", v === SEM_LOGO ? "" : v)}
+                onValueChange={trocarLogo}
               >
                 <SelectTrigger aria-label="Logo do emitente">
                   <SelectValue placeholder="Escolha o logo" />
@@ -258,6 +308,7 @@ export default function Certificados({ listas, onAdicionarLocal }: Props) {
                 <Input
                   value={dados.emitenteNome}
                   onChange={(e) => definir("emitenteNome", e.target.value)}
+                  onBlur={() => vincularEmitente(dados)}
                   placeholder="Razão social do emitente"
                 />
               </div>
@@ -266,6 +317,7 @@ export default function Certificados({ listas, onAdicionarLocal }: Props) {
                 <Input
                   value={dados.emitenteEndereco}
                   onChange={(e) => definir("emitenteEndereco", e.target.value)}
+                  onBlur={() => vincularEmitente(dados)}
                   placeholder="Endereço, cidade e CEP"
                 />
               </div>
@@ -293,11 +345,17 @@ export default function Certificados({ listas, onAdicionarLocal }: Props) {
               </div>
               <div className="space-y-1 sm:col-span-2">
                 <Label>Produto</Label>
-                <Input
-                  value={dados.produto}
-                  onChange={(e) => definir("produto", e.target.value)}
-                  placeholder="Ex.: MACF - 1672"
-                  autoFocus
+                <ListaSuspensa
+                  valor={dados.produto}
+                  opcoes={listas.produto}
+                  aoMudar={(v) => definir("produto", v)}
+                  placeholder="Selecione o produto"
+                  rotuloBusca="Pesquisar produto..."
+                  rotuloNovo="Novo produto"
+                  permitirNovo
+                  mensagemSucesso="Produto adicionado"
+                  aoAdicionar={onAdicionarProduto}
+                  ariaLabel="Produto"
                 />
               </div>
               <div className="space-y-1">
@@ -323,12 +381,14 @@ export default function Certificados({ listas, onAdicionarLocal }: Props) {
                   opcoes={listas.local}
                   aoMudar={(v) => definir("local", v)}
                   placeholder="Selecione o local de entrega"
-                  rotuloBusca="Pesquisar local de entrega..."
+                  rotuloBusca="Pesquisar local, fantasia ou endereço..."
                   rotuloNovo="Novo local de entrega"
                   permitirNovo
                   mensagemSucesso="Local de entrega adicionado"
                   aoAdicionar={onAdicionarLocal}
                   ariaLabel="Local de entrega"
+                  descricao={descricao}
+                  sinonimos={sinonimos}
                 />
               </div>
               <div className="space-y-1">
@@ -422,7 +482,7 @@ export default function Certificados({ listas, onAdicionarLocal }: Props) {
           </div>
           <div className="overflow-x-auto rounded-2xl border bg-white p-1 sm:p-3">
             <div className="certificado-visual mx-auto">
-              <FolhaCertificado dados={dados} modelo={modelo} logoSrc={logoSrc} />
+              <FolhaCertificado dados={dados} modelo={modelo} logoSrc={logoSrc} enderecoLocal={enderecoLocal} />
             </div>
           </div>
         </div>
@@ -433,6 +493,7 @@ export default function Certificados({ listas, onAdicionarLocal }: Props) {
           dados={paraImprimir ?? dados}
           modelo={modeloImpressao}
           logoSrc={logoImpressao}
+          enderecoLocal={enderecoImpressao}
         />
       </div>
     </div>
@@ -443,10 +504,12 @@ function FolhaCertificado({
   dados,
   modelo,
   logoSrc,
+  enderecoLocal,
 }: {
   dados: CertificadoDados;
   modelo: ModeloCertificado;
   logoSrc: string;
+  enderecoLocal?: string;
 }) {
   const rotulo = "border border-[#3f3f3f] bg-[#e9edf1] px-1.5 py-1 text-[9px] font-bold uppercase leading-tight";
   const valor = "border border-[#3f3f3f] px-1.5 py-1 text-[9px] leading-tight";
@@ -503,7 +566,10 @@ function FolhaCertificado({
           </tr>
           <tr>
             <td className={rotulo}>Local de entrega</td>
-            <td className={`${valor} font-bold`} colSpan={3}>{dados.local || "—"}</td>
+            <td className={`${valor} font-bold`} colSpan={3}>
+              <span className="block">{dados.local || "—"}</span>
+              {enderecoLocal && <span className="block text-[8px] font-normal leading-tight">{enderecoLocal}</span>}
+            </td>
           </tr>
           <tr>
             <td className={rotulo}>Data</td>
@@ -551,7 +617,7 @@ function FolhaCertificado({
         </p>
       </div>
 
-      <div className="mt-6 flex justify-end">
+      <div className="certificado-assinatura mt-6 flex justify-end">
         <div className="w-[280px] border-t border-black pt-1 text-center">
           <p className="text-[10px] font-bold">Cleiton Ferreira</p>
           <p className="text-[8px]">Coordenador de Processos e Qualidade</p>

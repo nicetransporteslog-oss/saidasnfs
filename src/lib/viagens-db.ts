@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import type { CatalogoDados } from "./catalogo";
 import { comPadroes, formatarPlaca, listasPadrao, type Listas, type Viagem } from "./viagens";
 import { aplicarUnificacao } from "./nomes";
 
@@ -24,6 +25,27 @@ export async function carregarListasNuvem(): Promise<Listas> {
 }
 export async function gravarListas(l: Listas) {
   const { error } = await supabase.from("listas").upsert({ id: 1, dados: l as never });
+  if (error) throw error;
+}
+
+/**
+ * Catálogo auxiliar (linha 2 de `listas`): endereços estruturados e vínculos
+ * logo → emitente. Usa o mesmo JSONB, sem alterar o schema.
+ */
+export async function carregarCatalogoNuvem(): Promise<CatalogoDados> {
+  const { data, error } = await supabase.from("listas").select("dados").eq("id", 2).maybeSingle();
+  if (error) throw error;
+  const bruto = (data?.dados as Partial<CatalogoDados> | null) ?? {};
+  return {
+    enderecos: Array.isArray(bruto.enderecos) ? bruto.enderecos : [],
+    emitentes: bruto.emitentes && typeof bruto.emitentes === "object" && !Array.isArray(bruto.emitentes)
+      ? bruto.emitentes
+      : {},
+  };
+}
+
+export async function gravarCatalogoNuvem(catalogo: CatalogoDados) {
+  const { error } = await supabase.from("listas").upsert({ id: 2, dados: catalogo as never });
   if (error) throw error;
 }
 

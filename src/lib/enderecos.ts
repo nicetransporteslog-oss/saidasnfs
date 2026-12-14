@@ -1,20 +1,29 @@
+import { ENDERECOS_PLANILHA } from "./enderecos-planilha";
 import { formatarPlaca } from "./placas";
 
 /**
- * Endereços de entrega importados de CSV/manual.
- * Ficam no navegador (localStorage) para não depender de mudança no banco.
+ * Endereços de entrega vindos de CSV, da planilha oficial ou digitados manualmente.
+ * A lista fica no catálogo da nuvem (linha 1 da tabela `listas`) e é espelhada no navegador.
  */
 export type EnderecoEntrega = {
   id: string;
   placa: string;
   local: string;
+  /** Nome fantasia, quando a planilha traz um diferente do nome/razão social. */
+  fantasia?: string;
   endereco: string;
+  bairro?: string;
   cidade: string;
   uf: string;
+  cep?: string;
+  telefone?: string;
   cliente: string;
-  origem: "csv" | "manual";
+  origem: "csv" | "manual" | "planilha";
   importadoEm: string;
 };
+
+/** Origem fixa de todas as rotas: a base da Nice em Arujá - SP. */
+export const ORIGEM_ROTA = "Rua Beira Rio, 302, Jardim Leika, Arujá - SP";
 
 export type ResultadoImportacao = {
   enderecos: EnderecoEntrega[];
@@ -285,10 +294,8 @@ export function parseCsvEnderecos(
   return { enderecos, totalLinhas: corpo.length, ignoradas, duplicados };
 }
 
-/** Compara um local com um item da lista de locais de entrega (tolerante a abreviações). */
-export function correspondeLocal(valor: unknown, referencia: unknown): boolean {
-  const alvo = normalizarChave(valor);
-  const ref = normalizarChave(referencia);
+/** Compara dois nomes já normalizados por `normalizarChave` (tolerante a abreviações). */
+function correspondeNormalizado(alvo: string, ref: string): boolean {
   if (!alvo || !ref) return false;
   if (alvo === ref) return true;
 
@@ -302,6 +309,11 @@ export function correspondeLocal(valor: unknown, referencia: unknown): boolean {
   return iguais >= 2 && iguais >= Math.min(tokensAlvo.length, tokensRef.length) * 0.6;
 }
 
+/** Compara um local com um item da lista de locais de entrega (tolerante a abreviações). */
+export function correspondeLocal(valor: unknown, referencia: unknown): boolean {
+  return correspondeNormalizado(normalizarChave(valor), normalizarChave(referencia));
+}
+
 export function situacaoEndereco(endereco: EnderecoEntrega, locais: string[]): SituacaoEndereco {
   const alvo = endereco.local || endereco.cliente;
   if (!normalizarChave(alvo)) return "sem-local";
@@ -312,24 +324,48 @@ export function situacaoEndereco(endereco: EnderecoEntrega, locais: string[]): S
   return "fora";
 }
 
-/** Junta a situação de cada endereço com os locais da lista que ainda estão sem endereço. */
+/**
+ * Junta a situação de cada endereço com os locais da lista que ainda estão sem endereço.
+ * Normaliza os nomes uma única vez para aguentar a planilha inteira (mais de 850 registros).
+ */
 export function compararComLocais(enderecos: EnderecoEntrega[], locais: string[]): ComparacaoEnderecos {
   const referencias = locais.map((local) => String(local).trim()).filter(Boolean);
-  const itens = enderecos.map((endereco) => ({ endereco, situacao: situacaoEndereco(endereco, referencias) }));
-  const semEndereco = referencias.filter(
-    (local) => !enderecos.some((endereco) =>
-      normalizarChave(endereco.endereco) && correspondeLocal(endereco.local || endereco.cliente, local)),
-  );
+  const chavesDosLocais = referencias.map(normalizarChave);
+  const nomesComEndereco = enderecos
+    .filter((endereco) => normalizarChave(endereco.endereco))
+    .map((endereco) => normalizarChave(endereco.local || endereco.cliente));
 
   const resumo: ResumoEnderecos = {
     total: enderecos.length,
-    naLista: itens.filter((item) => item.situacao === "na-lista").length,
-    aproximado: itens.filter((item) => item.situacao === "aproximado").length,
-    fora: itens.filter((item) => item.situacao === "fora").length,
-    semLocal: itens.filter((item) => item.situacao === "sem-local").length,
-    semEndereco: itens.filter((item) => item.situacao === "sem-endereco").length,
-    locaisSemEndereco: semEndereco.length,
+    naLista: 0,
+    aproximado: 0,
+    fora: 0,
+    semLocal: 0,
+    semEndereco: 0,
+    locaisSemEndereco: 0,
   };
+
+  const itens = enderecos.map((endereco) => {
+    const alvo = normalizarChave(endereco.local || endereco.cliente);
+    let situacao: SituacaoEndereco;
+    if (!alvo) situacao = "sem-local";
+    else if (!normalizarChave(endereco.endereco)) situacao = "sem-endereco";
+    else if (chavesDosLocais.some((chave) => chave === alvo)) situacao = "na-lista";
+    else if (chavesDosLocais.some((chave) => correspondeNormalizado(alvo, chave))) situacao = "aproximado";
+    else situacao = "fora";
+    if (situacao === "na-lista") resumo.naLista += 1;
+    else if (situacao === "aproximado") resumo.aproximado += 1;
+    else if (situacao === "fora") resumo.fora += 1;
+    else if (situacao === "sem-local") resumo.semLocal += 1;
+    else resumo.semEndereco += 1;
+    return { endereco, situacao };
+  });
+
+  const semEndereco = referencias.filter((local) => {
+    const chave = normalizarChave(local);
+    return !nomesComEndereco.some((alvo) => correspondeNormalizado(alvo, chave));
+  });
+  resumo.locaisSemEndereco = semEndereco.length;
 
   return { itens, semEndereco, resumo };
 }
@@ -342,32 +378,124 @@ export function consultaMaps(endereco: EnderecoEntrega): string {
     || endereco.placa;
 }
 
+/** Endereço completo formatado para exibição abaixo dos campos de local. */
+export function enderecoCompleto(endereco: EnderecoEntrega): string {
+  const cep = String(endereco.cep ?? "").replace(/\D/g, "");
+  return [
+    endereco.endereco,
+    endereco.bairro,
+    [endereco.cidade, endereco.uf].filter(Boolean).join("/"),
+    cep.length === 8 ? `CEP ${cep.slice(0, 5)}-${cep.slice(5)}` : "",
+    endereco.telefone,
+  ].filter(Boolean).join(" · ");
+}
+
+/** Se o endereço tem rua, cidade e UF suficientes para o Maps traçar a rota. */
+export function enderecoIncompleto(endereco: EnderecoEntrega): boolean {
+  return !normalizarChave(endereco.endereco) || !normalizarChave(endereco.cidade) || !normalizarChave(endereco.uf);
+}
+
+/** Catálogo de endereços indexado pelo nome do local, sem acentos e sem caixa. */
+export function indexarEnderecos(enderecos: EnderecoEntrega[]): Map<string, EnderecoEntrega> {
+  const mapa = new Map<string, EnderecoEntrega>();
+  for (const endereco of enderecos) {
+    const chave = normalizarChave(endereco.local || endereco.cliente);
+    if (chave && !mapa.has(chave)) mapa.set(chave, endereco);
+  }
+  return mapa;
+}
+
+/** Descrição do endereço de um local; vazio quando o local ainda não tem endereço. */
+export function descricaoLocal(local: string, indice: Map<string, EnderecoEntrega>): string {
+  const endereco = indice.get(normalizarChave(local));
+  return endereco ? enderecoCompleto(endereco) : "";
+}
+
+/** Nome fantasia do local, usado para reforçar a busca. */
+export function fantasiaLocal(local: string, indice: Map<string, EnderecoEntrega>): string {
+  return indice.get(normalizarChave(local))?.fantasia ?? "";
+}
+
+/**
+ * Aplica a planilha ENDEREÇOS.xlsx ao catálogo e à lista de locais de entrega.
+ * É idempotente: nomes já existentes (comparados por normalização) não são duplicados
+ * e endereços já cadastrados não são reescritos. Nunca toca nas viagens.
+ */
+export function semearEnderecosPlanilha(
+  locais: string[],
+  existentes: EnderecoEntrega[],
+): { locais: string[]; enderecos: EnderecoEntrega[]; adicionados: number; atualizados: number } {
+  const lista = [...locais];
+  const porNome = new Map(lista.map((local) => [normalizarChave(local), local]));
+  const enderecos = [...existentes];
+  const chaves = new Set(enderecos.map(chaveEndereco));
+  const agoras = new Date().toISOString();
+  let adicionados = 0;
+  let atualizados = 0;
+
+  for (const [nome, fantasia, telefone, endereco, bairro, cidade, uf, cep] of ENDERECOS_PLANILHA) {
+    if (!nome) continue;
+    const chaveNome = normalizarChave(nome);
+    const chaveFantasia = fantasia ? normalizarChave(fantasia) : "";
+    const existenteNaLista = porNome.get(chaveNome) ?? (chaveFantasia ? porNome.get(chaveFantasia) : undefined);
+    const local = existenteNaLista ?? nome.toLocaleUpperCase("pt-BR");
+    if (!existenteNaLista) {
+      lista.push(local);
+      adicionados += 1;
+    }
+    // Registra também quando o nome casou pela fantasia, para não duplicar linhas seguintes.
+    porNome.set(chaveNome, local);
+    if (chaveFantasia) porNome.set(chaveFantasia, local);
+    const registro: EnderecoEntrega = {
+      id: novoIdEndereco(),
+      placa: "",
+      local,
+      ...(fantasia ? { fantasia } : {}),
+      endereco,
+      bairro,
+      cidade,
+      uf,
+      cep,
+      ...(telefone ? { telefone } : {}),
+      cliente: nome.toLocaleUpperCase("pt-BR"),
+      origem: "planilha",
+      importadoEm: agoras,
+    };
+    const chave = chaveEndereco(registro);
+    if (!chaves.has(chave)) {
+      chaves.add(chave);
+      enderecos.push(registro);
+      atualizados += 1;
+    }
+  }
+
+  return { locais: lista, enderecos, adicionados, atualizados };
+}
+
 export function linkMapsParada(endereco: EnderecoEntrega): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(consultaMaps(endereco))}`;
 }
 
-function urlRota(paradas: EnderecoEntrega[]): string {
-  const primeira = paradas[0];
-  const ultima = paradas[paradas.length - 1];
-  if (!primeira || !ultima) return "";
-  const origem = consultaMaps(primeira);
-  const destino = consultaMaps(ultima);
-  const waypoints = paradas.slice(1, -1).map(consultaMaps);
-  const parametros = new URLSearchParams({ api: "1", travelmode: "driving", origin: origem, destination: destino });
+function urlRota(paradas: EnderecoEntrega[], origem: string): string {
+  const destino = paradas[paradas.length - 1];
+  if (!destino) return "";
+  const waypoints = paradas.slice(0, -1).map(consultaMaps);
+  const parametros = new URLSearchParams({ api: "1", travelmode: "driving", origin: origem, destination: consultaMaps(destino) });
   if (waypoints.length) parametros.set("waypoints", waypoints.join("|"));
   return `https://www.google.com/maps/dir/?${parametros.toString()}`;
 }
 
 /**
  * Google Maps aceita até 9 waypoints por link. Rotas maiores são divididas em
- * trechos que compartilham uma parada para não perder a sequência.
+ * trechos que compartilham uma parada para não perder a sequência. Todos os
+ * trechos saem da origem fixa (Arujá) ou da última parada do trecho anterior.
  */
 export function montarTrechosRota(paradas: EnderecoEntrega[], maxPorTrecho = 10): TrechoRota[] {
   const lista = paradas.filter((parada) => consultaMaps(parada).trim());
   const unica = lista[0];
   if (!unica) return [];
   if (lista.length === 1) {
-    return [{ indice: 1, inicio: 1, fim: 1, paradas: lista, url: linkMapsParada(unica) }];
+    return [{ indice: 1, inicio: 1, fim: 1, paradas: lista, url: urlRota(lista, ORIGEM_ROTA) }];
   }
 
   const passo = Math.max(2, maxPorTrecho - 1);
@@ -375,12 +503,13 @@ export function montarTrechosRota(paradas: EnderecoEntrega[], maxPorTrecho = 10)
   for (let i = 0; i < lista.length; i += passo) {
     const bloco = lista.slice(i, i + maxPorTrecho);
     if (!bloco.length) break;
+    const origem = trechos.length === 0 ? ORIGEM_ROTA : consultaMaps(lista[i]!);
     trechos.push({
       indice: trechos.length + 1,
       inicio: i + 1,
       fim: i + bloco.length,
       paradas: bloco,
-      url: urlRota(bloco),
+      url: urlRota(bloco, origem),
     });
     if (i + maxPorTrecho >= lista.length) break;
   }
@@ -410,15 +539,21 @@ function normalizarEnderecoSalvo(valor: unknown): EnderecoEntrega | null {
   const local = textoLimpo(item["local"]);
   const endereco = textoLimpo(item["endereco"]);
   if (!local && !endereco) return null;
+  const origem: EnderecoEntrega["origem"] =
+    item["origem"] === "manual" ? "manual" : item["origem"] === "planilha" ? "planilha" : "csv";
   return {
     id: textoLimpo(item["id"]) || novoIdEndereco(),
     placa: formatarPlaca(textoLimpo(item["placa"])),
     local,
+    ...(textoLimpo(item["fantasia"]) ? { fantasia: textoLimpo(item["fantasia"]) } : {}),
     endereco,
+    bairro: textoLimpo(item["bairro"]),
     cidade: textoLimpo(item["cidade"]),
     uf: textoLimpo(item["uf"]).slice(0, 2),
+    cep: textoLimpo(item["cep"]),
+    telefone: textoLimpo(item["telefone"]),
     cliente: textoLimpo(item["cliente"]),
-    origem: item["origem"] === "manual" ? "manual" : "csv",
+    origem,
     importadoEm: textoLimpo(item["importadoEm"]),
   };
 }

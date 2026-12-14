@@ -85,6 +85,28 @@ const EMITENTES = {
   },
 } as const;
 
+/**
+ * Nome e endereço conhecidos de cada logo. Os demais logos (Alumicor, Dakar,
+ * Gales, Huracan, Quality Color, RDG e Roma) aprendem o vínculo na primeira
+ * edição e o mantêm na nuvem.
+ */
+export const EMITENTES_POR_LOGO: Record<string, EmitenteCertificado> = {
+  "hr-metais": EMITENTES.hr,
+  "mr-metais": EMITENTES.mr,
+  rgs: EMITENTES.rgs,
+  cpa: EMITENTES.cpa,
+};
+
+/** Emitente vinculado ao logo: primeiro o que a equipe salvou, depois o padrão conhecido. */
+export function emitenteDoLogo(
+  logoId: string,
+  vinculos: Record<string, EmitenteCertificado> = {},
+): EmitenteCertificado | null {
+  const salvo = vinculos[logoId];
+  if (salvo && (salvo.nome.trim() || salvo.endereco.trim())) return salvo;
+  return EMITENTES_POR_LOGO[logoId] ?? null;
+}
+
 const ELEMENTOS_6005A: ElementoQuimico[] = [
   { simbolo: "Si", nome: "Silício", especificado: "0,50 - 0,90", concentracao: "0,58" },
   { simbolo: "Fe", nome: "Ferro", especificado: "0,00 a 0,35", concentracao: "0,27" },

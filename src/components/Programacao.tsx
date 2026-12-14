@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CalendarDays, ChevronLeft, ChevronRight, Download, History, Printer, Settings2, Share2, Trash2, X } from "lucide-react";
+import { AlertTriangle, CalendarDays, ChevronLeft, ChevronRight, Download, History, MapPin, Printer, Settings2, Share2, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CampoData, ListaSuspensa } from "@/components/campos";
 import { PlacaVeiculo } from "@/components/Identificacao";
+import { indexarEnderecos, montarTrechosRota, normalizarChave, type EnderecoEntrega } from "@/lib/enderecos";
 import { formatarPlaca, type Listas, type Viagem } from "@/lib/viagens";
 import {
   carregarDiasProgramacao, carregarTiposProgramacao, chavePlaca, DIVISOES_PROGRAMACAO,
@@ -65,8 +66,9 @@ function EditorTipo({ tipo, emUso, onSalvar, onExcluir }: {
   );
 }
 
-export default function Programacao({ viagens, listas, onAdicionarLocal, onAdicionarPessoa }: {
+export default function Programacao({ viagens, enderecos, listas, onAdicionarLocal, onAdicionarPessoa }: {
   viagens: Viagem[];
+  enderecos: EnderecoEntrega[];
   listas: Listas;
   /** Persiste na lista mestra um local digitado que ainda não exista. */
   onAdicionarLocal?: (valor: string) => void;
@@ -85,6 +87,31 @@ export default function Programacao({ viagens, listas, onAdicionarLocal, onAdici
   const [backupData, setBackupData] = useState(data);
   const [backups, setBackups] = useState<BackupProgramacao[]>([]);
   const [focoPlaca, setFocoPlaca] = useState<string | null>(null);
+  const indiceEnderecos = useMemo(() => indexarEnderecos(enderecos), [enderecos]);
+
+  /** Abre no Google Maps a rota das entregas do card, saindo da origem fixa em Arujá. */
+  const abrirMapsDaLinha = (linha: LinhaProgramacao) => {
+    const vistos = new Set<string>();
+    const paradas = linha.entregas
+      .map((entrega) => entrega.local.trim())
+      .filter(Boolean)
+      .map((local) => indiceEnderecos.get(normalizarChave(local)))
+      .filter((endereco): endereco is EnderecoEntrega => !!endereco)
+      .filter((endereco) => {
+        if (vistos.has(endereco.id)) return false;
+        vistos.add(endereco.id);
+        return true;
+      });
+    const trechos = montarTrechosRota(paradas);
+    if (!trechos.length) {
+      toast.error("Nenhum endereço cadastrado para as entregas deste veículo.");
+      return;
+    }
+    window.open(trechos[0]!.url, "_blank", "noopener,noreferrer");
+    if (trechos.length > 1) {
+      toast.info(`Rota dividida em ${trechos.length} trechos. Abrimos o trecho 1; os demais estão na aba Rota.`);
+    }
+  };
 
   useEffect(() => {
     if (!focoPlaca) return;
@@ -306,15 +333,26 @@ export default function Programacao({ viagens, listas, onAdicionarLocal, onAdici
             >
               <div className="flex items-center justify-between gap-1 px-2 py-1" style={{ backgroundColor: tipo?.fundo ?? "#334155", color: tipo?.texto ?? "#ffffff" }}>
                 <span className="text-[10px] font-black uppercase tracking-wider">Veículo</span>
-                <button
-                  type="button"
-                  onClick={() => limparLinha(linha)}
-                  className="flex items-center gap-1 rounded-md border border-red-300 bg-white px-2 py-0.5 text-[10px] font-black uppercase text-red-600 shadow-sm hover:bg-red-50"
-                  title={`Limpar todas as informações de ${linha.placa} em ${dataBR(data)}`}
-                  aria-label={`Limpar card de ${linha.placa}`}
-                >
-                  <Trash2 className="h-3 w-3" />Limpar
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => abrirMapsDaLinha(linha)}
+                    className="flex items-center gap-1 rounded-md border border-sky-300 bg-white px-2 py-0.5 text-[10px] font-black uppercase text-sky-700 shadow-sm hover:bg-sky-50"
+                    title={`Abrir no Google Maps a rota das entregas de ${linha.placa} em ${dataBR(data)}`}
+                    aria-label={`Abrir rota de ${linha.placa} no Google Maps`}
+                  >
+                    <MapPin className="h-3 w-3" />Maps
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => limparLinha(linha)}
+                    className="flex items-center gap-1 rounded-md border border-red-300 bg-white px-2 py-0.5 text-[10px] font-black uppercase text-red-600 shadow-sm hover:bg-red-50"
+                    title={`Limpar todas as informações de ${linha.placa} em ${dataBR(data)}`}
+                    aria-label={`Limpar card de ${linha.placa}`}
+                  >
+                    <Trash2 className="h-3 w-3" />Limpar
+                  </button>
+                </div>
               </div>
               <div className="p-2" style={tipo ? { backgroundColor: corFundo } : undefined}>
               <div className="mb-1.5 flex flex-col items-center border-b border-border/50 pb-1.5 text-center">

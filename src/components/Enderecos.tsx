@@ -6,6 +6,7 @@ import {
   ExternalLink,
   FileSpreadsheet,
   MapPin,
+  Pencil,
   Plus,
   Search,
   Trash2,
@@ -14,16 +15,19 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { BotaoLimpar } from "@/components/BotaoLimpar";
+import { EnderecoCampos } from "@/components/EnderecoCampos";
 import { PlacaVeiculo } from "@/components/Identificacao";
 import { ListaSuspensa } from "@/components/campos";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { registrarLog } from "@/lib/logs";
 import {
   chaveEndereco,
   compararComLocais,
+  enderecoCompleto,
   enderecosParaCsv,
   linkMapsParada,
   modeloCsv,
@@ -34,6 +38,12 @@ import {
   type SituacaoEndereco,
 } from "@/lib/enderecos";
 import { formatarPlaca, type Listas } from "@/lib/viagens";
+import {
+  editorEnderecoDe,
+  editorEnderecoVazio,
+  enderecoDoEditor,
+  type EditorEndereco,
+} from "@/lib/enderecos-editor";
 
 type Props = {
   enderecos: EnderecoEntrega[];
@@ -110,6 +120,7 @@ export default function Enderecos({ enderecos, setEnderecos, listas, onAdicionar
   const [filtroPlaca, setFiltroPlaca] = useState("");
   const [filtroStatus, setFiltroStatus] = useState<SituacaoEndereco | "">("");
   const [manual, setManual] = useState(manualVazio);
+  const [editor, setEditor] = useState<EditorEndereco | null>(null);
   const [arrastando, setArrastando] = useState(false);
   const inputArquivo = useRef<HTMLInputElement>(null);
 
@@ -127,7 +138,7 @@ export default function Enderecos({ enderecos, setEnderecos, listas, onAdicionar
       if (filtroStatus && situacao !== filtroStatus) return false;
       if (filtroPlaca && endereco.placa !== filtroPlaca) return false;
       if (!termo) return true;
-      return [endereco.placa, endereco.local, endereco.endereco, endereco.cidade, endereco.uf, endereco.cliente]
+      return [endereco.placa, endereco.local, endereco.fantasia, endereco.endereco, endereco.bairro, endereco.cidade, endereco.uf, endereco.cep, endereco.telefone, endereco.cliente]
         .some((valor) => normalizarChave(valor).includes(termo));
     });
   }, [busca, comparacao, filtroPlaca, filtroStatus]);
@@ -209,6 +220,41 @@ export default function Enderecos({ enderecos, setEnderecos, listas, onAdicionar
   const alterarManual = (campo: keyof typeof manual, valor: string) =>
     setManual((anterior) => ({ ...anterior, [campo]: valor }));
 
+  const alterarEditor = (campo: keyof EditorEndereco, valor: string) =>
+    setEditor((anterior) => (anterior ? { ...anterior, [campo]: valor } : anterior));
+
+  const abrirEditor = (endereco?: EnderecoEntrega) =>
+    setEditor(endereco ? editorEnderecoDe(endereco) : editorEnderecoVazio());
+
+  /** Salva o cadastro completo (nome, endereço, bairro, cidade, UF, CEP e telefone) na nuvem. */
+  const salvarEditor = () => {
+    if (!editor) return;
+    const base = enderecos.find((item) => item.id === editor.id);
+    const registro = enderecoDoEditor(editor, base);
+    if (!registro.local) {
+      toast.error("Informe o nome do local.");
+      return;
+    }
+    const conflito = enderecos.some(
+      (item) => item.id !== registro.id && chaveEndereco(item) === chaveEndereco(registro),
+    );
+    if (conflito) {
+      toast.error("Já existe um endereço igual para este local.");
+      return;
+    }
+    if (editor.id) {
+      setEnderecos((anteriores) => anteriores.map((item) => (item.id === registro.id ? registro : item)));
+      void registrarLog("Editou endereço", enderecoCompleto(registro) || registro.local);
+      toast.success("Endereço atualizado");
+    } else {
+      setEnderecos((anteriores) => [...anteriores, registro]);
+      void registrarLog("Adicionou endereço", enderecoCompleto(registro) || registro.local);
+      toast.success("Endereço cadastrado");
+    }
+    onAdicionarLocal?.(registro.local);
+    setEditor(null);
+  };
+
   return (
     <div className="space-y-4">
       <Card className="cartao-azul cartao-painel">
@@ -217,7 +263,12 @@ export default function Enderecos({ enderecos, setEnderecos, listas, onAdicionar
             <p className="font-display text-sm font-black uppercase tracking-wide">Endereços por CSV</p>
             <p className="text-xs text-muted-foreground">Importe, pesquise e compare com a lista de locais de entrega</p>
           </div>
-          <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">{enderecos.length} endereço(s)</span>
+          <div className="flex items-center gap-2">
+            <Button type="button" size="sm" className="h-8 gap-1.5" onClick={() => abrirEditor()}>
+              <Plus className="h-4 w-4" />Novo endereço
+            </Button>
+            <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">{enderecos.length} endereço(s)</span>
+          </div>
         </div>
         <CardContent className="cartao-azul-corpo space-y-3">
           <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto]">
@@ -252,7 +303,7 @@ export default function Enderecos({ enderecos, setEnderecos, listas, onAdicionar
                 Colunas: placa; local; endereço; cidade; uf; cliente — o cabeçalho é opcional.
               </p>
               <p className="text-[10px] text-muted-foreground">
-                Salvo neste navegador. Use "Exportar importados" para levar o CSV a outro dispositivo.
+                Salvo na nuvem e disponível para rotas, certificados e novos cadastros.
               </p>
             </div>
             <div className="flex flex-col gap-2">
@@ -400,6 +451,9 @@ export default function Enderecos({ enderecos, setEnderecos, listas, onAdicionar
                     <td className="border-b border-border/50 px-2 py-2 align-middle"><Selo situacao={situacao} /></td>
                     <td className="border-b border-border/50 px-1.5 py-1 align-middle">
                       <div className="flex items-center justify-end gap-0.5">
+                        <Button type="button" size="icon" variant="ghost" className="h-7 w-7" title="Editar endereço" aria-label="Editar endereço" onClick={() => abrirEditor(endereco)}>
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
                         <Button asChild size="icon" variant="ghost" className="h-7 w-7" title="Abrir no Google Maps" aria-label="Abrir no Google Maps">
                           <a href={linkMapsParada(endereco)} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" /></a>
                         </Button>
@@ -454,6 +508,19 @@ export default function Enderecos({ enderecos, setEnderecos, listas, onAdicionar
           )}
         </CardContent>
       </Card>
+
+      <Dialog open={editor !== null} onOpenChange={(aberto) => { if (!aberto) setEditor(null); }}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{editor?.id ? "Editar endereço" : "Novo endereço"}</DialogTitle>
+          </DialogHeader>
+          {editor && <EnderecoCampos editor={editor} onChange={alterarEditor} />}
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" onClick={() => setEditor(null)}>Cancelar</Button>
+            <Button type="button" onClick={salvarEditor}>Salvar endereço</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

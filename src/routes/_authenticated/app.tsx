@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, meuPapel, unificarNomesNuvem } from "@/lib/viagens-db";
+import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, carregarCatalogoNuvem, gravarCatalogoNuvem, meuPapel, unificarNomesNuvem } from "@/lib/viagens-db";
 import { lazy, Suspense, Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Contact, Route as RouteIcon, Scale, Printer, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle, ScanLine, Kanban, CalendarDays, ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronsLeft, ChevronsRight, Map as MapIcon, MessagesSquare, FileBadge } from "lucide-react";
 import { toast } from "sonner";
@@ -27,7 +27,9 @@ import AvisoRodizio from "@/components/AvisoRodizio";
 import Enderecos from "@/components/Enderecos";
 import Roteirizacao from "@/components/Roteirizacao";
 import Diretorio from "@/components/Diretorio";
-import { carregarEnderecosLocais, salvarEnderecosLocais, type EnderecoEntrega } from "@/lib/enderecos";
+import type { EmitenteCertificado } from "@/lib/certificados";
+import { unirCatalogos } from "@/lib/catalogo";
+import { carregarEnderecosLocais, descricaoLocal, fantasiaLocal, indexarEnderecos, salvarEnderecosLocais, semearEnderecosPlanilha, type EnderecoEntrega } from "@/lib/enderecos";
 import { carregarDiretorio, salvarDiretorio, type DiretorioDados } from "@/lib/diretorio";
 import { Ajudante, LocalEntrega, Motorista, PlacaVeiculo } from "@/components/Identificacao";
 import { LeitorDanfe, type ResultadoLeitura } from "@/components/LeitorDanfe";
@@ -300,6 +302,9 @@ function App() {
   const [editando, setEditando] = useState<Viagem | null>(null);
   const [listas, setListas] = useState<Listas>(listasPadrao);
   const [enderecos, setEnderecos] = useState<EnderecoEntrega[]>(carregarEnderecosLocais);
+  const [emitentes, setEmitentes] = useState<Record<string, EmitenteCertificado>>({});
+  /** Só grava o catálogo na nuvem depois que a leitura inicial terminou, para não sobrescrever dados. */
+  const [catalogoPronto, setCatalogoPronto] = useState(false);
   const [diretorio, setDiretorio] = useState<DiretorioDados>(carregarDiretorio);
   const listasRef = useRef(listas);
   const [admin, setAdmin] = useState(false);
@@ -313,10 +318,27 @@ function App() {
   const chamarBackupGoogle = useServerFn(backupGoogleSheets);
   const nav = useNavigate(); const qc = useQueryClient();
   const erro = (e: unknown) => toast.error("Não foi possível salvar: " + (e instanceof Error ? e.message : "erro"));
-  /** Recarrega registros e listas ao trocar de aba ou ao voltar para a janela. */
+  /** Recarrega registros, listas e o catálogo de endereços ao trocar de aba ou ao voltar para a janela. */
   const recarregarDados = () => {
     carregarViagens().then((lista) => setVs(lista.map((v) => ({ ...v, nfs: v.nfs.map((n) => ({ ...n, id: n.id ?? crypto.randomUUID() })) })))).catch(() => {});
-    carregarListasNuvem().then((l) => { listasRef.current = l; setListas(l); }).catch(() => {});
+    carregarListasNuvem().then(async (l) => {
+      const local = carregarEnderecosLocais();
+      let base = { enderecos: local, emitentes: {} as Record<string, EmitenteCertificado> };
+      try {
+        const catalogo = await carregarCatalogoNuvem();
+        base = unirCatalogos(catalogo, { enderecos: local, emitentes: {} });
+      } catch {
+        /* sem catálogo na nuvem: segue com o espelho local */
+      }
+      const seed = semearEnderecosPlanilha(l.local, base.enderecos);
+      const listasComSeed = seed.adicionados ? comPadroes({ ...l, local: seed.locais }) : l;
+      listasRef.current = listasComSeed;
+      setListas(listasComSeed);
+      setEnderecos(seed.enderecos);
+      setEmitentes(base.emitentes);
+      setCatalogoPronto(true);
+      if (seed.adicionados) await gravarListas(listasComSeed).catch(() => {});
+    }).catch(() => { /* mantém o que já está na tela */ });
   };
   useEffect(() => {
     meuPapel().then((p) => { setAdmin(p === "admin"); setSemAcesso(p === null); });
@@ -347,7 +369,11 @@ function App() {
     };
   }, []);
   useEffect(() => { listasRef.current = listas; }, [listas]);
-  useEffect(() => { salvarEnderecosLocais(enderecos); }, [enderecos]);
+  useEffect(() => {
+    if (!catalogoPronto) return;
+    salvarEnderecosLocais(enderecos);
+    void gravarCatalogoNuvem({ enderecos, emitentes }).catch(() => { /* mantém o catálogo local */ });
+  }, [enderecos, emitentes, catalogoPronto]);
   useEffect(() => { salvarDiretorio(diretorio); }, [diretorio]);
   useEffect(() => {
     try { localStorage.setItem("nc-menu-recolhido", menuRecolhido ? "1" : "0"); } catch { /* sem armazenamento local */ }
@@ -405,6 +431,17 @@ function App() {
     gravarListas(l).catch(erro);
   };
   const mudarListas = (l0: Listas) => aplicarListas(l0);
+  /** Aprende o nome/endereço digitado para o logo e mantém na nuvem. */
+  const vincularEmitente = (logoId: string, emitente: EmitenteCertificado) =>
+    setEmitentes((anteriores) => ({ ...anteriores, [logoId]: emitente }));
+  /** Edição rápida da rota: atualiza o catálogo de endereços e a lista de locais. */
+  const salvarEnderecoRota = (endereco: EnderecoEntrega) => {
+    setEnderecos((anteriores) =>
+      anteriores.some((item) => item.id === endereco.id)
+        ? anteriores.map((item) => (item.id === endereco.id ? endereco : item))
+        : [...anteriores, endereco]);
+    adicionarNaLista("local", endereco.local);
+  };
   /** Mescla itens vindos de cadastros/registros sem gerar log de "edição manual". */
   const mesclarListas = (parciais: Partial<Listas>) =>
     aplicarListas(comPadroes({ ...listasRef.current, ...parciais }), false);
@@ -413,7 +450,10 @@ function App() {
     const v = (valor || "").trim().replace(/\s+/g, " ").toLocaleUpperCase("pt-BR");
     if (!v) return;
     const final = chave === "veiculo" ? formatarPlaca(v) : v;
-    if ((listasRef.current[chave] ?? []).some((x) => x.toLocaleUpperCase("pt-BR") === final.toLocaleUpperCase("pt-BR"))) return;
+    const chaveComparacao = (texto: string) =>
+      texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    const alvo = chaveComparacao(final);
+    if ((listasRef.current[chave] ?? []).some((x) => chaveComparacao(x) === alvo)) return;
     mesclarListas({ [chave]: [...(listasRef.current[chave] ?? []), final] } as Partial<Listas>);
   };
   /** Toda viagem salva (criação ou edição) alimenta as listas usadas nas pesquisas. */
@@ -616,9 +656,9 @@ function App() {
         <AvisoRodizio />
         <TabsContent value="dash"><Suspense fallback={<Carregando />}><Dashboard vs={viagens} listas={listas} motoristas={listas.motorista} locaisViagem={listas.localViagem} abastecimentosLimpos={abastecimentosLimpos} admin={admin} backupEmAndamento={backupEmAndamento} onBackup={enviarBackup} /></Suspense></TabsContent>
         <TabsContent value="kanban"><KanbanFrota viagens={viagens} /></TabsContent>
-        <TabsContent value="prog"><Programacao viagens={viagens} listas={listas} onAdicionarLocal={(valor) => adicionarNaLista("local", valor)} onAdicionarPessoa={(campo, valor) => adicionarNaLista(campo, valor)} /></TabsContent>
+        <TabsContent value="prog"><Programacao viagens={viagens} enderecos={enderecos} listas={listas} onAdicionarLocal={(valor) => adicionarNaLista("local", valor)} onAdicionarPessoa={(campo, valor) => adicionarNaLista(campo, valor)} /></TabsContent>
         <TabsContent value="notas"><Notas vs={viagens} listas={listas} modoOrcamento={modoOrcamentoAtivo} onAlterarSituacao={alterarSituacao} onAdicionarSituacao={adicionarSituacao} onAdicionarLista={adicionarNaLista} onAtualizarOcr={atualizarOcrNota} diasComCadastro={viagens.map((v) => v.data)} /></TabsContent>
-        <TabsContent value="novo"><Cadastro key={editando?.id ?? "nova"} listas={listas} inicial={editando} diasComCadastro={viagens.map((v) => v.data)} onCancel={() => { setEditando(null); setTab("lista"); }}
+        <TabsContent value="novo"><Cadastro key={editando?.id ?? "nova"} listas={listas} enderecos={enderecos} inicial={editando} diasComCadastro={viagens.map((v) => v.data)} onCancel={() => { setEditando(null); setTab("lista"); }}
           onAdicionarLista={adicionarNaLista}
           onModoDocumento={(tipo) => setModoOrcamentoAtivo(tipo === "ORÇAMENTO")}
           onSave={async (v) => {
@@ -636,6 +676,7 @@ function App() {
             <CadastroPerguntas
               listas={listas}
               viagens={viagens}
+              enderecos={enderecos}
               diasComCadastro={viagens.map((v) => v.data)}
               onAdicionarLista={adicionarNaLista}
               onVerRegistros={() => setTab("lista")}
@@ -665,12 +706,19 @@ function App() {
         <TabsContent value="listas"><GerenciarListas listas={listas} onChange={mudarListas} /></TabsContent>
         <TabsContent value="certificados">
           <Suspense fallback={<Carregando />}>
-            <Certificados listas={listas} onAdicionarLocal={(valor) => adicionarNaLista("local", valor)} />
+            <Certificados
+              listas={listas}
+              enderecos={enderecos}
+              emitentes={emitentes}
+              onAdicionarLocal={(valor) => adicionarNaLista("local", valor)}
+              onAdicionarProduto={(valor) => adicionarNaLista("produto", valor)}
+              onVincularEmitente={vincularEmitente}
+            />
           </Suspense>
         </TabsContent>
         <TabsContent value="diretorio"><Diretorio dados={diretorio} setDados={setDiretorio} /></TabsContent>
         <TabsContent value="enderecos"><Enderecos enderecos={enderecos} setEnderecos={setEnderecos} listas={listas} onAdicionarLocal={(valor) => adicionarNaLista("local", valor)} /></TabsContent>
-        <TabsContent value="roteirizacao"><Roteirizacao enderecos={enderecos} viagens={viagens} onIrParaEnderecos={() => setTab("enderecos")} /></TabsContent>
+        <TabsContent value="roteirizacao"><Roteirizacao enderecos={enderecos} viagens={viagens} onSalvarEndereco={salvarEnderecoRota} onIrParaEnderecos={() => setTab("enderecos")} /></TabsContent>
         <TabsContent value="logs"><Suspense fallback={<Carregando />}><Logs ativo={tab === "logs"} /></Suspense></TabsContent>
           </div>
         </div>
@@ -818,7 +866,7 @@ const comAbastecimentos = (v: Viagem, itens: Abastecimento[]): Viagem => {
   };
 };
 
-function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, onModoDocumento, diasComCadastro }: { onSave: (v: Viagem) => Promise<void>; listas: Listas; inicial: Viagem | null; onCancel: () => void; onAdicionarLista: (chave: keyof Listas, valor: string) => void; onModoDocumento: (tipo: TipoDocumento) => void; diasComCadastro: string[] }) {
+function Cadastro({ onSave, listas, enderecos, inicial, onCancel, onAdicionarLista, onModoDocumento, diasComCadastro }: { onSave: (v: Viagem) => Promise<void>; listas: Listas; enderecos: EnderecoEntrega[]; inicial: Viagem | null; onCancel: () => void; onAdicionarLista: (chave: keyof Listas, valor: string) => void; onModoDocumento: (tipo: TipoDocumento) => void; diasComCadastro: string[] }) {
   const hoje = new Date().toISOString().slice(0, 10);
   const vazio = (ultima?: NF): Omit<Viagem, "id"> => ({ data: hoje, produto: "PERFIL", veiculo: "", motorista: "", ajudante: "", paletes: 0, perfil: "", entrada: 0, saida: 0, celular: false, cartao: false, rastreado: false, viagemLonga: false, nfs: [notaComUltimos(ultima)], fotosCarga: [], romaneio: [], cte: [], mdfE: [], litrosCombustivel: 0, valorAbastecido: 0, kmAbastecido: 0, localAbastecimento: "", formaPagamento: "", pesoEstabelecido: 0, qtdeEstabelecida: 0, abastecimentos: [abastecimentoVazio()] });
   const [f, setF] = useState<Omit<Viagem, "id">>(() => {
@@ -831,6 +879,7 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, onModoD
   const [leitorAberto, setLeitorAberto] = useState(false);
   const notasRef = useRef<HTMLDivElement>(null);
   const notaFormRef = useRef<HTMLDivElement>(null);
+  const indiceEnderecos = useMemo(() => indexarEnderecos(enderecos), [enderecos]);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }));
   const setNf = (i: number, k: keyof NF, v: string | number | boolean) => {
     setF((p) => ({ ...p, nfs: p.nfs.map((n, j) => (j === i ? { ...n, [k]: v } : n)) }));
@@ -946,7 +995,8 @@ function Cadastro({ onSave, listas, inicial, onCancel, onAdicionarLista, onModoD
       <div className="col-span-1 min-w-0 space-y-1 sm:col-span-2 lg:col-span-3">
         <Label>Local de entrega</Label>
         <div className="flex items-center gap-2">
-          <div className="min-w-0 flex-1"><LocalPicker value={n.local} opcoes={listas.local} onChange={(v) => setNf(i, "local", v)} aoAdicionar={adicionarNaLista("local")} /></div>
+          <div className="min-w-0 flex-1"><LocalPicker value={n.local} opcoes={listas.local} onChange={(v) => setNf(i, "local", v)} aoAdicionar={adicionarNaLista("local")}
+            descricao={(local) => descricaoLocal(local, indiceEnderecos)} sinonimos={(local) => fantasiaLocal(local, indiceEnderecos)} /></div>
           {!!n.local && <Button type="button" size="icon" variant="ghost" className="h-10 w-10 shrink-0" title="Limpar local de entrega" aria-label={`Limpar local de entrega da nota ${i + 1}`}
             onClick={() => { setNf(i, "local", ""); toast.success("Local de entrega limpo"); }}><BrushCleaning className="h-4 w-4" /></Button>}
         </div>
