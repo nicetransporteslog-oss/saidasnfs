@@ -1447,7 +1447,7 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
           </div>
           <span className="flex items-center gap-2">
             <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-background px-3 text-xs font-bold">
-              <Upload className="h-3.5 w-3.5" />Importar XLSX
+              <CloudUpload className="h-3.5 w-3.5" />Importar XLSX
               <input type="file" accept=".xlsx" className="hidden" onChange={(e) => { void importarRegistrosXlsx(e.target.files?.[0]); e.target.value = ""; }} />
             </label>
             <Button type="button" size="sm" className="h-8 gap-1.5" onClick={() => void compartilharRegistrosXlsx()} disabled={!filtradas.length}>
