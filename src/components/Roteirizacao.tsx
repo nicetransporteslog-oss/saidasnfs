@@ -56,6 +56,13 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
   const [ordemRotas, setOrdemRotas] = useState<Record<string, string[]>>(carregarOrdemRotas);
   const [arrastandoId, setArrastandoId] = useState<string | null>(null);
   const [editando, setEditando] = useState<EditorEndereco | null>(null);
+  const [horaSaida, setHoraSaida] = useState("07:00");
+  const MINUTOS_POR_ENTREGA = 45;
+  const horarioEstimado = (indice: number) => {
+    const [h, m] = horaSaida.split(":").map(Number);
+    const total = (h || 7) * 60 + (m || 0) + (indice + 1) * MINUTOS_POR_ENTREGA;
+    return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+  };
 
   const motoristaPorPlaca = useMemo(() => {
     const mapa = new Map<string, string>();
@@ -139,6 +146,19 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
   }, [busca, ordenadas]);
 
   const trechos = useMemo(() => montarTrechosRota(ordenadas), [ordenadas]);
+  const rotasPorCaminhao = useMemo(
+    () =>
+      PLACAS_ROTEIRIZACAO.map((item) => {
+        const doItem = enderecos.filter((endereco) => endereco.placa === item);
+        const ids = ordemRotas[item] ?? [];
+        const porId = new Map(doItem.map((endereco) => [endereco.id, endereco]));
+        const naOrdem = ids.map((id) => porId.get(id)).filter((e): e is EnderecoEntrega => !!e);
+        const usados = new Set(naOrdem.map((e) => e.id));
+        const paradas = [...naOrdem, ...doItem.filter((e) => !usados.has(e.id))];
+        return { placa: item, paradas, trechos: montarTrechosRota(paradas) };
+      }).filter((rota) => rota.paradas.length > 0),
+    [enderecos, ordemRotas],
+  );
   const motorista = motoristaPorPlaca.get(placa);
   const placasComEndereco = PLACAS_ROTEIRIZACAO.filter((item) => (contagemPorPlaca.get(item) ?? 0) > 0).length;
   const incompletos = useMemo(() => ordenadas.filter(enderecoIncompleto).length, [ordenadas]);
@@ -239,6 +259,61 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
               );
             })}
           </div>
+        </CardContent>
+      </Card>
+
+      <Card className="cartao-azul cartao-painel">
+        <div className="cartao-azul-cabecalho">
+          <div className="min-w-0">
+            <p className="font-display text-sm font-black uppercase tracking-wide">Link de cada caminhão</p>
+            <p className="text-xs text-muted-foreground">Rota no Google Maps saindo da base {ORIGEM_ROTA}, com horário estimado de entrega até as 18:00</p>
+          </div>
+          <label className="flex items-center gap-1.5 text-[11px] font-bold">
+            Saída da base
+            <Input type="time" value={horaSaida} onChange={(e) => setHoraSaida(e.target.value)} className="h-8 w-28" aria-label="Horário de saída da base" />
+          </label>
+        </div>
+        <CardContent className="cartao-azul-corpo space-y-3">
+          {rotasPorCaminhao.length === 0 && (
+            <p className="text-xs font-bold text-muted-foreground">Nenhum caminhão com endereços de entrega ainda.</p>
+          )}
+          {rotasPorCaminhao.map((rota) => (
+            <div key={rota.placa} className="rounded-xl border border-border/60 bg-muted/10 p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <PlacaVeiculo texto={rota.placa} mini />
+                <span className="text-xs font-bold">{motoristaPorPlaca.get(rota.placa) ?? "Sem motorista"} · {rota.paradas.length} entrega(s) · última estimada às {horarioEstimado(rota.paradas.length - 1)}</span>
+                <span className="ml-auto flex flex-wrap gap-1.5">
+                  {rota.trechos.map((trecho) => (
+                    <Button key={trecho.indice} asChild size="sm" className="gap-1.5">
+                      <a href={trecho.url} target="_blank" rel="noreferrer">
+                        <Navigation className="h-3.5 w-3.5" />
+                        {rota.trechos.length === 1 ? "Abrir rota no Maps" : `Maps trecho ${trecho.indice}`}
+                      </a>
+                    </Button>
+                  ))}
+                  <Button type="button" size="sm" variant="outline" onClick={() => { void navigator.clipboard?.writeText(rota.trechos.map((t) => t.url).join("\n")); toast.success(`Link da rota ${rota.placa} copiado.`); }}>
+                    Copiar link
+                  </Button>
+                </span>
+              </div>
+              <ol className="mt-2 space-y-1">
+                {rota.paradas.map((parada, indice) => {
+                  const horario = horarioEstimado(indice);
+                  const notas = notasDaParada(parada);
+                  return (
+                    <li key={parada.id} className="flex flex-wrap items-baseline gap-x-2 text-[11px]">
+                      <span className={`rounded-full px-1.5 py-0.5 font-black ${horario > "18:00" ? "bg-red-500/15 text-red-700" : "bg-primary/10 text-primary"}`}>{horario}</span>
+                      <span className="font-bold">{indice + 1}. {parada.local || parada.cliente}</span>
+                      {notas.length > 0 && <span className="font-bold text-muted-foreground">NF {notas.join(", ")}</span>}
+                      <span className="text-muted-foreground">{enderecoCompleto(parada)}</span>
+                      {horario > "18:00" && <span className="font-black text-red-700">passa das 18:00</span>}
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          ))}
+          <p className="text-[11px] text-muted-foreground">Horário estimado: {MINUTOS_POR_ENTREGA} minutos por entrega (deslocamento + descarga), a partir da saída da base. O Google Maps mostra o tempo real do trânsito ao abrir o link.</p>
         </CardContent>
       </Card>
 
