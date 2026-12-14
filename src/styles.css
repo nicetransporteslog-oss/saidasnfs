@@ -2291,3 +2291,40 @@ div.cartao-azul.cartao-painel div.cartao-azul.ficha-clara .cartao-azul-corpo .li
     width: 100% !important;
   }
 }
+
+/* ===== Responsivo: celular, tablet e computador ===== */
+img, video, canvas, svg { max-width: 100%; }
+html, body { overflow-x: hidden; }
+
+/* Tablet */
+@media (min-width: 768px) and (max-width: 1100px) {
+  .filtros-horizontais > * { flex: 1 1 40% !important; min-width: 0 !important; }
+  .cartao-azul-corpo { padding: 0.75rem !important; }
+  table { font-size: 11px; }
+}
+
+/* Celular */
+@media (max-width: 767px) {
+  body { padding-bottom: 7.5rem; }
+  .cartao-azul-cabecalho { flex-wrap: wrap !important; gap: 0.5rem !important; padding: 0.65rem 0.75rem !important; }
+  .cartao-azul-corpo { padding: 0.65rem !important; }
+  .filtros-horizontais { flex-direction: column !important; align-items: stretch !important; }
+  .filtros-horizontais > * { width: 100% !important; min-width: 0 !important; flex: none !important; }
+  input, select, textarea { font-size: 16px !important; }
+  button, [role="button"], a { min-height: 40px; }
+  [class*="grid-cols-"] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .tabela-registros { min-width: 720px !important; }
+  .certificado-visual { overflow-x: auto; }
+  .certificado-visual .certificado-folha { min-width: 560px; }
+  [data-slot="dialog-content"] { width: 95vw !important; max-width: 95vw !important; max-height: 92dvh; overflow-y: auto; }
+  h1 { font-size: 1.25rem !important; }
+  h2 { font-size: 1.05rem !important; }
+}
+
+/* Celular pequeno */
+@media (max-width: 480px) {
+  [class*="grid-cols-"] { grid-template-columns: minmax(0, 1fr) !important; }
+  .app-nav { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+  .cartao-azul-cabecalho p { font-size: 0.8rem !important; }
+  button { padding-left: 0.6rem !important; padding-right: 0.6rem !important; }
+}
