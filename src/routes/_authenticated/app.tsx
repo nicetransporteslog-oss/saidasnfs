@@ -547,7 +547,6 @@ function App() {
   const classeAba = "h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white md:h-8 md:shrink-0 md:flex-row md:items-center md:justify-start md:gap-2 md:whitespace-nowrap md:rounded-lg md:px-2.5 md:text-[14px] md:font-bold md:text-[#3f4254] data-[state=active]:border-[#9cc9ff] data-[state=active]:bg-[#e8f1fb] data-[state=active]:text-[#002e5f]";
   const abasMenu = [
     { valor: "dash", rotulo: "Painel", Icone: LayoutDashboard },
-    { valor: "notas", rotulo: modoOrcamentoAtivo ? "Orçamentos" : "Notas", Icone: ListChecks },
     { valor: "novo", rotulo: "Cadastro", Icone: Plus },
     { valor: "perguntas", rotulo: "Por perguntas", Icone: MessagesSquare },
     { valor: "lista", rotulo: "Registros", Icone: ClipboardList },
@@ -654,7 +653,6 @@ function App() {
           <div className="painel-principal min-w-0 flex-1 md:h-full md:min-h-0 md:overflow-y-auto md:pb-6 md:pr-1">
         <AvisoRodizio />
         <TabsContent value="dash"><AlertaDiario /><Suspense fallback={<Carregando />}><Dashboard vs={viagens} listas={listas} motoristas={listas.motorista} locaisViagem={listas.localViagem} abastecimentosLimpos={abastecimentosLimpos} admin={admin} backupEmAndamento={backupEmAndamento} onBackup={enviarBackup} /></Suspense></TabsContent>
-        <TabsContent value="notas"><Notas vs={viagens} listas={listas} modoOrcamento={modoOrcamentoAtivo} onAlterarSituacao={alterarSituacao} onAdicionarSituacao={adicionarSituacao} onAdicionarLista={adicionarNaLista} onAtualizarOcr={atualizarOcrNota} diasComCadastro={viagens.map((v) => v.data)} /></TabsContent>
         <TabsContent value="novo"><Cadastro key={editando?.id ?? "nova"} listas={listas} enderecos={enderecos} inicial={editando} diasComCadastro={viagens.map((v) => v.data)} onCancel={() => { setEditando(null); setTab("lista"); }}
           onAdicionarLista={adicionarNaLista}
           onModoDocumento={(tipo) => setModoOrcamentoAtivo(tipo === "ORÇAMENTO")}
