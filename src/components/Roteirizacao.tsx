@@ -263,41 +263,7 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
 
   return (
     <div className="space-y-4">
-      <Card className="cartao-azul cartao-painel">
-        <div className="cartao-azul-cabecalho">
-          <div className="min-w-0">
-            <p className="font-display text-sm font-black uppercase tracking-wide">Caminhões da rota</p>
-            <p className="text-xs text-muted-foreground">Escolha a placa para ver e ordenar as paradas</p>
-          </div>
-          <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">{placasComEndereco} de {PLACAS_ROTEIRIZACAO.length} com endereços</span>
-        </div>
-        <CardContent className="cartao-azul-corpo">
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-            {PLACAS_ROTEIRIZACAO.map((item) => {
-              const total = contagemPorPlaca.get(item) ?? 0;
-              const ativo = item === placa;
-              return (
-                <button
-                  key={item}
-                  type="button"
-                  onClick={() => { setPlaca(item); setBusca(""); }}
-                  aria-pressed={ativo}
-                  className={`flex min-w-0 flex-col items-start gap-1 rounded-lg border-2 p-2 text-left transition ${ativo ? "border-primary bg-primary/15 ring-2 ring-primary/40" : "border-border/60 bg-muted/20 hover:border-primary/60"}`}
-                >
-                  <span className="flex w-full items-center justify-between gap-1">
-                    <PlacaVeiculo texto={item} mini />
-                    <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-black ${total ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{total}</span>
-                  </span>
-                  <span className="w-full truncate text-[10px] font-bold text-muted-foreground" title={motoristaPorPlaca.get(item) ?? "Sem motorista"}>
-                    {motoristaPorPlaca.get(item) ?? "Sem motorista"}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </CardContent>
-      </Card>
-
+      
       <Card className="cartao-azul cartao-painel">
         <div className="cartao-azul-cabecalho">
           <div className="min-w-0">
