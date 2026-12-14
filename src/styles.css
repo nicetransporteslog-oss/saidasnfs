@@ -1078,7 +1078,7 @@ div.cartao-azul-corpo div.nota-adicionada button[role="switch"][data-state="chec
   print-color-adjust: exact;
   -webkit-print-color-adjust: exact;
 }
-.certificado-folha table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.certificado-folha table { display: table; width: 100%; border-collapse: collapse; table-layout: fixed; overflow: visible; }
 .certificado-folha :is(th, td) { white-space: normal; word-break: break-word; overflow-wrap: anywhere; }
 .certificado-folha .certificado-assinatura { padding-top: 3mm; }
 .certificado-folha :is(th, td) { padding-top: 1.3mm; padding-bottom: 1.3mm; }
