@@ -27,8 +27,10 @@ const ITENS_FOTOS = [
   "Foto dos paletes com etiquetas visíveis na coleta, na Cobli e no WhatsApp",
 ];
 
-const chaveHoje = () => `nc-alerta-diario-${new Date().toISOString().slice(0, 10)}`;
-const chaveFotosHoje = () => `nc-alerta-fotos-${new Date().toISOString().slice(0, 10)}`;
+const diaBrasil = () =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+const chaveHoje = () => `nc-alerta-diario-${diaBrasil()}`;
+const chaveFotosHoje = () => `nc-alerta-fotos-${diaBrasil()}`;
 
 /** Alerta diário de conferência antes de sair: zera todo dia. */
 export function AlertaDiario() {
@@ -122,10 +124,10 @@ export function AlertaDiario() {
     try { localStorage.setItem(chaveHoje(), JSON.stringify(marcados)); } catch { /* sem armazenamento */ }
   }, [marcados]);
 
-  if (oculto && completo) return null;
 
   return (
     <>
+    {!(oculto && completo) && (
     <Card className="cartao-azul cartao-painel mb-3">
       <div className="cartao-azul-cabecalho">
         <p className="flex items-center gap-2 font-display text-sm font-black uppercase tracking-wide">
@@ -174,6 +176,7 @@ export function AlertaDiario() {
         </div>
       </div>
     </Card>
+    )}
     <Card className="cartao-azul cartao-painel mb-3">
       <div className="cartao-azul-cabecalho">
         <p className="flex items-center gap-2 font-display text-sm font-black uppercase tracking-wide">
