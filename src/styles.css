@@ -2266,3 +2266,28 @@ div.cartao-azul.cartao-painel div.cartao-azul.ficha-clara .cartao-azul-corpo .li
 @media print {
   .certificado-impressao .certificado-folha { overflow: visible !important; }
 }
+
+/* Tabelas do certificado sempre como tabela, mesmo na regra de celular
+   que transforma tabelas em bloco com rolagem. */
+.certificado-folha table,
+.certificado-folha div > table {
+  display: table !important;
+  overflow: visible !important;
+}
+@media (max-width: 767px) {
+  .certificado-folha table,
+  .certificado-folha div > table {
+    display: table !important;
+    overflow: visible !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+}
+@media print {
+  .certificado-folha table,
+  .certificado-folha div > table {
+    display: table !important;
+    overflow: visible !important;
+    width: 100% !important;
+  }
+}
