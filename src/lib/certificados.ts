@@ -48,17 +48,19 @@ export type CertificadoDados = {
 
 export type CertificadoSalvo = CertificadoDados & { id: string; criadoEm: string };
 
+// Atenção: os arquivos dakar/gales/huracan/quality-color/rgs estavam com as
+// imagens trocadas entre si; cada logo aponta para o arquivo da imagem certa.
 export const LOGOS_EMITENTES: LogoEmitente[] = [
   { id: "hr-metais", nome: "HR Metais", arquivo: "/logos-emitentes/hr-metais.png" },
   { id: "mr-metais", nome: "MR Metais", arquivo: "/logos-emitentes/mr-metais.png" },
   { id: "alumicor", nome: "Alumicor", arquivo: "/logos-emitentes/alumicor.png" },
   { id: "cpa", nome: "CPA", arquivo: "/logos-emitentes/cpa.png" },
-  { id: "dakar", nome: "Dakar", arquivo: "/logos-emitentes/dakar.png" },
-  { id: "gales", nome: "Gales Metais", arquivo: "/logos-emitentes/gales.png" },
-  { id: "huracan", nome: "Huracan", arquivo: "/logos-emitentes/huracan.png" },
-  { id: "quality-color", nome: "Quality Color", arquivo: "/logos-emitentes/quality-color.png" },
+  { id: "dakar", nome: "Dakar", arquivo: "/logos-emitentes/gales.png" },
+  { id: "gales", nome: "Gales Metais", arquivo: "/logos-emitentes/huracan.png" },
+  { id: "huracan", nome: "Huracan", arquivo: "/logos-emitentes/quality-color.png" },
+  { id: "quality-color", nome: "Quality Color", arquivo: "/logos-emitentes/rgs.png" },
   { id: "rdg", nome: "RDG", arquivo: "/logos-emitentes/rdg.png" },
-  { id: "rgs", nome: "RGS Alumínio", arquivo: "/logos-emitentes/rgs.png" },
+  { id: "rgs", nome: "RGS Alumínio", arquivo: "/logos-emitentes/dakar.png" },
   { id: "roma", nome: "Roma Alumínio", arquivo: "/logos-emitentes/roma.png" },
 ];
 
@@ -86,25 +88,61 @@ const EMITENTES = {
 } as const;
 
 /**
- * Nome e endereço conhecidos de cada logo. Os demais logos (Alumicor, Dakar,
- * Gales, Huracan, Quality Color, RDG e Roma) aprendem o vínculo na primeira
- * edição e o mantêm na nuvem.
+ * Nome e endereço de cada logo, lidos das próprias imagens dos logos
+ * (nomes completos conferidos na planilha de endereços da empresa).
  */
 export const EMITENTES_POR_LOGO: Record<string, EmitenteCertificado> = {
   "hr-metais": EMITENTES.hr,
   "mr-metais": EMITENTES.mr,
-  rgs: EMITENTES.rgs,
-  cpa: EMITENTES.cpa,
+  rgs: {
+    nome: "RGS ALUMINIO LTDA",
+    endereco: "RUA FRANCISCO RODRIGUES SECKLER, 727 - SALA 72 VILA SAO PAULO / SP - CEP 08230125",
+  },
+  cpa: {
+    nome: "CPA COMERCIO DE PERFIS DE ALUMINIO",
+    endereco: "RUA LEO DE OLIVEIRA 33 SETOR ESPACO M4 VILA GUARULHOS / SP - CEP 07021080",
+  },
+  alumicor: {
+    nome: "ALUMICOR COMERCIO DE PERFIS DE ALUMINIO LTDA",
+    endereco: "RUA ORENSE 41 SALA 812 CENTRO DIADEMA / SP - CEP 09920650",
+  },
+  dakar: {
+    nome: "DAKAR COMERCIO DE PERFIS DE ALUMINIO E METAIS LTDA",
+    endereco: "R BR DE ITAPETININGA 124 ANDAR 9 SL 92 REPUBLICA SAO PAULO / SP CEP 01042905",
+  },
+  gales: {
+    nome: "GALES METAIS LTDA",
+    endereco: "Rodovia Alberto Hinoto 965 Sala 23 Jardim Limoeiro Aruja / SP CEP 07434100",
+  },
+  huracan: {
+    nome: "HURACAN COMERCIO DE PERFIS DE ALUMINIO LTDA",
+    endereco: "RUA SERGIPE 475 CONJ 401 CONSOLACAO SAO PAULO / SP CEP 01243912",
+  },
+  "quality-color": {
+    nome: "QUALITY COLOR PINTURA E SERVICOS DE TRATAMENTO E REVESTIMENTO",
+    endereco: "RUA TOMI MIURA 241 FONTES ARUJA / SP CEP 07432670",
+  },
+  rdg: {
+    nome: "RDG COMERCIO DE METAIS LTDA",
+    endereco: "RUA JAGUARI, 177 - ANEXO 181 - SALA 03 - BOSQUE DA SAUDE SAO PAULO / SP - CEP 04137-080",
+  },
+  roma: {
+    nome: "ROMA ALUMINIO LTDA",
+    endereco: "R S BENTO 365 ANDAR 1 CONJ 12 CENTRO SAO PAULO / SP - CEP 01011903",
+  },
 };
 
-/** Emitente vinculado ao logo: primeiro o que a equipe salvou, depois o padrão conhecido. */
+/** Emitente do logo: o padrão conhecido manda (vínculo salvo pode ter vindo
+ * de logo trocado); sem padrão, usa o que a equipe salvou. */
 export function emitenteDoLogo(
   logoId: string,
   vinculos: Record<string, EmitenteCertificado> = {},
 ): EmitenteCertificado | null {
+  const conhecido = EMITENTES_POR_LOGO[logoId];
+  if (conhecido) return conhecido;
   const salvo = vinculos[logoId];
   if (salvo && (salvo.nome.trim() || salvo.endereco.trim())) return salvo;
-  return EMITENTES_POR_LOGO[logoId] ?? null;
+  return null;
 }
 
 const ELEMENTOS_6005A: ElementoQuimico[] = [
