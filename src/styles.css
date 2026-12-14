@@ -2237,3 +2237,16 @@ div.cartao-azul.cartao-painel div.cartao-azul.ficha-clara .cartao-azul-corpo .li
   .dash-kpi:hover::after { animation: none !important; opacity: 0 !important; }
   .dash-kpi:hover .dash-kpi-valor { transform: none !important; }
 }
+
+/* Botão de expandir/recolher da barra lateral: fundo claro, sem azul intenso. */
+.barra-lateral-card button[aria-label="Expandir menu"],
+.barra-lateral-card button[aria-label="Recolher menu"],
+.barra-lateral-card button[aria-label="Expandir menu"]:hover,
+.barra-lateral-card button[aria-label="Recolher menu"]:hover {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  background-image: none !important;
+  color: #002e5f !important;
+  border: 1px solid rgba(0, 46, 95, 0.18) !important;
+  box-shadow: 0 1px 3px rgba(12, 20, 34, 0.12) !important;
+}
