@@ -57,10 +57,12 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
   const [arrastandoId, setArrastandoId] = useState<string | null>(null);
   const [editando, setEditando] = useState<EditorEndereco | null>(null);
   const [horaSaida, setHoraSaida] = useState("07:00");
-  const MINUTOS_POR_ENTREGA = 45;
+  const MINUTOS_PARADA = 45;
+  const MINUTOS_PERCURSO = 30;
   const horarioEstimado = (indice: number) => {
     const [h, m] = horaSaida.split(":").map(Number);
-    const total = (h || 7) * 60 + (m || 0) + (indice + 1) * MINUTOS_POR_ENTREGA;
+    const total =
+      (h || 7) * 60 + (m || 0) + (indice + 1) * MINUTOS_PERCURSO + indice * MINUTOS_PARADA;
     return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
   };
 
@@ -340,6 +342,7 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
                       <span className="font-bold">{indice + 1}. {parada.local || parada.cliente}</span>
                       {notas.length > 0 && <span className="font-bold text-muted-foreground">NF {notas.join(", ")}</span>}
                       <span className="text-muted-foreground">{enderecoCompleto(parada)}</span>
+                      <span className="text-muted-foreground">percurso ~{MINUTOS_PERCURSO} min + parada {MINUTOS_PARADA} min</span>
                       {horario > "18:00" && <span className="font-black text-red-700">passa das 18:00</span>}
                     </li>
                   );
@@ -347,7 +350,7 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
               </ol>
             </div>
           ))}
-          <p className="text-[11px] text-muted-foreground">Horário estimado: {MINUTOS_POR_ENTREGA} minutos por entrega (deslocamento + descarga), a partir da saída da base. O Google Maps mostra o tempo real do trânsito ao abrir o link.</p>
+          <p className="text-[11px] text-muted-foreground">Horário estimado: {MINUTOS_PERCURSO} minutos de percurso até cada cliente + {MINUTOS_PARADA} minutos de parada por cliente, a partir da saída da base. O Google Maps mostra o tempo real do trânsito ao abrir o link.</p>
         </CardContent>
       </Card>
 
