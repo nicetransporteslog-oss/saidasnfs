@@ -729,6 +729,7 @@ function FolhaCertificado({
         </p>
       </div>
 
+      <div>
       <p className="mb-2 text-[12px]">
         <strong>Rastreamento da Matéria-Prima:</strong> {dados.rastreamento || "—"} <span className="mx-1.5">/</span>
         <strong>Fornecedor:</strong> {dados.fornecedor || "—"}
@@ -779,8 +780,10 @@ function FolhaCertificado({
           </tr>
         </tbody>
       </table>
+      </div>
 
-      <p className="mb-2 mt-3 text-center text-[12px] font-black uppercase tracking-wide">Composição Química</p>
+      <div>
+      <p className="mb-2 text-center text-[12px] font-black uppercase tracking-wide">Composição Química</p>
       <table className="w-full border-collapse text-center table-fixed">
         <colgroup>
           <col style={{ width: "36%" }} />
@@ -806,8 +809,9 @@ function FolhaCertificado({
           ))}
         </tbody>
       </table>
+      </div>
 
-      <div className="mt-3 space-y-1.5 text-[11px] leading-snug">
+      <div className="space-y-1.5 text-[11px] leading-snug">
         <p>
           <strong>PROCESSO DE FABRICAÇÃO:</strong> Processo por deformação com tarugo a quente.
         </p>

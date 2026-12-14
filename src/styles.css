@@ -1082,7 +1082,7 @@ div.cartao-azul-corpo div.nota-adicionada button[role="switch"][data-state="chec
 .certificado-folha table { display: table; width: 100%; min-width: 100%; border-collapse: collapse; table-layout: fixed; overflow: visible; }
 .certificado-folha :is(th, td) { white-space: normal; word-break: break-word; overflow-wrap: anywhere; }
 .certificado-folha .certificado-assinatura { padding-top: 3mm; }
-.certificado-folha :is(th, td) { padding-top: 1.3mm; padding-bottom: 1.3mm; }
+.certificado-folha :is(th, td) { padding-top: 2mm; padding-bottom: 2mm; }
 .certificado-impressao { display: none; }
 /* A folha é sempre branca com texto escuro, inclusive no tema escuro. */
 html body .certificado-folha :is(h1, h2, h3, h4, p, strong, span, th, td) { color: #111111 !important; }
