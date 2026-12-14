@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from "react";
-import { FileBadge, ImagePlus, Printer, RotateCcw, Trash2, Upload } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { FileBadge, ImagePlus, Loader2, Printer, RotateCcw, ScanText, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { CampoData, ListaSuspensa } from "@/components/campos";
 import { isoParaBR, dateParaIso } from "@/lib/datas";
+import { lerEmitenteDoLogo } from "@/lib/emitente-ocr";
 import { descricaoLocal, fantasiaLocal, indexarEnderecos, type EnderecoEntrega } from "@/lib/enderecos";
 import type { Listas } from "@/lib/viagens";
 import {
@@ -74,7 +75,14 @@ export default function Certificados({
   const [registros, setRegistros] = useState<CertificadoSalvo[]>(carregarCertificados);
   const [dados, setDados] = useState<CertificadoDados>(() => dadosIniciais(proximoNumero(registros)));
   const [paraImprimir, setParaImprimir] = useState<CertificadoSalvo | null>(null);
+  const [lendoLogo, setLendoLogo] = useState(false);
   const arquivoRef = useRef<HTMLInputElement>(null);
+  const leituraRef = useRef(0);
+  const lidosRef = useRef<Record<string, EmitenteCertificado>>({});
+  const dadosRef = useRef(dados);
+  useEffect(() => {
+    dadosRef.current = dados;
+  }, [dados]);
 
   const modelo = useMemo(() => modeloPorId(dados.modeloId), [dados.modeloId]);
   const modeloImpressao = useMemo(
@@ -93,7 +101,64 @@ export default function Certificados({
 
   const definir = <K extends keyof CertificadoDados>(campo: K, valor: CertificadoDados[K]) => {
     setParaImprimir(null);
-    setDados((atual) => ({ ...atual, [campo]: valor }));
+    setDados((atual) => {
+      const proximo = { ...atual, [campo]: valor };
+      dadosRef.current = proximo;
+      return proximo;
+    });
+  };
+
+  /**
+   * Lê nome e endereço do logo com OCR quando ainda não há vínculo salvo.
+   * Só preenche o que está vazio (exceto na leitura manual), preserva o que a
+   * pessoa já digitou e grava o resultado na nuvem quando os dois campos saem.
+   */
+  const lerDadosDoLogo = async (
+    logoId: string,
+    imagem: string,
+    nomePadrao = "",
+    sobrescrever = false,
+  ) => {
+    const leitura = leituraRef.current + 1;
+    leituraRef.current = leitura;
+    setLendoLogo(true);
+    try {
+      const lido = await lerEmitenteDoLogo(imagem, nomePadrao);
+      if (leitura !== leituraRef.current) return;
+      const atual = dadosRef.current;
+      if (atual.logoId !== logoId) return;
+      const nome = sobrescrever
+        ? lido.nome || atual.emitenteNome
+        : atual.emitenteNome.trim()
+          ? atual.emitenteNome
+          : lido.nome;
+      const endereco = sobrescrever
+        ? lido.endereco || atual.emitenteEndereco
+        : atual.emitenteEndereco.trim()
+          ? atual.emitenteEndereco
+          : lido.endereco;
+      if (!lido.nome && !lido.endereco && !sobrescrever) {
+        toast.warning("Não encontrei texto no logo. Preencha o nome e o endereço do emitente.");
+        return;
+      }
+      if (nome !== atual.emitenteNome || endereco !== atual.emitenteEndereco) {
+        const proximo = { ...atual, emitenteNome: nome, emitenteEndereco: endereco };
+        dadosRef.current = proximo;
+        setDados(proximo);
+      }
+      if (logoId && lido.nome && lido.endereco) {
+        lidosRef.current[logoId] = { nome: lido.nome, endereco: lido.endereco };
+        onVincularEmitente(logoId, { nome: lido.nome, endereco: lido.endereco });
+      } else if (!lido.endereco) {
+        toast.info("Nome do emitente lido do logo. Confira e complete o endereço.");
+      }
+    } catch {
+      if (leitura === leituraRef.current) {
+        toast.warning("Não foi possível ler o logo automaticamente. Preencha o nome e o endereço do emitente.");
+      }
+    } finally {
+      if (leitura === leituraRef.current) setLendoLogo(false);
+    }
   };
 
   /** Guarda na nuvem o nome/endereço ligado ao logo, para reaproveitar no próximo certificado. */
@@ -109,32 +174,47 @@ export default function Certificados({
   };
 
   const trocarLogo = (id: string) => {
+    leituraRef.current += 1;
+    setLendoLogo(false);
     const logoId = id === SEM_LOGO ? "" : id;
     setParaImprimir(null);
-    const vinculo = logoId ? emitenteDoLogo(logoId, emitentes) : null;
-    setDados((atual) => ({
-      ...atual,
+    const vinculo = logoId ? emitenteDoLogo(logoId, { ...emitentes, ...lidosRef.current }) : null;
+    const proximoDados = {
+      ...dadosRef.current,
       logoId,
       logoPersonalizado: "",
-      ...(logoId
-        ? { emitenteNome: vinculo?.nome ?? "", emitenteEndereco: vinculo?.endereco ?? "" }
-        : {}),
-    }));
+      emitenteNome: vinculo?.nome ?? (logoId ? logoPorId(logoId)?.nome ?? "" : ""),
+      emitenteEndereco: vinculo?.endereco ?? "",
+    };
+    dadosRef.current = proximoDados;
+    setDados(proximoDados);
+    if (logoId && !vinculo) {
+      const logo = logoPorId(logoId);
+      if (logo) void lerDadosDoLogo(logoId, logo.arquivo, logo.nome);
+    }
   };
 
   const trocarModelo = (id: string) => {
+    leituraRef.current += 1;
+    setLendoLogo(false);
     const proximo = modeloPorId(id);
-    const vinculo = proximo.logoId ? emitenteDoLogo(proximo.logoId, emitentes) : null;
+    const vinculo = proximo.logoId ? emitenteDoLogo(proximo.logoId, { ...emitentes, ...lidosRef.current }) : null;
     setParaImprimir(null);
-    setDados((atual) => ({
-      ...atual,
+    const proximoDados = {
+      ...dadosRef.current,
       modeloId: proximo.id,
       logoId: proximo.logoId,
       logoPersonalizado: "",
       emitenteNome: vinculo?.nome ?? proximo.emitente.nome,
       emitenteEndereco: vinculo?.endereco ?? proximo.emitente.endereco,
       dureza: proximo.dureza,
-    }));
+    };
+    dadosRef.current = proximoDados;
+    setDados(proximoDados);
+    if (proximo.logoId && !vinculo) {
+      const logo = logoPorId(proximo.logoId);
+      if (logo) void lerDadosDoLogo(proximo.logoId, logo.arquivo, logo.nome);
+    }
   };
 
   const enviarLogo = (arquivo: File | undefined) => {
@@ -148,7 +228,15 @@ export default function Certificados({
       return;
     }
     const leitor = new FileReader();
-    leitor.onload = () => definir("logoPersonalizado", String(leitor.result ?? ""));
+    leitor.onload = () => {
+      const imagem = String(leitor.result ?? "");
+      definir("logoPersonalizado", imagem);
+      const atual = dadosRef.current;
+      if (imagem && !atual.emitenteNome.trim() && !atual.emitenteEndereco.trim()) {
+        const logo = atual.logoId ? logoPorId(atual.logoId) : undefined;
+        void lerDadosDoLogo(atual.logoId, imagem, logo?.nome ?? "");
+      }
+    };
     leitor.onerror = () => toast.error("Não foi possível ler a imagem.");
     leitor.readAsDataURL(arquivo);
   };
@@ -194,8 +282,12 @@ export default function Certificados({
   };
 
   const limpar = () => {
+    leituraRef.current += 1;
+    setLendoLogo(false);
     setParaImprimir(null);
-    setDados((atual) => dadosIniciais(Math.max(1, Math.floor(atual.numero) || 1), atual));
+    const proximo = dadosIniciais(Math.max(1, Math.floor(dados.numero) || 1), dados);
+    dadosRef.current = proximo;
+    setDados(proximo);
     toast.info("Campos do certificado limpos. A numeração foi mantida.");
   };
 
@@ -260,6 +352,11 @@ export default function Certificados({
                   ))}
                 </SelectContent>
               </Select>
+              {lendoLogo && (
+                <p className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />Lendo dados do logo...
+                </p>
+              )}
             </div>
 
             <div className="flex items-center gap-3 rounded-xl border bg-background/60 p-2">
@@ -277,6 +374,27 @@ export default function Certificados({
                 <div className="flex flex-wrap gap-1.5">
                   <Button type="button" size="sm" variant="outline" onClick={() => arquivoRef.current?.click()}>
                     <Upload className="h-3.5 w-3.5" />Enviar logo
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      if (!logoSrc) {
+                        toast.error("Escolha ou envie um logo para ler os dados.");
+                        return;
+                      }
+                      const logo = dados.logoId ? logoPorId(dados.logoId) : undefined;
+                      void lerDadosDoLogo(dados.logoId, logoSrc, logo?.nome ?? "", true);
+                    }}
+                    disabled={!logoSrc || lendoLogo}
+                  >
+                    {lendoLogo ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <ScanText className="h-3.5 w-3.5" />
+                    )}
+                    Ler logo
                   </Button>
                   {dados.logoPersonalizado && (
                     <Button
@@ -511,42 +629,48 @@ function FolhaCertificado({
   logoSrc: string;
   enderecoLocal?: string;
 }) {
-  const rotulo = "border border-[#3f3f3f] bg-[#e9edf1] px-1.5 py-1 text-[9px] font-bold uppercase leading-tight";
-  const valor = "border border-[#3f3f3f] px-1.5 py-1 text-[9px] leading-tight";
+  const rotulo = "border border-[#3f3f3f] bg-[#e9edf1] px-2 py-1.5 text-[12px] font-bold uppercase leading-tight";
+  const valor = "border border-[#3f3f3f] px-2 py-1.5 text-[12px] leading-tight";
 
   return (
     <div className="certificado-folha bg-white text-black">
-      <div className="flex items-start justify-between gap-4 border-b-2 border-black pb-2">
+      <div className="flex items-center justify-between gap-4 border-b-2 border-black pb-3">
         {logoSrc ? (
-          <img src={logoSrc} alt={dados.emitenteNome || "Logo do emitente"} className="h-[58px] max-w-[240px] object-contain object-left" />
+          <img src={logoSrc} alt={dados.emitenteNome || "Logo do emitente"} className="h-[76px] max-w-[280px] object-contain object-left" />
         ) : (
-          <div className="flex h-[58px] w-10 items-center justify-center text-[8px] font-bold text-[#666]">LOGO</div>
+          <div className="flex h-[76px] w-14 items-center justify-center text-[10px] font-bold text-[#666]">LOGO</div>
         )}
         <div className="min-w-0 text-right">
-          <p className="text-[10px] font-black uppercase leading-tight">{dados.emitenteNome || "Emitente"}</p>
-          <p className="mt-0.5 text-[8px] leading-tight text-[#333]">{dados.emitenteEndereco}</p>
+          <p className="text-[12px] font-black uppercase leading-tight">{dados.emitenteNome || "Emitente"}</p>
+          <p className="mt-1 text-[10px] leading-tight text-[#333]">{dados.emitenteEndereco}</p>
         </div>
       </div>
 
-      <div className="py-2 text-center">
-        <h1 className="text-[15px] font-black uppercase leading-none tracking-[0.12em]">Certificado de Qualidade</h1>
-        <p className="mt-1 text-[11px] font-bold">
+      <div className="py-3 text-center">
+        <h1 className="text-[20px] font-black uppercase leading-none tracking-[0.12em]">Certificado de Qualidade</h1>
+        <p className="mt-1.5 text-[14px] font-bold">
           CERTIFICADO Nº {dados.numero} / {dataCompacta(dados.data)}
         </p>
       </div>
 
-      <p className="mb-1 text-[9px]">
-        <strong>Rastreamento da Matéria-Prima:</strong> {dados.rastreamento || "—"} <span className="mx-1">/</span>
+      <p className="mb-2 text-[12px]">
+        <strong>Rastreamento da Matéria-Prima:</strong> {dados.rastreamento || "—"} <span className="mx-1.5">/</span>
         <strong>Fornecedor:</strong> {dados.fornecedor || "—"}
       </p>
 
-      <table className="w-full border-collapse">
+      <table className="w-full border-collapse table-fixed">
+        <colgroup>
+          <col style={{ width: "16%" }} />
+          <col style={{ width: "34%" }} />
+          <col style={{ width: "16%" }} />
+          <col style={{ width: "34%" }} />
+        </colgroup>
         <tbody>
           <tr>
-            <td className={`${rotulo} w-[16%]`}>Produto</td>
-            <td className={`${valor} w-[34%] font-bold`}>{dados.produto || "—"}</td>
-            <td className={`${rotulo} w-[16%]`}>Têmpera</td>
-            <td className={`${valor} w-[34%]`}>{modelo.tempera}</td>
+            <td className={rotulo}>Produto</td>
+            <td className={`${valor} font-bold`}>{dados.produto || "—"}</td>
+            <td className={rotulo}>Têmpera</td>
+            <td className={valor}>{modelo.tempera}</td>
           </tr>
           <tr>
             <td className={rotulo}>Pedido</td>
@@ -568,7 +692,7 @@ function FolhaCertificado({
             <td className={rotulo}>Local de entrega</td>
             <td className={`${valor} font-bold`} colSpan={3}>
               <span className="block">{dados.local || "—"}</span>
-              {enderecoLocal && <span className="block text-[8px] font-normal leading-tight">{enderecoLocal}</span>}
+              {enderecoLocal && <span className="block text-[11px] font-normal leading-tight">{enderecoLocal}</span>}
             </td>
           </tr>
           <tr>
@@ -580,13 +704,18 @@ function FolhaCertificado({
         </tbody>
       </table>
 
-      <p className="mb-1 mt-3 text-center text-[10px] font-black uppercase tracking-wide">Composição Química</p>
-      <table className="w-full border-collapse text-center">
+      <p className="mb-2 mt-3 text-center text-[12px] font-black uppercase tracking-wide">Composição Química</p>
+      <table className="w-full border-collapse text-center table-fixed">
+        <colgroup>
+          <col style={{ width: "36%" }} />
+          <col style={{ width: "42%" }} />
+          <col style={{ width: "22%" }} />
+        </colgroup>
         <thead>
           <tr>
             <th className={`${rotulo} text-left`}>Elementos</th>
             <th className={rotulo}>Especificado (%) — Liga {modelo.liga}</th>
-            <th className={`${rotulo} w-[22%]`}>Concentração (%)</th>
+            <th className={rotulo}>Concentração (%)</th>
           </tr>
         </thead>
         <tbody>
@@ -602,7 +731,7 @@ function FolhaCertificado({
         </tbody>
       </table>
 
-      <div className="mt-3 space-y-1.5 text-[9px] leading-snug">
+      <div className="mt-3 space-y-1.5 text-[11px] leading-snug">
         <p>
           <strong>PROCESSO DE FABRICAÇÃO:</strong> Processo por deformação com tarugo a quente.
         </p>
@@ -617,10 +746,10 @@ function FolhaCertificado({
         </p>
       </div>
 
-      <div className="certificado-assinatura mt-6 flex justify-end">
-        <div className="w-[280px] border-t border-black pt-1 text-center">
-          <p className="text-[10px] font-bold">Cleiton Ferreira</p>
-          <p className="text-[8px]">Coordenador de Processos e Qualidade</p>
+      <div className="certificado-assinatura mt-4 flex justify-end">
+        <div className="w-[280px] border-t border-black pt-1.5 text-center">
+          <p className="text-[12px] font-bold">Cleiton Ferreira</p>
+          <p className="text-[10px]">Coordenador de Processos e Qualidade</p>
         </div>
       </div>
     </div>
