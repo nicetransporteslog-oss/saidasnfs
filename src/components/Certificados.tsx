@@ -718,7 +718,7 @@ function FolhaCertificado({
         <strong>Fornecedor:</strong> {dados.fornecedor || "—"}
       </p>
 
-      <table className="w-full border-collapse table-fixed">
+      <table className="w-full border-collapse table-fixed" style={{ width: "100%" }}>
         <colgroup>
           <col style={{ width: "16%" }} />
           <col style={{ width: "34%" }} />
@@ -767,7 +767,7 @@ function FolhaCertificado({
 
       <div>
       <p className="mb-2 text-center text-[12px] font-black uppercase tracking-wide">Composição Química</p>
-      <table className="w-full border-collapse text-center table-fixed">
+      <table className="w-full border-collapse text-center table-fixed" style={{ width: "100%" }}>
         <colgroup>
           <col style={{ width: "36%" }} />
           <col style={{ width: "42%" }} />

@@ -1101,7 +1101,9 @@ html body .certificado-folha :is(h1, h2, h3, h4, p, strong, span, th, td) { colo
     background: #ffffff;
   }
   .certificado-impressao .certificado-folha {
-    width: 100%;
+    width: 186mm;
+    max-width: 186mm;
+    margin: 0 auto;
     height: 100%;
     max-height: 100%;
     aspect-ratio: auto;
