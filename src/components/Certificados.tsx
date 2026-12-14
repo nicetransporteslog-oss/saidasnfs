@@ -51,7 +51,7 @@ const dadosIniciais = (numero: number, base?: CertificadoDados): CertificadoDado
     dureza: modelo.dureza,
     rastreamento: "F0963",
     fornecedor: "HRF Comércio e Fundição em Alumínio LTDA",
-    obs: base?.obs ?? "Dados transcritos do certificado do fabricante. Testes de dureza realizados pelo durômetro marca WEBSTER MODEL B para dureza rockwell.",
+    obs: "Dados transcritos do certificado do fabricante. Testes de dureza realizados pelo durômetro marca WEBSTER MODEL B para dureza rockwell.",
   };
 };
 
@@ -578,23 +578,6 @@ export default function Certificados({
               <div className="space-y-1">
                 <Label>NF</Label>
                 <Input value={dados.nf} onChange={(e) => definir("nf", e.target.value)} placeholder="Número da NF" />
-              </div>
-              <div className="space-y-1 sm:col-span-2">
-                <Label>Fornecedor</Label>
-                <Input
-                  value={dados.fornecedor}
-                  onChange={(e) => definir("fornecedor", e.target.value)}
-                  placeholder="Fornecedor da matéria-prima"
-                />
-              </div>
-              <div className="space-y-1 sm:col-span-2">
-                <Label>Observação</Label>
-                <Textarea
-                  value={dados.obs}
-                  onChange={(e) => definir("obs", e.target.value)}
-                  rows={3}
-                  placeholder="Observações do certificado"
-                />
               </div>
             </div>
 
