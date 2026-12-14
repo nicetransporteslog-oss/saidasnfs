@@ -1353,6 +1353,34 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
     }
   };
 
+  const exportarBackupCompleto = async () => {
+    try {
+      const { supabase: cliente } = await import("@/integrations/supabase/client");
+      const [viagens, listas, logs] = await Promise.all([
+        cliente.from("viagens").select("*"),
+        cliente.from("listas").select("*"),
+        cliente.from("logs").select("*"),
+      ]);
+      if (viagens.error) throw viagens.error;
+      const conteudo = JSON.stringify({
+        exportadoEm: new Date().toISOString(),
+        viagens: viagens.data ?? [],
+        listas: listas.data ?? [],
+        logs: logs.data ?? [],
+      });
+      const blob = new Blob([conteudo], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `backup-saidas-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success(`Backup completo baixado: ${(viagens.data ?? []).length} viagens.`);
+    } catch {
+      toast.error("Não foi possível baixar o backup completo.");
+    }
+  };
+
   const importarRegistrosXlsx = async (arquivo: File | undefined) => {
     if (!arquivo) return;
     try {
@@ -1453,6 +1481,9 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
             </label>
             <Button type="button" size="sm" className="h-8 gap-1.5" onClick={() => void compartilharRegistrosXlsx()} disabled={!filtradas.length}>
               <Share2 className="h-3.5 w-3.5" />Exportar XLSX
+            </Button>
+            <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5" onClick={() => void exportarBackupCompleto()}>
+              Backup completo
             </Button>
             <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">{filtradas.length} resultado(s)</span>
           </span>
