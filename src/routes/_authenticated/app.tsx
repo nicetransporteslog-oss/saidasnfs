@@ -695,7 +695,13 @@ function App() {
         </TabsContent>
         <TabsContent value="lista">
           <Lista vs={viagens} listas={listas} onAdicionarLista={adicionarNaLista} diasComCadastro={viagens.map((v) => v.data)} ultimoId={ultimoCadastroId}
-            onEdit={(v) => { setEditando(v); setTab("novo"); window.scrollTo({ top: 0, behavior: "smooth" }); }} onDel={(id) => {
+            onEdit={(v) => { setEditando(v); setTab("novo"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+            onImportar={async (importadas) => {
+              for (const v of importadas) { await gravarViagem(v); setVs((p) => atualizarViagens(p, v)); }
+              void registrarLog("Importou registros XLSX", `${importadas.length} viagem(ns)`, "CRIACAO");
+              return importadas.length;
+            }}
+            onDel={(id) => {
             const alvo = viagens.find((v) => v.id === id);
             return apagarViagem(id).then(async () => {
               await registrarLog("Excluiu viagem", alvo ? detalhesViagem(alvo) : `ID ${id}`, "EXCLUSAO");
@@ -1213,9 +1219,9 @@ type ColunaRegistro = {
   render: (v: Viagem) => ReactNode;
 };
 
-function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit, onDel }: {
+function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit, onDel, onImportar }: {
   vs: Viagem[]; listas: Listas; onAdicionarLista: (chave: keyof Listas, valor: string) => void; diasComCadastro: string[]; ultimoId?: string;
-  onEdit: (v: Viagem) => void; onDel: (id: string) => void;
+  onEdit: (v: Viagem) => void; onDel: (id: string) => void; onImportar: (viagens: Viagem[]) => Promise<number>;
 }) {
   const [nota, setNota] = useState("");
   const [mes, setMes] = useState("todos");
@@ -1346,6 +1352,59 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
     }
   };
 
+  const importarRegistrosXlsx = async (arquivo: File | undefined) => {
+    if (!arquivo) return;
+    try {
+      const { lerXlsx } = await import("@/lib/importar-xlsx");
+      const linhas = await lerXlsx(arquivo);
+      const cabecalho = (linhas[0] ?? []).map((c) => c.trim().toLowerCase());
+      const col = (nome: string) => cabecalho.findIndex((c) => c.startsWith(nome));
+      const numero = (valor: string) => Number(String(valor ?? "").replace(/\./g, "").replace(",", ".")) || 0;
+      const sim = (valor: string) => /^(sim|s|true|1)$/i.test(String(valor ?? "").trim());
+      const dataIso = (valor: string) => {
+        const texto = String(valor ?? "").trim();
+        const br = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(texto);
+        if (br) return `${br[3]}-${br[2]}-${br[1]}`;
+        if (/^\d{4}-\d{2}-\d{2}/.test(texto)) return texto.slice(0, 10);
+        const serial = Number(texto);
+        if (serial > 20000) return new Date(Date.UTC(1899, 11, 30) + serial * 86400000).toISOString().slice(0, 10);
+        return new Date().toISOString().slice(0, 10);
+      };
+      const grupos = new Map<string, Viagem>();
+      linhas.slice(1).filter((linha) => linha.some((c) => String(c).trim())).forEach((linha) => {
+        const pegar = (nome: string) => linha[col(nome)] ?? "";
+        const chave = [pegar("data"), pegar("veículo") || pegar("veiculo"), pegar("motorista")].join("|");
+        let viagem = grupos.get(chave);
+        if (!viagem) {
+          viagem = {
+            id: crypto.randomUUID(), data: dataIso(pegar("data")), produto: pegar("produto"),
+            veiculo: formatarPlaca(pegar("veículo") || pegar("veiculo")), motorista: pegar("motorista"),
+            ajudante: pegar("ajudante"), paletes: numero(pegar("paletes")), perfil: "",
+            entrada: numero(pegar("peso entrada")), saida: numero(pegar("peso saída") || pegar("peso saida")),
+            celular: true, cartao: false, rastreado: true, viagemLonga: false, nfAcompanhar: false,
+            obs: pegar("observação") || pegar("observacao"), faturadaPor: pegar("faturada"), nfs: [],
+          } as Viagem;
+          grupos.set(chave, viagem);
+        }
+        if (pegar("nf")) {
+          viagem.nfs.push({
+            nf: pegar("nf"), qtde: numero(pegar("quantidade")), peso: numero(pegar("peso nf")),
+            cliente: pegar("local de entrega 1"), local: pegar("local de entrega 2"), tipo: pegar("tipo"),
+            conferida: sim(pegar("conferida")), concluida: sim(pegar("concluída") || pegar("concluida")),
+            parcial: sim(pegar("parcial")), faturadaPor: pegar("faturada"), obs: pegar("observação") || pegar("observacao"),
+          } as Viagem["nfs"][number]);
+        }
+      });
+      const importadas = [...grupos.values()];
+      if (!importadas.length) { toast.error("Nenhum registro encontrado no XLSX."); return; }
+      if (!window.confirm(`Importar ${importadas.length} registro(s) do XLSX para os Registros?`)) return;
+      const total = await onImportar(importadas);
+      toast.success(`${total} registro(s) importado(s) do XLSX.`);
+    } catch {
+      toast.error("Não foi possível importar o XLSX. Confira se é a planilha exportada dos Registros.");
+    }
+  };
+
   return (
     <div className="space-y-3">
       <Card className="cartao-azul cartao-painel">
@@ -1387,8 +1446,12 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
             <p className="text-xs text-muted-foreground">Filtre em cada coluna, clique no cabeçalho para ordenar e abra os detalhes sem perder dados.</p>
           </div>
           <span className="flex items-center gap-2">
+            <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-background px-3 text-xs font-bold">
+              <Upload className="h-3.5 w-3.5" />Importar XLSX
+              <input type="file" accept=".xlsx" className="hidden" onChange={(e) => { void importarRegistrosXlsx(e.target.files?.[0]); e.target.value = ""; }} />
+            </label>
             <Button type="button" size="sm" className="h-8 gap-1.5" onClick={() => void compartilharRegistrosXlsx()} disabled={!filtradas.length}>
-              <Share2 className="h-3.5 w-3.5" />Compartilhar XLSX
+              <Share2 className="h-3.5 w-3.5" />Exportar XLSX
             </Button>
             <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">{filtradas.length} resultado(s)</span>
           </span>
