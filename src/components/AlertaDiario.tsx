@@ -18,7 +18,17 @@ const ITENS = [
   "Cartão e dinheiro para pedágio",
 ];
 
+const ITENS_FOTOS = [
+  "Foto das notas enviada na Cobli",
+  "Foto das notas enviada no grupo de backups do WhatsApp",
+  "Foto do CTE enviada na Cobli e no grupo de backups",
+  "Foto dos orçamentos enviada na Cobli e no grupo de backups",
+  "Foto dos paletes com etiquetas visíveis na entrega, na Cobli e no WhatsApp",
+  "Foto dos paletes com etiquetas visíveis na coleta, na Cobli e no WhatsApp",
+];
+
 const chaveHoje = () => `nc-alerta-diario-${new Date().toISOString().slice(0, 10)}`;
+const chaveFotosHoje = () => `nc-alerta-fotos-${new Date().toISOString().slice(0, 10)}`;
 
 /** Alerta diário de conferência antes de sair: zera todo dia. */
 export function AlertaDiario() {
@@ -31,6 +41,17 @@ export function AlertaDiario() {
     }
   });
   const [oculto, setOculto] = useState(false);
+  const [fotos, setFotos] = useState<boolean[]>(() => {
+    try {
+      const bruto = JSON.parse(localStorage.getItem(chaveFotosHoje()) ?? "[]") as boolean[];
+      return ITENS_FOTOS.map((_, i) => Boolean(bruto[i]));
+    } catch {
+      return ITENS_FOTOS.map(() => false);
+    }
+  });
+  useEffect(() => {
+    try { localStorage.setItem(chaveFotosHoje(), JSON.stringify(fotos)); } catch { /* sem armazenamento */ }
+  }, [fotos]);
   const [webhook, setWebhook] = useState(() => { try { return localStorage.getItem("nc-alerta-webhook") ?? ""; } catch { return ""; } });
   const [chuva, setChuva] = useState<string>("");
   const [enviando, setEnviando] = useState(false);
@@ -57,6 +78,8 @@ export function AlertaDiario() {
       "⚠️ Alerta diário Saídas",
       chuva,
       faltam.length ? `Conferência pendente: ${faltam.join("; ")}.` : "Conferência do dia completa: cintas, lona, celular, tablet e demais itens ok.",
+      "📸 OBRIGATÓRIO: mandar foto das notas, CTE e orçamentos na Cobli e no grupo de backups do WhatsApp.",
+      "📸 OBRIGATÓRIO: foto dos paletes com etiquetas visíveis nas entregas e nas coletas, na Cobli e no WhatsApp.",
     ].join("\n");
   };
 
@@ -102,6 +125,7 @@ export function AlertaDiario() {
   if (oculto && completo) return null;
 
   return (
+    <>
     <Card className="cartao-azul cartao-painel mb-3">
       <div className="cartao-azul-cabecalho">
         <p className="flex items-center gap-2 font-display text-sm font-black uppercase tracking-wide">
@@ -150,5 +174,34 @@ export function AlertaDiario() {
         </div>
       </div>
     </Card>
+    <Card className="cartao-azul cartao-painel mb-3">
+      <div className="cartao-azul-cabecalho">
+        <p className="flex items-center gap-2 font-display text-sm font-black uppercase tracking-wide">
+          <AlertTriangle className="h-4 w-4" />
+          Obrigatório: fotos na Cobli e no WhatsApp
+        </p>
+        <span className="text-xs font-bold">{fotos.filter(Boolean).length}/{ITENS_FOTOS.length}</span>
+      </div>
+      <div className="cartao-azul-corpo space-y-2">
+        <p className="text-sm font-bold">
+          Não esquecer: foto das notas, CTE e orçamentos na Cobli e no grupo de backups do WhatsApp.
+          Foto dos paletes com etiquetas visíveis nas entregas e nas coletas, também na Cobli e no WhatsApp. Obrigatório.
+        </p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {ITENS_FOTOS.map((item, i) => (
+            <label key={item} className="flex cursor-pointer items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm font-semibold">
+              <input
+                type="checkbox"
+                className="h-5 w-5 shrink-0"
+                checked={fotos[i]}
+                onChange={() => setFotos((atual) => atual.map((valor, j) => (j === i ? !valor : valor)))}
+              />
+              <span className={fotos[i] ? "line-through opacity-60" : ""}>{item}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+    </Card>
+    </>
   );
 }
