@@ -558,7 +558,6 @@ function App() {
     { valor: "diretorio", rotulo: "Diretório", Icone: Contact },
     { valor: "enderecos", rotulo: "Endereços", Icone: MapIcon },
     { valor: "roteirizacao", rotulo: "Roteirização", Icone: RouteIcon },
-    { valor: "notificacoes", rotulo: "Notificações WhatsApp", Icone: Bell },
     { valor: "logs", rotulo: "Logs", Icone: ScrollText },
   ];
 
@@ -656,7 +655,7 @@ function App() {
           </aside>
           <div className="painel-principal min-w-0 flex-1 md:h-full md:min-h-0 md:overflow-y-auto md:pb-6 md:pr-1">
         <AvisoRodizio />
-        <TabsContent value="dash"><Suspense fallback={<Carregando />}><Dashboard vs={viagens} listas={listas} motoristas={listas.motorista} locaisViagem={listas.localViagem} abastecimentosLimpos={abastecimentosLimpos} admin={admin} backupEmAndamento={backupEmAndamento} onBackup={enviarBackup} /></Suspense></TabsContent>
+        <TabsContent value="dash"><AlertaDiario /><Suspense fallback={<Carregando />}><Dashboard vs={viagens} listas={listas} motoristas={listas.motorista} locaisViagem={listas.localViagem} abastecimentosLimpos={abastecimentosLimpos} admin={admin} backupEmAndamento={backupEmAndamento} onBackup={enviarBackup} /></Suspense></TabsContent>
         <TabsContent value="kanban"><KanbanFrota viagens={viagens} /></TabsContent>
         <TabsContent value="prog"><Programacao viagens={viagens} enderecos={enderecos} listas={listas} onAdicionarLocal={(valor) => adicionarNaLista("local", valor)} onAdicionarPessoa={(campo, valor) => adicionarNaLista(campo, valor)} /></TabsContent>
         <TabsContent value="notas"><Notas vs={viagens} listas={listas} modoOrcamento={modoOrcamentoAtivo} onAlterarSituacao={alterarSituacao} onAdicionarSituacao={adicionarSituacao} onAdicionarLista={adicionarNaLista} onAtualizarOcr={atualizarOcrNota} diasComCadastro={viagens.map((v) => v.data)} /></TabsContent>
@@ -727,7 +726,6 @@ function App() {
         <TabsContent value="diretorio"><Diretorio dados={diretorio} setDados={setDiretorio} /></TabsContent>
         <TabsContent value="enderecos"><Enderecos enderecos={enderecos} setEnderecos={setEnderecos} listas={listas} onAdicionarLocal={(valor) => adicionarNaLista("local", valor)} /></TabsContent>
         <TabsContent value="roteirizacao"><Roteirizacao enderecos={enderecos} viagens={viagens} onSalvarEndereco={salvarEnderecoRota} onIrParaEnderecos={() => setTab("enderecos")} /></TabsContent>
-        <TabsContent value="notificacoes"><AlertaDiario /></TabsContent>
         <TabsContent value="logs"><Suspense fallback={<Carregando />}><Logs ativo={tab === "logs"} /></Suspense></TabsContent>
           </div>
         </div>
