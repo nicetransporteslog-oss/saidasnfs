@@ -2175,3 +2175,23 @@ div.cartao-azul.cartao-painel div.cartao-azul.ficha-clara .cartao-azul-corpo .bo
 div.cartao-azul.cartao-painel div.cartao-azul.ficha-clara .cartao-azul-corpo .linha-assinatura {
   border-color: #000000 !important;
 }
+
+/* Sem efeito ao passar o mouse: nada se move, brilha ou muda de cor no hover.
+   Fica só o retorno ao clicar/tocar e o foco pelo teclado. */
+@media (hover: hover) and (pointer: fine) {
+  *:hover {
+    transform: none !important;
+    filter: none !important;
+    animation: none !important;
+  }
+  .app-nav [role="tab"]:hover,
+  .dash-kpi:hover,
+  .dash-tabela tbody tr:hover,
+  .tabela-registros tbody tr:hover,
+  button:hover,
+  a:hover {
+    background-color: inherit;
+    color: inherit;
+    box-shadow: inherit;
+  }
+}

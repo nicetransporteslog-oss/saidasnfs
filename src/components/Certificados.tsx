@@ -73,6 +73,27 @@ export default function Certificados({
   onVincularEmitente,
 }: Props) {
   const [registros, setRegistros] = useState<CertificadoSalvo[]>(carregarCertificados);
+  // Listas próprias do certificado: começam vazias e só entram itens
+  // digitados aqui, sem puxar as listas de produto/local das viagens.
+  const [listasCertificado, setListasCertificado] = useState<{ produto: string[]; local: string[] }>(() => {
+    try {
+      const bruto = localStorage.getItem("nc-certificados-listas-v1");
+      const salvo = bruto ? (JSON.parse(bruto) as { produto?: string[]; local?: string[] }) : null;
+      return { produto: salvo?.produto ?? [], local: salvo?.local ?? [] };
+    } catch {
+      return { produto: [], local: [] };
+    }
+  });
+  const adicionarNaListaCertificado = (campo: "produto" | "local", valor: string) => {
+    const limpo = valor.trim();
+    if (!limpo) return;
+    setListasCertificado((atual) => {
+      if (atual[campo].some((item) => item.toLocaleLowerCase("pt-BR") === limpo.toLocaleLowerCase("pt-BR"))) return atual;
+      const proximo = { ...atual, [campo]: [...atual[campo], limpo].sort((a, b) => a.localeCompare(b, "pt-BR")) };
+      try { localStorage.setItem("nc-certificados-listas-v1", JSON.stringify(proximo)); } catch { /* sem armazenamento local */ }
+      return proximo;
+    });
+  };
   const [dados, setDados] = useState<CertificadoDados>(() => dadosIniciais(proximoNumero(registros)));
   const [paraImprimir, setParaImprimir] = useState<CertificadoSalvo | null>(null);
   const [lendoLogo, setLendoLogo] = useState(false);
@@ -265,9 +286,9 @@ export default function Certificados({
     setRegistros(lista);
     guardarCertificados(lista);
     reservarSequencia(numeroAtual);
-    // Itens novos viram opção na lista mestra (nuvem) e o vínculo do logo é aprendido.
-    onAdicionarProduto(registro.produto);
-    onAdicionarLocal(registro.local);
+    // Itens novos entram só nas listas próprias do certificado.
+    adicionarNaListaCertificado("produto", registro.produto);
+    adicionarNaListaCertificado("local", registro.local);
     vincularEmitente(registro);
     setParaImprimir(registro);
     setDados(dadosIniciais(numeroAtual + 1, registro));
@@ -465,14 +486,14 @@ export default function Certificados({
                 <Label>Produto</Label>
                 <ListaSuspensa
                   valor={dados.produto}
-                  opcoes={listas.produto}
+                  opcoes={listasCertificado.produto}
                   aoMudar={(v) => definir("produto", v)}
                   placeholder="Selecione o produto"
                   rotuloBusca="Pesquisar produto..."
                   rotuloNovo="Novo produto"
                   permitirNovo
                   mensagemSucesso="Produto adicionado"
-                  aoAdicionar={onAdicionarProduto}
+                  aoAdicionar={(valor) => adicionarNaListaCertificado("produto", valor)}
                   ariaLabel="Produto"
                 />
               </div>
@@ -496,14 +517,14 @@ export default function Certificados({
                 <Label>Local de entrega</Label>
                 <ListaSuspensa
                   valor={dados.local}
-                  opcoes={listas.local}
+                  opcoes={listasCertificado.local}
                   aoMudar={(v) => definir("local", v)}
                   placeholder="Selecione o local de entrega"
                   rotuloBusca="Pesquisar local, fantasia ou endereço..."
                   rotuloNovo="Novo local de entrega"
                   permitirNovo
                   mensagemSucesso="Local de entrega adicionado"
-                  aoAdicionar={onAdicionarLocal}
+                  aoAdicionar={(valor) => adicionarNaListaCertificado("local", valor)}
                   ariaLabel="Local de entrega"
                   descricao={descricao}
                   sinonimos={sinonimos}
