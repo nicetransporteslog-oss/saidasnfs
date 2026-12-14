@@ -210,10 +210,15 @@ export default function Enderecos({ enderecos, setEnderecos, listas, onAdicionar
   };
 
   const limparEnderecos = () => {
-    if (!enderecos.length) return;
-    if (!confirm("Remover todos os endereços importados? Esta ação não altera a lista de locais de entrega.")) return;
-    void registrarLog("Removeu endereços", `${enderecos.length} endereço(s)`, "EXCLUSAO");
-    setEnderecos([]);
+    // Mantém a planilha oficial (ENDEREÇOS.xlsx) e remove apenas CSV/manuais.
+    const removiveis = enderecos.filter((endereco) => endereco.origem !== "planilha");
+    if (!removiveis.length) {
+      toast.info("Nenhum endereço de CSV/manual para remover. Os endereços da planilha oficial são mantidos.");
+      return;
+    }
+    if (!confirm(`Remover ${removiveis.length} endereço(s) importado(s) por CSV ou manual? Os endereços da planilha oficial são mantidos e a lista de locais de entrega não é alterada.`)) return;
+    void registrarLog("Removeu endereços", `${removiveis.length} endereço(s)`, "EXCLUSAO");
+    setEnderecos((anteriores) => anteriores.filter((endereco) => endereco.origem === "planilha"));
     toast.success("Endereços removidos");
   };
 
