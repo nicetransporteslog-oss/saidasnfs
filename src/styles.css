@@ -1073,15 +1073,15 @@ div.cartao-azul-corpo div.nota-adicionada button[role="switch"][data-state="chec
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  gap: 5mm;
+  gap: 3mm;
   overflow: hidden;
   print-color-adjust: exact;
   -webkit-print-color-adjust: exact;
 }
 .certificado-folha table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .certificado-folha :is(th, td) { white-space: normal; word-break: break-word; overflow-wrap: anywhere; }
-.certificado-folha .certificado-assinatura { padding-top: 6mm; }
-.certificado-folha :is(th, td) { padding-top: 2.4mm; padding-bottom: 2.4mm; }
+.certificado-folha .certificado-assinatura { padding-top: 3mm; }
+.certificado-folha :is(th, td) { padding-top: 1.3mm; padding-bottom: 1.3mm; }
 .certificado-impressao { display: none; }
 /* A folha é sempre branca com texto escuro, inclusive no tema escuro. */
 html body .certificado-folha :is(h1, h2, h3, h4, p, strong, span, th, td) { color: #111111 !important; }
