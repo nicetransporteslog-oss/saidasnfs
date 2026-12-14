@@ -40,6 +40,7 @@ import { pesoPorProduto, atualizarViagens, pesoPorCaminhao, pesoViagem, diferenc
 /** Módulos pesados carregados sob demanda: gráficos, fichas e logs não travam o primeiro render. */
 const DashboardExpedicao = lazy(() => import("@/components/DashboardExpedicao"));
 const CadastroPerguntas = lazy(() => import("@/components/CadastroPerguntas"));
+import { AlertaDiario } from "@/components/AlertaDiario";
 const Certificados = lazy(() => import("@/components/Certificados"));
 const FichaViagem = lazy(() => import("@/components/FichaViagem").then((m) => ({ default: m.FichaViagem })));
 const Logs = lazy(() => import("@/components/Logs").then((m) => ({ default: m.Logs })));
@@ -654,7 +655,7 @@ function App() {
           </aside>
           <div className="painel-principal min-w-0 flex-1 md:h-full md:min-h-0 md:overflow-y-auto md:pb-6 md:pr-1">
         <AvisoRodizio />
-        <TabsContent value="dash"><Suspense fallback={<Carregando />}><Dashboard vs={viagens} listas={listas} motoristas={listas.motorista} locaisViagem={listas.localViagem} abastecimentosLimpos={abastecimentosLimpos} admin={admin} backupEmAndamento={backupEmAndamento} onBackup={enviarBackup} /></Suspense></TabsContent>
+        <TabsContent value="dash"><AlertaDiario /><Suspense fallback={<Carregando />}><Dashboard vs={viagens} listas={listas} motoristas={listas.motorista} locaisViagem={listas.localViagem} abastecimentosLimpos={abastecimentosLimpos} admin={admin} backupEmAndamento={backupEmAndamento} onBackup={enviarBackup} /></Suspense></TabsContent>
         <TabsContent value="kanban"><KanbanFrota viagens={viagens} /></TabsContent>
         <TabsContent value="prog"><Programacao viagens={viagens} enderecos={enderecos} listas={listas} onAdicionarLocal={(valor) => adicionarNaLista("local", valor)} onAdicionarPessoa={(campo, valor) => adicionarNaLista(campo, valor)} /></TabsContent>
         <TabsContent value="notas"><Notas vs={viagens} listas={listas} modoOrcamento={modoOrcamentoAtivo} onAlterarSituacao={alterarSituacao} onAdicionarSituacao={adicionarSituacao} onAdicionarLista={adicionarNaLista} onAtualizarOcr={atualizarOcrNota} diasComCadastro={viagens.map((v) => v.data)} /></TabsContent>
