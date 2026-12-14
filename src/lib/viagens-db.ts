@@ -70,3 +70,34 @@ export async function meuPapel(): Promise<"admin" | "membro" | null> {
   const r = (data ?? []).map((x) => x.role);
   return r.includes("admin") ? "admin" : r.includes("membro") ? "membro" : null;
 }
+
+/** Certificados na nuvem (linha 3 de `listas`): histórico e sequência. */
+export async function carregarCertificadosNuvem(): Promise<{ registros: unknown[]; sequencia: number }> {
+  const { data, error } = await supabase.from("listas").select("dados").eq("id", 3).maybeSingle();
+  if (error) throw error;
+  const bruto = (data?.dados as { registros?: unknown[]; sequencia?: number } | null) ?? {};
+  return {
+    registros: Array.isArray(bruto.registros) ? bruto.registros : [],
+    sequencia: Number(bruto.sequencia) || 0,
+  };
+}
+
+export async function gravarCertificadosNuvem(registros: unknown[], sequencia: number) {
+  const { error } = await supabase
+    .from("listas")
+    .upsert({ id: 3, dados: { registros, sequencia, atualizadoEm: new Date().toISOString() } as never });
+  if (error) throw error;
+}
+
+/** Backup diário na nuvem (linha 4 de `listas`). */
+export async function carregarBackupNuvem(): Promise<{ atualizadoEm?: string } | null> {
+  const { data } = await supabase.from("listas").select("dados").eq("id", 4).maybeSingle();
+  return (data?.dados as { atualizadoEm?: string } | null) ?? null;
+}
+
+export async function gravarBackupNuvem(conteudo: Record<string, unknown>) {
+  const { error } = await supabase
+    .from("listas")
+    .upsert({ id: 4, dados: { ...conteudo, atualizadoEm: new Date().toISOString() } as never });
+  if (error) throw error;
+}

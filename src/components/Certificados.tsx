@@ -10,6 +10,7 @@ import { CampoData, ListaSuspensa } from "@/components/campos";
 import { isoParaBR, dateParaIso } from "@/lib/datas";
 import { lerEmitenteDoLogo } from "@/lib/emitente-ocr";
 import { descricaoLocal, fantasiaLocal, indexarEnderecos, type EnderecoEntrega } from "@/lib/enderecos";
+import { carregarBackupNuvem, carregarCertificadosNuvem, gravarBackupNuvem, gravarCertificadosNuvem } from "@/lib/viagens-db";
 import type { Listas } from "@/lib/viagens";
 import {
   LOGOS_EMITENTES,
@@ -73,6 +74,38 @@ export default function Certificados({
   onVincularEmitente,
 }: Props) {
   const [registros, setRegistros] = useState<CertificadoSalvo[]>(carregarCertificados);
+  const registrosRef = useRef(registros);
+  useEffect(() => { registrosRef.current = registros; }, [registros]);
+  const salvarNuvem = (lista: CertificadoSalvo[]) => {
+    const sequencia = lista.reduce((maior, c) => Math.max(maior, Number(c.numero) || 0), 0) + 1;
+    void gravarCertificadosNuvem(lista.slice(-200), sequencia).catch(() => { /* fica no navegador e tenta de novo depois */ });
+  };
+  useEffect(() => {
+    let ativo = true;
+    void (async () => {
+      try {
+        const nuvem = await carregarCertificadosNuvem();
+        if (!ativo) return;
+        const locais = registrosRef.current;
+        const porId = new Map<string, CertificadoSalvo>();
+        (nuvem.registros as CertificadoSalvo[]).forEach((c) => { if (c?.id) porId.set(c.id, c); });
+        locais.forEach((c) => { if (c?.id && !porId.has(c.id)) porId.set(c.id, c); });
+        const unidos = [...porId.values()].sort((a, b) => (a.numero || 0) - (b.numero || 0));
+        if (unidos.length !== locais.length) {
+          setRegistros(unidos);
+          guardarCertificados(unidos);
+        }
+        salvarNuvem(unidos);
+        const backup = await carregarBackupNuvem();
+        const ultimo = backup?.atualizadoEm ? new Date(backup.atualizadoEm).getTime() : 0;
+        if (Date.now() - ultimo > 24 * 60 * 60 * 1000) {
+          await gravarBackupNuvem({ certificados: unidos.slice(-200) });
+        }
+      } catch { /* sem nuvem agora: segue com o navegador */ }
+    })();
+    return () => { ativo = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Listas próprias do certificado: começam vazias e só entram itens
   // digitados aqui, sem puxar as listas de produto/local das viagens.
   const [listasCertificado, setListasCertificado] = useState<{ produto: string[]; local: string[] }>(() => {
@@ -300,6 +333,7 @@ export default function Certificados({
       : [...registros, registro];
     setRegistros(lista);
     guardarCertificados(lista);
+    salvarNuvem(lista);
     if (!editandoId) reservarSequencia(numeroAtual);
     // Itens novos entram só nas listas próprias do certificado.
     adicionarNaListaCertificado("produto", registro.produto);
@@ -333,6 +367,7 @@ export default function Certificados({
     const lista = registros.filter((r) => r.id !== registro.id);
     setRegistros(lista);
     guardarCertificados(lista);
+    salvarNuvem(lista);
     if (editandoId === registro.id) setEditandoId(null);
     toast.success(`Certificado nº ${registro.numero} excluído.`);
   };
