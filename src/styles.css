@@ -1078,8 +1078,8 @@ div.cartao-azul-corpo div.nota-adicionada button[role="switch"][data-state="chec
   print-color-adjust: exact;
   -webkit-print-color-adjust: exact;
 }
-.certificado-folha > * { width: 100%; margin-left: 0; margin-right: 0; box-sizing: border-box; }
-.certificado-folha table { display: table; width: 100% !important; min-width: 100%; max-width: 100%; margin-left: 0; margin-right: 0; border-collapse: collapse; table-layout: fixed; overflow: visible; box-sizing: border-box; }
+.certificado-folha > * { width: 100%; max-width: 100%; align-self: stretch; flex: none; margin-left: 0; margin-right: 0; box-sizing: border-box; }
+.certificado-folha table { display: table; width: 100% !important; min-width: 0; max-width: 100% !important; margin-left: 0; margin-right: 0; border-collapse: collapse; table-layout: fixed; overflow: visible; box-sizing: border-box; }
 .certificado-folha :is(th, td) { white-space: normal; word-break: break-word; overflow-wrap: anywhere; }
 .certificado-folha .certificado-assinatura { padding-top: 3mm; }
 .certificado-folha :is(th, td) { padding-top: 2mm; padding-bottom: 2mm; }
