@@ -146,19 +146,49 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
   }, [busca, ordenadas]);
 
   const trechos = useMemo(() => montarTrechosRota(ordenadas), [ordenadas]);
-  const rotasPorCaminhao = useMemo(
-    () =>
-      PLACAS_ROTEIRIZACAO.map((item) => {
-        const doItem = enderecos.filter((endereco) => endereco.placa === item);
-        const ids = ordemRotas[item] ?? [];
-        const porId = new Map(doItem.map((endereco) => [endereco.id, endereco]));
-        const naOrdem = ids.map((id) => porId.get(id)).filter((e): e is EnderecoEntrega => !!e);
-        const usados = new Set(naOrdem.map((e) => e.id));
-        const paradas = [...naOrdem, ...doItem.filter((e) => !usados.has(e.id))];
+  const rotasPorCaminhao = useMemo(() => {
+    // Entregas de hoje vindas dos Registros, agrupadas por veículo.
+    const hoje = new Date();
+    const hojeIso = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")}`;
+    const hojeBr = `${String(hoje.getDate()).padStart(2, "0")}/${String(hoje.getMonth() + 1).padStart(2, "0")}/${hoje.getFullYear()}`;
+    const indice = new Map<string, EnderecoEntrega>();
+    enderecos.forEach((endereco) => {
+      [endereco.local, endereco.cliente, endereco.fantasia].forEach((nome) => {
+        const chave = normalizarChave(nome);
+        if (chave && !indice.has(chave)) indice.set(chave, endereco);
+      });
+    });
+    const porPlaca = new Map<string, Map<string, EnderecoEntrega>>();
+    viagens
+      .filter((viagem) => String(viagem.data ?? "").startsWith(hojeIso) || String(viagem.data ?? "") === hojeBr)
+      .forEach((viagem) => {
+        const placaViagem = formatarPlaca(viagem.veiculo);
+        if (!placaViagem) return;
+        const paradas = porPlaca.get(placaViagem) ?? new Map<string, EnderecoEntrega>();
+        viagem.nfs.forEach((nota) => {
+          [nota.local, nota.cliente]
+            .flatMap((nome) => String(nome ?? "").split(/\s*(?:\/|\+)\s*/))
+            .map((nome) => nome.trim())
+            .filter(Boolean)
+            .forEach((nome) => {
+              const chave = normalizarChave(nome);
+              if (!chave || paradas.has(chave)) return;
+              const achado = indice.get(chave);
+              paradas.set(chave, achado
+                ? { ...achado, id: `${placaViagem}|${chave}`, placa: placaViagem, local: nome }
+                : { id: `${placaViagem}|${chave}`, placa: placaViagem, local: nome, endereco: "", cidade: "", uf: "", cliente: nome, origem: "manual", importadoEm: "" });
+            });
+        });
+        porPlaca.set(placaViagem, paradas);
+      });
+    return [...porPlaca.entries()]
+      .map(([item, mapa]) => {
+        const paradas = [...mapa.values()];
         return { placa: item, paradas, trechos: montarTrechosRota(paradas) };
-      }).filter((rota) => rota.paradas.length > 0),
-    [enderecos, ordemRotas],
-  );
+      })
+      .filter((rota) => rota.paradas.length > 0)
+      .sort((a, b) => a.placa.localeCompare(b.placa));
+  }, [enderecos, viagens]);
   const motorista = motoristaPorPlaca.get(placa);
   const placasComEndereco = PLACAS_ROTEIRIZACAO.filter((item) => (contagemPorPlaca.get(item) ?? 0) > 0).length;
   const incompletos = useMemo(() => ordenadas.filter(enderecoIncompleto).length, [ordenadas]);
@@ -266,7 +296,7 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
         <div className="cartao-azul-cabecalho">
           <div className="min-w-0">
             <p className="font-display text-sm font-black uppercase tracking-wide">Link de cada caminhão</p>
-            <p className="text-xs text-muted-foreground">Rota no Google Maps saindo da base {ORIGEM_ROTA}, com horário estimado de entrega até as 18:00</p>
+            <p className="text-xs text-muted-foreground">Entregas de hoje dos Registros, por veículo. Rota no Google Maps saindo da base {ORIGEM_ROTA}, com horário estimado até as 18:00</p>
           </div>
           <label className="flex items-center gap-1.5 text-[11px] font-bold">
             Saída da base
@@ -275,7 +305,7 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
         </div>
         <CardContent className="cartao-azul-corpo space-y-3">
           {rotasPorCaminhao.length === 0 && (
-            <p className="text-xs font-bold text-muted-foreground">Nenhum caminhão com endereços de entrega ainda.</p>
+            <p className="text-xs font-bold text-muted-foreground">Nenhuma entrega de hoje nos Registros ainda.</p>
           )}
           {rotasPorCaminhao.map((rota) => (
             <div key={rota.placa} className="rounded-xl border border-border/60 bg-muted/10 p-3">
