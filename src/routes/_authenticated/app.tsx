@@ -1325,6 +1325,27 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
 
   const ordenarPor = (chave: string) => setOrdem((o) => o.chave === chave ? { chave, dir: o.dir === "asc" ? "desc" : "asc" } : { chave, dir: "asc" });
 
+  const compartilharRegistrosXlsx = async () => {
+    try {
+      const { gerarXlsx, compartilharXlsx } = await import("@/lib/exportar-xlsx");
+      const cabecalho = ["Data", "Veículo", "Motorista", "Ajudante", "Produto", "Paletes", "NF", "Quantidade", "Peso NF (kg)", "Local de entrega 1 (venda)", "Local de entrega 2 (remessa)", "Tipo", "Conferida", "Concluída", "Parcial", "Faturada por", "Peso entrada (kg)", "Peso saída (kg)", "Observação"];
+      const linhas = filtradas.flatMap((v) =>
+        (v.nfs.length ? v.nfs : [null]).map((n) => [
+          fmtDataCheio(v.data), formatarPlaca(v.veiculo), v.motorista ?? "", v.ajudante ?? "", v.produto ?? "",
+          Number(v.paletes) || 0, n?.nf ?? "", Number(n?.qtde) || 0, Number(n?.peso) || 0,
+          n?.cliente ?? "", n?.local ?? "", n?.tipo ?? "",
+          n?.conferida ? "Sim" : "Não", n?.concluida ? "Sim" : "Não", n?.parcial ? "Sim" : "Não",
+          n?.faturadaPor ?? v.faturadaPor ?? "", Number(v.entrada) || 0, Number(v.saida) || 0, n?.obs ?? v.obs ?? "",
+        ]),
+      );
+      const hoje = new Date().toISOString().slice(0, 10);
+      await compartilharXlsx(`registros-saidas-${hoje}.xlsx`, gerarXlsx(cabecalho, linhas));
+      toast.success(`${filtradas.length} registro(s) em XLSX.`);
+    } catch {
+      toast.error("Não foi possível gerar o XLSX.");
+    }
+  };
+
   return (
     <div className="space-y-3">
       <Card className="cartao-azul cartao-painel">
@@ -1365,7 +1386,12 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
             <p className="font-display text-sm font-black uppercase tracking-wide">Registros</p>
             <p className="text-xs text-muted-foreground">Filtre em cada coluna, clique no cabeçalho para ordenar e abra os detalhes sem perder dados.</p>
           </div>
-          <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">{filtradas.length} resultado(s)</span>
+          <span className="flex items-center gap-2">
+            <Button type="button" size="sm" className="h-8 gap-1.5" onClick={() => void compartilharRegistrosXlsx()} disabled={!filtradas.length}>
+              <Share2 className="h-3.5 w-3.5" />Compartilhar XLSX
+            </Button>
+            <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">{filtradas.length} resultado(s)</span>
+          </span>
         </div>
         <CardContent className="cartao-azul-corpo space-y-3">
           <div className="overflow-x-auto rounded-lg border border-border/70">
