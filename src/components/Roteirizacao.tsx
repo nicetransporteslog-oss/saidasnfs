@@ -166,9 +166,13 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
         if (!placaViagem) return;
         const paradas = porPlaca.get(placaViagem) ?? new Map<string, EnderecoEntrega>();
         viagem.nfs.forEach((nota) => {
-          [nota.local, nota.cliente]
-            .flatMap((nome) => String(nome ?? "").split(/\s*(?:\/|\+)\s*/))
-            .map((nome) => nome.trim())
+          // Com segundo local de entrega (remessa, campo local), ele é a
+          // referência da rota e o primeiro local (venda) é descartado.
+          const partes = (valor: unknown) =>
+            String(valor ?? "").split(/\s*(?:\/|\+)\s*/).map((nome) => nome.trim()).filter(Boolean);
+          const segundo = partes(nota.local).at(-1);
+          const nomeEntrega = segundo || partes(nota.cliente).at(-1) || "";
+          [nomeEntrega]
             .filter(Boolean)
             .forEach((nome) => {
               const chave = normalizarChave(nome);
