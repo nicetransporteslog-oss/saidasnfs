@@ -33,6 +33,21 @@ function Auth() {
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => { if (data.user) nav({ to: "/app", replace: true }); });
   }, []);
+  const criarConta = async () => {
+    if (!email.trim() || senha.length < SENHA_MIN) { toast.error(`Digite um usuário novo e uma senha com pelo menos ${SENHA_MIN} caracteres.`); return; }
+    setCarregando(true);
+    try {
+      const { data, error } = await supabase.auth.signUp({ email: usuarioParaEmail(email), password: senha });
+      if (error) { toast.error(error.message); return; }
+      if (!data.session) {
+        const { error: erroEntrar } = await supabase.auth.signInWithPassword({ email: usuarioParaEmail(email), password: senha });
+        if (erroEntrar) { toast.success("Conta criada. Agora toque em Entrar."); return; }
+      }
+      toast.success("Conta criada. Entrando...");
+      nav({ to: "/app", replace: true });
+    } catch (err) { toast.error(err instanceof Error ? err.message : "Erro"); }
+    finally { setCarregando(false); }
+  };
   const entrar = async (e: React.FormEvent) => {
     e.preventDefault(); setCarregando(true);
     try {
@@ -57,7 +72,14 @@ function Auth() {
             <div className="space-y-1"><Label htmlFor="senha">Senha</Label><Input id="senha" type="password" required minLength={primeiro ? SENHA_MIN : undefined} value={senha} onChange={(e) => setSenha(e.target.value)} /></div>
             <Button type="submit" className="w-full" disabled={carregando}>{carregando ? "Aguarde..." : primeiro ? "Criar e entrar" : "Entrar"}</Button>
           </form>
-          {!primeiro && <p className="mt-4 text-center text-xs text-muted-foreground">Sem conta? Peça ao administrador para adicionar você.</p>}
+          {!primeiro && (
+            <div className="mt-4 space-y-2 text-center">
+              <Button type="button" variant="outline" className="w-full" disabled={carregando} onClick={() => void criarConta()}>
+                Criar conta nova e entrar
+              </Button>
+              <p className="text-xs text-muted-foreground">Esqueceu a senha? Crie um usuário novo acima para voltar a acessar.</p>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>
