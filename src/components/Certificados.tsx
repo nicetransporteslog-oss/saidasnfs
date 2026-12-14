@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FileBadge, ImagePlus, Loader2, Printer, RotateCcw, ScanText, Trash2, Upload } from "lucide-react";
+import { FileBadge, ImagePlus, Loader2, Pencil, Printer, RotateCcw, ScanText, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -97,6 +97,7 @@ export default function Certificados({
   const [dados, setDados] = useState<CertificadoDados>(() => dadosIniciais(proximoNumero(registros)));
   const [paraImprimir, setParaImprimir] = useState<CertificadoSalvo | null>(null);
   const [lendoLogo, setLendoLogo] = useState(false);
+  const [editandoId, setEditandoId] = useState<string | null>(null);
   const arquivoRef = useRef<HTMLInputElement>(null);
   const leituraRef = useRef(0);
   const lidosRef = useRef<Record<string, EmitenteCertificado>>({});
@@ -294,17 +295,20 @@ export default function Certificados({
       id: crypto.randomUUID(),
       criadoEm: new Date().toISOString(),
     };
-    const lista = [...registros, registro];
+    const lista = editandoId
+      ? registros.map((r) => (r.id === editandoId ? { ...registro, id: editandoId, criadoEm: r.criadoEm } : r))
+      : [...registros, registro];
     setRegistros(lista);
     guardarCertificados(lista);
-    reservarSequencia(numeroAtual);
+    if (!editandoId) reservarSequencia(numeroAtual);
     // Itens novos entram só nas listas próprias do certificado.
     adicionarNaListaCertificado("produto", registro.produto);
     adicionarNaListaCertificado("local", registro.local);
     vincularEmitente(registro);
-    setParaImprimir(registro);
-    setDados(dadosIniciais(numeroAtual + 1, registro));
-    toast.success(`Certificado nº ${registro.numero} emitido.`);
+    setParaImprimir(editandoId ? { ...registro, id: editandoId } : registro);
+    setDados(dadosIniciais(editandoId ? proximoNumero(lista) : numeroAtual + 1, registro));
+    toast.success(editandoId ? `Certificado nº ${registro.numero} atualizado.` : `Certificado nº ${registro.numero} emitido.`);
+    setEditandoId(null);
     window.setTimeout(() => window.print(), 400);
   };
 
@@ -314,7 +318,27 @@ export default function Certificados({
     window.setTimeout(() => window.print(), 300);
   };
 
+  const editarRegistro = (registro: CertificadoSalvo) => {
+    const { id: _id, criadoEm: _criadoEm, ...campos } = registro;
+    setEditandoId(registro.id);
+    setParaImprimir(null);
+    dadosRef.current = campos;
+    setDados(campos);
+    toast.info(`Editando o certificado nº ${registro.numero}. Ajuste e toque em Emitir e imprimir para salvar.`);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const excluirRegistro = (registro: CertificadoSalvo) => {
+    if (!window.confirm(`Excluir o certificado nº ${registro.numero}? Essa ação não tem volta.`)) return;
+    const lista = registros.filter((r) => r.id !== registro.id);
+    setRegistros(lista);
+    guardarCertificados(lista);
+    if (editandoId === registro.id) setEditandoId(null);
+    toast.success(`Certificado nº ${registro.numero} excluído.`);
+  };
+
   const limpar = () => {
+    setEditandoId(null);
     leituraRef.current += 1;
     setLendoLogo(false);
     setParaImprimir(null);
@@ -603,6 +627,28 @@ export default function Certificados({
                         {r.cliente || "Sem cliente"} · {r.local || "Sem local"}
                       </p>
                     </div>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      className="h-8 w-8 shrink-0"
+                      onClick={() => editarRegistro(r)}
+                      title={`Editar certificado ${r.numero}`}
+                      aria-label={`Editar certificado ${r.numero}`}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      className="h-8 w-8 shrink-0"
+                      onClick={() => excluirRegistro(r)}
+                      title={`Excluir certificado ${r.numero}`}
+                      aria-label={`Excluir certificado ${r.numero}`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
                     <Button
                       type="button"
                       size="icon"
