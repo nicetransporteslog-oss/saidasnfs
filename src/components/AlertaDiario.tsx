@@ -51,16 +51,32 @@ export function AlertaDiario() {
     })();
   }, []);
 
-  const enviarWhatsAppPost = async () => {
-    const url = webhook.trim();
-    if (!url) { toast.error("Cole primeiro a URL do POST do WhatsApp no campo abaixo."); return; }
-    try { localStorage.setItem("nc-alerta-webhook", url); } catch { /* sem armazenamento */ }
+  const mensagemAlertas = () => {
     const faltam = ITENS.filter((_, i) => !marcados[i]);
-    const mensagem = [
+    return [
       "⚠️ Alerta diário Saídas",
       chuva,
       faltam.length ? `Conferência pendente: ${faltam.join("; ")}.` : "Conferência do dia completa: cintas, lona, celular, tablet e demais itens ok.",
     ].join("\n");
+  };
+
+  const compartilharMeuWhatsApp = async () => {
+    const mensagem = mensagemAlertas();
+    try {
+      if (navigator.share) {
+        await navigator.share({ text: mensagem });
+        return;
+      }
+      await navigator.clipboard.writeText(mensagem);
+      toast.success("Mensagem copiada. Cole no grupo Nice Transportes no seu WhatsApp.");
+    } catch { /* cancelado pelo usuário */ }
+  };
+
+  const enviarWhatsAppPost = async () => {
+    const url = webhook.trim();
+    if (!url) { toast.error("Cole primeiro a URL do POST do WhatsApp no campo abaixo."); return; }
+    try { localStorage.setItem("nc-alerta-webhook", url); } catch { /* sem armazenamento */ }
+    const mensagem = mensagemAlertas();
     setEnviando(true);
     try {
       const resposta = await fetch(url, {
@@ -124,8 +140,11 @@ export function AlertaDiario() {
               placeholder="URL do POST do WhatsApp (serviço/API)"
               className="min-w-64 flex-1"
             />
-            <Button type="button" size="sm" disabled={enviando} onClick={() => void enviarWhatsAppPost()}>
-              {enviando ? "Enviando..." : "Enviar alertas no WhatsApp"}
+            <Button type="button" size="sm" onClick={() => void compartilharMeuWhatsApp()}>
+              Mandar do meu WhatsApp
+            </Button>
+            <Button type="button" size="sm" variant="outline" disabled={enviando} onClick={() => void enviarWhatsAppPost()}>
+              {enviando ? "Enviando..." : "Enviar via POST"}
             </Button>
           </div>
         </div>
