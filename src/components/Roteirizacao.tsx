@@ -63,7 +63,7 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
   const horarioEstimado = (indice: number) => {
     const [h, m] = horaSaida.split(":").map(Number);
     let total =
-      (h || 10) * 60 + (m || 0) + (indice + 1) * MINUTOS_PERCURSO + indice * MINUTOS_PARADA;
+      (h || 10) * 60 + (m || 0) + (indice + 1) * MINUTOS_PARADA;
     if (total >= 12 * 60) total += 60; // 1 hora de almoço
     return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
   };
@@ -305,10 +305,10 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
               <div className="flex flex-wrap items-center gap-2">
                 <PlacaVeiculo texto={rota.placa} mini />
                 <span className="text-xs font-bold">{motoristaPorPlaca.get(rota.placa) ?? "Sem motorista"} · {rota.paradas.length} entrega(s) · última estimada às {horarioEstimado(rota.paradas.length - 1)}</span>
-                {(() => { const peso = pesoPorPlacaHoje.get(rota.placa) ?? 0; const pct = Math.min(100, Math.round((peso / CAPACIDADE_TRUCK_KG) * 100)); return (
+                {(() => { const peso = pesoPorPlacaHoje.get(rota.placa) ?? 0; const pct = Math.round((peso / CAPACIDADE_TRUCK_KG) * 100); return (
                   <span className="flex items-center gap-1.5 text-xs font-bold" title={`Carga ${peso.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} kg de 14.000 kg`}>
                     <span className="relative inline-block h-4 w-9 overflow-hidden rounded border border-border bg-background">
-                      <span className={`absolute inset-y-0 left-0 ${pct > 100 ? "bg-red-500" : pct >= 85 ? "bg-amber-400" : "bg-emerald-500"}`} style={{ width: `${pct}%` }} />
+                      <span className={`absolute inset-y-0 left-0 ${pct > 100 ? "bg-red-500" : pct >= 85 ? "bg-amber-400" : "bg-emerald-500"}`} style={{ width: `${Math.min(100, pct)}%` }} />
                       <Truck className="absolute inset-0 m-auto h-3.5 w-3.5" />
                     </span>
                     {pct}% · {peso.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} kg
