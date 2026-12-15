@@ -331,6 +331,10 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
                   </Button>
                 </span>
               </div>
+              <div className="mt-2 flex flex-wrap gap-2 text-[11px] font-bold">
+                <span className="rounded-lg border border-border/60 bg-background/60 px-2.5 py-1.5">Tempo de entrega: ~{Math.floor((rota.paradas.length * 90) / 60)}h{String((rota.paradas.length * 90) % 60).padStart(2, "0")} · última às {horarioEstimado(rota.paradas.length - 1)}</span>
+                <span className="rounded-lg border border-border/60 bg-background/60 px-2.5 py-1.5">Retorno à base: ~1h30 · chegada estimada às {horarioEstimado(rota.paradas.length)}</span>
+              </div>
               <ol className="mt-2 space-y-1">
                 {rota.paradas.map((parada, indice) => {
                   const horario = horarioEstimado(indice);
