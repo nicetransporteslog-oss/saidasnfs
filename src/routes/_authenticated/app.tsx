@@ -40,7 +40,6 @@ import { pesoPorProduto, atualizarViagens, pesoPorCaminhao, pesoViagem, diferenc
 /** Módulos pesados carregados sob demanda: gráficos, fichas e logs não travam o primeiro render. */
 const DashboardExpedicao = lazy(() => import("@/components/DashboardExpedicao"));
 const CadastroPerguntas = lazy(() => import("@/components/CadastroPerguntas"));
-import { AlertaDiario } from "@/components/AlertaDiario";
 const Certificados = lazy(() => import("@/components/Certificados"));
 const FichaViagem = lazy(() => import("@/components/FichaViagem").then((m) => ({ default: m.FichaViagem })));
 const Logs = lazy(() => import("@/components/Logs").then((m) => ({ default: m.Logs })));
