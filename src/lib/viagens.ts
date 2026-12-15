@@ -246,7 +246,7 @@ export const listasPadrao: Listas = { veiculo: PLACAS_PADRAO, motorista: [], aju
 /** Junta os produtos padrão com os que a equipe adicionou. */
 /** Caixa alta, sem espaços sobrando e sem itens repetidos. */
 /** Ordenação alfabética pt-BR (respeita acentos como REFUSÃO/REAGENDADA). */
-export const ordenarAlfabetico = (xs: string[]) => [...xs].sort((a, b) => String(a).localeCompare(String(b), "pt-BR", { sensitivity: "base" }));
+export const ordenarAlfabetico = (xs: string[]) => [...xs].sort((a, b) => String(a).localeCompare(String(b), "pt-BR", { sensitivity: "base", numeric: true }));
 export const normalizarLista = (xs: string[]) => ordenarAlfabetico([...new Set(xs.map((x) => x.trim().replace(/\s+/g, " ").toUpperCase()).filter(Boolean))]);
 /** Placas em um único padrão (ABC-1D23), sem duplicatas e em ordem alfabética pt-BR. */
 export const normalizarVeiculos = (xs: string[]) => ordenarAlfabetico([...new Set(xs.map(formatarPlaca).filter(Boolean))]);

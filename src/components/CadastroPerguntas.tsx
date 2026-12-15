@@ -253,6 +253,7 @@ export default function CadastroPerguntas({
   const [passo, setPasso] = useState(0);
   const [revisao, setRevisao] = useState(false);
   const [extras, setExtras] = useState<Record<string, string[]>>({});
+  const [novoItem, setNovoItem] = useState("");
   const [notasExtras, setNotasExtras] = useState<NotaRespostas[]>([]);
   const [rascunhoNotas, setRascunhoNotas] = useState<NotaRespostas[]>([]);
   const [historico, setHistorico] = useState<ItemHistorico[]>([]);
@@ -542,6 +543,7 @@ export default function CadastroPerguntas({
     if (p.tipo === "botoes") {
       const opcoes = opcoesPergunta(p);
       return (
+        <div className="space-y-2">
         <div className="grid gap-2 sm:grid-cols-2">
           {opcoes.map((opcao) => (
             <Button
@@ -554,6 +556,29 @@ export default function CadastroPerguntas({
               {opcao}
             </Button>
           ))}
+        </div>
+        <div className="flex gap-2">
+          <Input
+            value={novoItem}
+            onChange={(e) => setNovoItem(e.target.value)}
+            placeholder="Adicionar outro item..."
+            className="h-11"
+          />
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 shrink-0 font-bold"
+            onClick={() => {
+              const item = novoItem.trim().replace(/\s+/g, " ").toUpperCase();
+              if (!item) return;
+              setExtras((prev) => ({ ...prev, [p.id]: normalizarLista([...(prev[p.id] ?? []), item]) }));
+              definir(p.id, item);
+              setNovoItem("");
+            }}
+          >
+            + Adicionar
+          </Button>
+        </div>
         </div>
       );
     }
