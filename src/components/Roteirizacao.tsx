@@ -56,14 +56,14 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
   const [ordemRotas, setOrdemRotas] = useState<Record<string, string[]>>(carregarOrdemRotas);
   const [arrastandoId, setArrastandoId] = useState<string | null>(null);
   const [editando, setEditando] = useState<EditorEndereco | null>(null);
-  const [horaSaida, setHoraSaida] = useState("07:00");
+  const [horaSaida, setHoraSaida] = useState("10:00");
   const [editandoPlaca, setEditandoPlaca] = useState<string | null>(null);
-  const MINUTOS_PARADA = 45;
-  const MINUTOS_PERCURSO = 30;
+  const MINUTOS_PARADA = 90;
+  const MINUTOS_PERCURSO = 0;
   const horarioEstimado = (indice: number) => {
     const [h, m] = horaSaida.split(":").map(Number);
     const total =
-      (h || 7) * 60 + (m || 0) + (indice + 1) * MINUTOS_PERCURSO + indice * MINUTOS_PARADA;
+      (h || 10) * 60 + (m || 0) + (indice + 1) * MINUTOS_PERCURSO + indice * MINUTOS_PARADA;
     return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
   };
 
@@ -106,6 +106,25 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
     return mapa;
   }, [viagens]);
 
+
+  const CAPACIDADE_TRUCK_KG = 14000;
+  const pesoPorPlacaHoje = useMemo(() => {
+    const hoje = new Date();
+    const hojeIso = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")}`;
+    const mapa = new Map<string, number>();
+    viagens.filter((v) => String(v.data ?? "").startsWith(hojeIso)).forEach((v) => {
+      const p = formatarPlaca(v.veiculo);
+      if (!p) return;
+      mapa.set(p, (mapa.get(p) ?? 0) + v.nfs.reduce((s, n) => s + (Number(n.peso) || 0), 0));
+    });
+    return mapa;
+  }, [viagens]);
+  const rodizioHoje = (placaVeiculo: string) => {
+    const digito = Number(placaVeiculo.replace(/\D/g, "").at(-1));
+    const dia = new Date().getDay();
+    const pares: Record<number, number[]> = { 1: [1, 2], 2: [3, 4], 3: [5, 6], 4: [7, 8], 5: [9, 0] };
+    return (pares[dia] ?? []).includes(digito);
+  };
   const notasDaParada = (endereco: EnderecoEntrega) => {
     const porLocal = notasPorChave.get(`${endereco.placa}|${normalizarChave(endereco.local)}`);
     if (porLocal?.length) return porLocal;
@@ -285,6 +304,15 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
               <div className="flex flex-wrap items-center gap-2">
                 <PlacaVeiculo texto={rota.placa} mini />
                 <span className="text-xs font-bold">{motoristaPorPlaca.get(rota.placa) ?? "Sem motorista"} · {rota.paradas.length} entrega(s) · última estimada às {horarioEstimado(rota.paradas.length - 1)}</span>
+                {(() => { const peso = pesoPorPlacaHoje.get(rota.placa) ?? 0; const pct = Math.min(100, Math.round((peso / CAPACIDADE_TRUCK_KG) * 100)); return (
+                  <span className="flex items-center gap-1.5 text-xs font-bold" title={`Carga ${peso.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} kg de 14.000 kg`}>
+                    <span className="relative inline-block h-4 w-9 overflow-hidden rounded border border-border bg-background">
+                      <span className={`absolute inset-y-0 left-0 ${pct > 100 ? "bg-red-500" : pct >= 85 ? "bg-amber-400" : "bg-emerald-500"}`} style={{ width: `${pct}%` }} />
+                      <Truck className="absolute inset-0 m-auto h-3.5 w-3.5" />
+                    </span>
+                    {pct}% · {peso.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} kg
+                  </span> ); })()}
+                {rodizioHoje(rota.placa) && <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-black text-red-700">Rodízio hoje em SP — evitar centro expandido 7h–10h e 17h–20h</span>}
                 <span className="ml-auto flex flex-wrap gap-1.5">
                   {rota.trechos.map((trecho) => (
                     <Button key={trecho.indice} asChild size="sm" className="gap-1.5">
@@ -313,7 +341,7 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
                       <span className="font-bold">{indice + 1}. {parada.local || parada.cliente}</span>
                       {notas.length > 0 && <span className="font-bold text-muted-foreground">NF {notas.join(", ")}</span>}
                       <span className="text-muted-foreground">{enderecoCompleto(parada)}</span>
-                      <span className="text-muted-foreground">percurso ~{MINUTOS_PERCURSO} min + parada {MINUTOS_PARADA} min</span>
+                      <span className="text-muted-foreground">~1h30 por cliente</span>
                       {horario > "18:00" && <span className="font-black text-red-700">passa das 18:00</span>}
                       {editandoPlaca === rota.placa && (
                         <Button type="button" size="sm" variant="outline" className="h-6 gap-1 px-2 text-[11px] font-bold" onClick={() => abrirEdicao(parada)}>
@@ -326,7 +354,7 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
               </ol>
             </div>
           ))}
-          <p className="text-[11px] text-muted-foreground">Horário estimado: {MINUTOS_PERCURSO} minutos de percurso até cada cliente + {MINUTOS_PARADA} minutos de parada por cliente, a partir da saída da base. O Google Maps mostra o tempo real do trânsito ao abrir o link.</p>
+          <p className="text-[11px] text-muted-foreground">Horário estimado: cerca de 1h30 por cliente, a partir da saída da base às 10:00. Carga calculada sobre truck de 14.000 kg. O Google Maps mostra o tempo real do trânsito ao abrir o link.</p>
         </CardContent>
       </Card>
 
