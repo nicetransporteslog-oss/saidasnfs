@@ -303,8 +303,6 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
           {rotasPorCaminhao.map((rota) => (
             <div key={rota.placa} className="rounded-xl border border-border/60 bg-muted/10 p-3">
               <div className="flex flex-wrap items-center gap-2">
-                <PlacaVeiculo texto={rota.placa} mini />
-                <span className="text-xs font-bold">{motoristaPorPlaca.get(rota.placa) ?? "Sem motorista"} · {rota.paradas.length} entrega(s) · última estimada às {horarioEstimado(rota.paradas.length - 1)}</span>
                 {(() => { const peso = pesoPorPlacaHoje.get(rota.placa) ?? 0; const pct = Math.round((peso / CAPACIDADE_TRUCK_KG) * 100); return (
                   <span className="flex items-center gap-2 text-base font-black" title={`Carga ${peso.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} kg de 14.000 kg`}>
                     <span className="relative inline-block h-7 w-16 overflow-hidden rounded border border-border bg-background">
@@ -313,6 +311,8 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
                     </span>
                     {pct}% · {peso.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} kg
                   </span> ); })()}
+                <PlacaVeiculo texto={rota.placa} mini />
+                <span className="text-xs font-bold">{motoristaPorPlaca.get(rota.placa) ?? "Sem motorista"} · {rota.paradas.length} entrega(s) · última estimada às {horarioEstimado(rota.paradas.length - 1)}</span>
                 {rodizioHoje(rota.placa) && <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-black text-red-700">Rodízio hoje em SP — evitar centro expandido 7h–10h e 17h–20h</span>}
                 <span className="ml-auto flex flex-col items-end gap-1.5">
                   {rota.trechos.map((trecho) => (
@@ -323,12 +323,12 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
                       </a>
                     </Button>
                   ))}
-                  <Button type="button" size="sm" variant="outline" onClick={() => { void navigator.clipboard?.writeText(rota.trechos.map((t) => t.url).join("\n")); toast.success(`Link da rota ${rota.placa} copiado.`); }}>
-                    Copiar link
-                  </Button>
                   <Button type="button" size="sm" variant={editandoPlaca === rota.placa ? "default" : "outline"} className="gap-1.5" onClick={() => setEditandoPlaca(editandoPlaca === rota.placa ? null : rota.placa)}>
                     <Pencil className="h-3.5 w-3.5" />
                     Editar endereços
+                  </Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => { void navigator.clipboard?.writeText(rota.trechos.map((t) => t.url).join("\n")); toast.success(`Link da rota ${rota.placa} copiado.`); }}>
+                    Copiar link
                   </Button>
                 </span>
               </div>
