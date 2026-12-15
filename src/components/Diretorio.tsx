@@ -960,7 +960,6 @@ export default function Diretorio({ dados, setDados }: Props) {
                     <th className="px-2.5 py-2 text-left font-bold">CNH</th>
                     <th className="px-2.5 py-2 text-left font-bold">Validade da CNH</th>
                     <th className="px-2.5 py-2 text-left font-bold">Cobli</th>
-                    <th className="px-2.5 py-2 text-left font-bold">Placa</th>
                     <th className="px-2.5 py-2 text-right font-bold">Ações</th>
                   </tr>
                 </thead>
@@ -1008,15 +1007,6 @@ export default function Diretorio({ dados, setDados }: Props) {
                       </td>
                       <td className="px-2.5 py-2 font-mono font-bold">
                         {motorista.idCobli || "—"}
-                      </td>
-                      <td className="px-2.5 py-2">
-                        {motorista.placa ? (
-                          <span className="inline-flex items-center gap-1 rounded border border-border/70 bg-background/60 px-1.5 py-0.5 font-mono font-black">
-                            {formatarPlaca(motorista.placa)}
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
                       </td>
                       <td className="px-2.5 py-2 text-right">
                         <AcoesRegistro
