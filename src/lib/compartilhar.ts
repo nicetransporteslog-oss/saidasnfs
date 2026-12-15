@@ -144,7 +144,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   desenharPessoa(g, x + 106, y0 + 49, branco);
   g.font = "bold 13px Barlow, sans-serif";
   g.fillText((v.motorista || "—").slice(0, 18), x + 126, y0 + 63);
-  desenharPessoa(g, x + 290, y0 + 49, branco, amarelo);
+  desenharPessoa(g, x + 290, y0 + 49, branco, branco);
   g.fillText((v.ajudante || "—").slice(0, 18), x + 310, y0 + 63);
   g.fillText((v.produto || "SEM PRODUTO").toUpperCase().slice(0, 20), x + 500, y0 + 63);
 
