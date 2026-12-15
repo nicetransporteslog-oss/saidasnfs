@@ -101,3 +101,15 @@ export async function gravarBackupNuvem(conteudo: Record<string, unknown>) {
     .upsert({ id: 4, dados: { ...conteudo, atualizadoEm: new Date().toISOString() } as never });
   if (error) throw error;
 }
+
+/** Diretório na nuvem (linha 5 de `listas`): motoristas, cartões, PIX e fornecedores. */
+export async function carregarDiretorioNuvem(): Promise<unknown | null> {
+  const { data, error } = await supabase.from("listas").select("dados").eq("id", 5).maybeSingle();
+  if (error) throw error;
+  return data?.dados ?? null;
+}
+
+export async function gravarDiretorioNuvem(dados: unknown) {
+  const { error } = await supabase.from("listas").upsert({ id: 5, dados: dados as never });
+  if (error) throw error;
+}

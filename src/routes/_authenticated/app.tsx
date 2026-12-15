@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, carregarCatalogoNuvem, gravarCatalogoNuvem, meuPapel, unificarNomesNuvem } from "@/lib/viagens-db";
+import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, carregarCatalogoNuvem, gravarCatalogoNuvem, meuPapel, unificarNomesNuvem, carregarDiretorioNuvem, gravarDiretorioNuvem } from "@/lib/viagens-db";
 import { lazy, Suspense, Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Contact, Route as RouteIcon, Scale, Printer, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle, ScanLine, Kanban, CalendarDays, ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronsLeft, ChevronsRight, Map as MapIcon, MessagesSquare, FileBadge, Bell } from "lucide-react";
 import { toast } from "sonner";
@@ -30,7 +30,7 @@ import Diretorio from "@/components/Diretorio";
 import type { EmitenteCertificado } from "@/lib/certificados";
 import { unirCatalogos } from "@/lib/catalogo";
 import { carregarEnderecosLocais, descricaoLocal, fantasiaLocal, indexarEnderecos, salvarEnderecosLocais, semearEnderecosPlanilha, type EnderecoEntrega } from "@/lib/enderecos";
-import { carregarDiretorio, salvarDiretorio, type DiretorioDados } from "@/lib/diretorio";
+import { carregarDiretorio, salvarDiretorio, normalizarDiretorio, type DiretorioDados } from "@/lib/diretorio";
 import { Ajudante, LocalEntrega, Motorista, PlacaVeiculo } from "@/components/Identificacao";
 import { LeitorDanfe, type ResultadoLeitura } from "@/components/LeitorDanfe";
 import { adicionarCodigo } from "@/lib/codigos-barras";
@@ -377,6 +377,17 @@ function App() {
   }, [enderecos, emitentes, catalogoPronto]);
   useEffect(() => { salvarDiretorio(diretorio); }, [diretorio]);
   useEffect(() => {
+    let ativo = true;
+    carregarDiretorioNuvem()
+      .then((dados) => { if (ativo && dados) setDiretorio(normalizarDiretorio(dados)); })
+      .catch(() => { /* mantém o diretório local */ });
+    return () => { ativo = false; };
+  }, []);
+  const mudarDiretorio = (dados: DiretorioDados) => {
+    setDiretorio(dados);
+    void gravarDiretorioNuvem(dados).catch(() => { /* salvo localmente; tenta de novo na próxima alteração */ });
+  };
+  useEffect(() => {
     try { localStorage.setItem("nc-menu-recolhido", menuRecolhido ? "1" : "0"); } catch { /* sem armazenamento local */ }
   }, [menuRecolhido]);
   useEffect(() => {
@@ -717,7 +728,7 @@ function App() {
             />
           </Suspense>
         </TabsContent>
-        <TabsContent value="diretorio"><Diretorio dados={diretorio} setDados={setDiretorio} /></TabsContent>
+        <TabsContent value="diretorio"><Diretorio dados={diretorio} setDados={mudarDiretorio} /></TabsContent>
         <TabsContent value="enderecos"><Enderecos enderecos={enderecos} setEnderecos={setEnderecos} listas={listas} onAdicionarLocal={(valor) => adicionarNaLista("local", valor)} /></TabsContent>
         <TabsContent value="roteirizacao"><Roteirizacao enderecos={enderecos} viagens={viagens} onSalvarEndereco={salvarEnderecoRota} onIrParaEnderecos={() => setTab("enderecos")} /></TabsContent>
         <TabsContent value="logs"><Suspense fallback={<Carregando />}><Logs ativo={tab === "logs"} /></Suspense></TabsContent>
