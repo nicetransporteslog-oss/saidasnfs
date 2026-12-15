@@ -110,7 +110,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   const azul = "#002e5f";
   const preto = "#000000";
   const branco = "#ffffff";
-  const amarelo = "#fde047";
+  const amarelo = "#e5e7eb";
   const vermelho = "#b91c1c";
   const cinzaTexto = "#1f2937";
   const M = 24;
@@ -145,6 +145,7 @@ export async function imagemViagem(v: Viagem): Promise<Blob> {
   g.font = "bold 13px Barlow, sans-serif";
   g.fillText((v.motorista || "—").slice(0, 18), x + 126, y0 + 63);
   desenharPessoa(g, x + 290, y0 + 49, branco, branco);
+  g.fillStyle = branco;
   g.fillText((v.ajudante || "—").slice(0, 18), x + 310, y0 + 63);
   g.fillText((v.produto || "SEM PRODUTO").toUpperCase().slice(0, 20), x + 500, y0 + 63);
 
