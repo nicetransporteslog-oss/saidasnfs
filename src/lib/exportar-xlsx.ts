@@ -1,7 +1,7 @@
 /** Gera um arquivo .xlsx simples (uma planilha) sem biblioteca externa. */
 
 const escaparXml = (valor: string) =>
-  valor.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  valor.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 const coluna = (indice: number) => {
   let nome = "";
@@ -117,8 +117,13 @@ export async function compartilharXlsx(nomeArquivo: string, blob: Blob): Promise
   const arquivo = new File([blob], nomeArquivo, { type: blob.type });
   const nav = navigator as Navigator & { canShare?: (dados: { files: File[] }) => boolean };
   if (nav.share && nav.canShare?.({ files: [arquivo] })) {
-    await nav.share({ files: [arquivo], title: nomeArquivo });
-    return;
+    try {
+      await nav.share({ files: [arquivo], title: nomeArquivo });
+      return;
+    } catch (erro) {
+      if ((erro as { name?: string })?.name === "AbortError") return;
+      /* Compartilhar falhou: baixa o arquivo abaixo. */
+    }
   }
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
