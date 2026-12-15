@@ -62,8 +62,9 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
   const MINUTOS_PERCURSO = 0;
   const horarioEstimado = (indice: number) => {
     const [h, m] = horaSaida.split(":").map(Number);
-    const total =
+    let total =
       (h || 10) * 60 + (m || 0) + (indice + 1) * MINUTOS_PERCURSO + indice * MINUTOS_PARADA;
+    if (total >= 12 * 60) total += 60; // 1 hora de almoço
     return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
   };
 
@@ -332,7 +333,7 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
                 </span>
               </div>
               <div className="mt-2 flex flex-wrap gap-2 text-[11px] font-bold">
-                <span className="rounded-lg border border-border/60 bg-background/60 px-2.5 py-1.5">Tempo de entrega: ~{Math.floor((rota.paradas.length * 90) / 60)}h{String((rota.paradas.length * 90) % 60).padStart(2, "0")} · última às {horarioEstimado(rota.paradas.length - 1)}</span>
+                <span className="rounded-lg border border-border/60 bg-background/60 px-2.5 py-1.5">Tempo de entrega: ~{Math.floor((rota.paradas.length * 90 + 60) / 60)}h{String((rota.paradas.length * 90 + 60) % 60).padStart(2, "0")} (com 1h de almoço) · última às {horarioEstimado(rota.paradas.length - 1)}</span>
                 <span className="rounded-lg border border-border/60 bg-background/60 px-2.5 py-1.5">Retorno à base: ~1h30 · chegada estimada às {horarioEstimado(rota.paradas.length)}</span>
               </div>
               <ol className="mt-2 space-y-1">
@@ -358,7 +359,7 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
               </ol>
             </div>
           ))}
-          <p className="text-[11px] text-muted-foreground">Horário estimado: cerca de 1h30 por cliente, a partir da saída da base às 10:00. Carga calculada sobre truck de 14.000 kg. O Google Maps mostra o tempo real do trânsito ao abrir o link.</p>
+          <p className="text-[11px] text-muted-foreground">Horário estimado: cerca de 1h30 por cliente, a partir da saída da base às 10:00. Inclui 1 hora de almoço. Carga calculada sobre truck de 14.000 kg. O Google Maps mostra o tempo real do trânsito ao abrir o link.</p>
         </CardContent>
       </Card>
 
