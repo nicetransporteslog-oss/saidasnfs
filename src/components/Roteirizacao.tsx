@@ -309,7 +309,7 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
                       <span className={`absolute inset-y-0 left-0 ${pct > 100 ? "bg-red-500" : pct >= 85 ? "bg-amber-400" : "bg-emerald-500"}`} style={{ width: `${Math.min(100, pct)}%` }} />
                       <Truck className="absolute inset-0 m-auto h-5 w-5" />
                     </span>
-                    {pct}% · {peso.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} kg
+                    {pct}%
                   </span> ); })()}
                 <PlacaVeiculo texto={rota.placa} mini />
                 <span className="text-xs font-bold">{motoristaPorPlaca.get(rota.placa) ?? "Sem motorista"} · {rota.paradas.length} entrega(s) · última estimada às {horarioEstimado(rota.paradas.length - 1)}</span>
