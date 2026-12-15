@@ -314,7 +314,7 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
                     {pct}% · {peso.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} kg
                   </span> ); })()}
                 {rodizioHoje(rota.placa) && <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-black text-red-700">Rodízio hoje em SP — evitar centro expandido 7h–10h e 17h–20h</span>}
-                <span className="ml-auto flex flex-wrap gap-1.5">
+                <span className="ml-auto flex flex-col items-end gap-1.5">
                   {rota.trechos.map((trecho) => (
                     <Button key={trecho.indice} asChild size="sm" className="gap-1.5">
                       <a href={trecho.url} target="_blank" rel="noreferrer">
