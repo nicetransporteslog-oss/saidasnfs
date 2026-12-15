@@ -57,6 +57,7 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
   const [arrastandoId, setArrastandoId] = useState<string | null>(null);
   const [editando, setEditando] = useState<EditorEndereco | null>(null);
   const [horaSaida, setHoraSaida] = useState("07:00");
+  const [editandoPlaca, setEditandoPlaca] = useState<string | null>(null);
   const MINUTOS_PARADA = 45;
   const MINUTOS_PERCURSO = 30;
   const horarioEstimado = (indice: number) => {
@@ -296,6 +297,10 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
                   <Button type="button" size="sm" variant="outline" onClick={() => { void navigator.clipboard?.writeText(rota.trechos.map((t) => t.url).join("\n")); toast.success(`Link da rota ${rota.placa} copiado.`); }}>
                     Copiar link
                   </Button>
+                  <Button type="button" size="sm" variant={editandoPlaca === rota.placa ? "default" : "outline"} className="gap-1.5" onClick={() => setEditandoPlaca(editandoPlaca === rota.placa ? null : rota.placa)}>
+                    <Pencil className="h-3.5 w-3.5" />
+                    Editar endereços
+                  </Button>
                 </span>
               </div>
               <ol className="mt-2 space-y-1">
@@ -310,6 +315,11 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
                       <span className="text-muted-foreground">{enderecoCompleto(parada)}</span>
                       <span className="text-muted-foreground">percurso ~{MINUTOS_PERCURSO} min + parada {MINUTOS_PARADA} min</span>
                       {horario > "18:00" && <span className="font-black text-red-700">passa das 18:00</span>}
+                      {editandoPlaca === rota.placa && (
+                        <Button type="button" size="sm" variant="outline" className="h-6 gap-1 px-2 text-[11px] font-bold" onClick={() => abrirEdicao(parada)}>
+                          <Pencil className="h-3 w-3" /> Editar
+                        </Button>
+                      )}
                     </li>
                   );
                 })}
