@@ -306,10 +306,10 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
                 <PlacaVeiculo texto={rota.placa} mini />
                 <span className="text-xs font-bold">{motoristaPorPlaca.get(rota.placa) ?? "Sem motorista"} · {rota.paradas.length} entrega(s) · última estimada às {horarioEstimado(rota.paradas.length - 1)}</span>
                 {(() => { const peso = pesoPorPlacaHoje.get(rota.placa) ?? 0; const pct = Math.round((peso / CAPACIDADE_TRUCK_KG) * 100); return (
-                  <span className="flex items-center gap-1.5 text-xs font-bold" title={`Carga ${peso.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} kg de 14.000 kg`}>
-                    <span className="relative inline-block h-4 w-9 overflow-hidden rounded border border-border bg-background">
+                  <span className="flex items-center gap-2 text-base font-black" title={`Carga ${peso.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} kg de 14.000 kg`}>
+                    <span className="relative inline-block h-7 w-16 overflow-hidden rounded border border-border bg-background">
                       <span className={`absolute inset-y-0 left-0 ${pct > 100 ? "bg-red-500" : pct >= 85 ? "bg-amber-400" : "bg-emerald-500"}`} style={{ width: `${Math.min(100, pct)}%` }} />
-                      <Truck className="absolute inset-0 m-auto h-3.5 w-3.5" />
+                      <Truck className="absolute inset-0 m-auto h-5 w-5" />
                     </span>
                     {pct}% · {peso.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} kg
                   </span> ); })()}
@@ -332,9 +332,9 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
                   </Button>
                 </span>
               </div>
-              <div className="mt-2 flex flex-wrap gap-2 text-[11px] font-bold">
-                <span className="rounded-lg border border-border/60 bg-background/60 px-2.5 py-1.5">Tempo de entrega: ~{Math.floor((rota.paradas.length * 90 + 60) / 60)}h{String((rota.paradas.length * 90 + 60) % 60).padStart(2, "0")} (com 1h de almoço) · última às {horarioEstimado(rota.paradas.length - 1)}</span>
-                <span className="rounded-lg border border-border/60 bg-background/60 px-2.5 py-1.5">Retorno à base: ~1h30 · chegada estimada às {horarioEstimado(rota.paradas.length)}</span>
+              <div className="mt-2 flex flex-wrap gap-2 text-sm font-black">
+                <span className="rounded-lg border border-border/60 bg-background/60 px-3.5 py-2.5">Tempo de entrega: ~{Math.floor((rota.paradas.length * 90 + 60) / 60)}h{String((rota.paradas.length * 90 + 60) % 60).padStart(2, "0")} (com 1h de almoço) · última às {horarioEstimado(rota.paradas.length - 1)}</span>
+                <span className="rounded-lg border border-border/60 bg-background/60 px-3.5 py-2.5">Retorno à base: ~1h30 · chegada estimada às {horarioEstimado(rota.paradas.length)}</span>
               </div>
               <ol className="mt-2 space-y-1">
                 {rota.paradas.map((parada, indice) => {
