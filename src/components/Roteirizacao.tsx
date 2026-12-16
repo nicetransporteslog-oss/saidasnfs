@@ -358,8 +358,20 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
     setCobliErroTela(null);
     try {
       setCobli(await buscarCobli({ data: { itens: cobliPedidos } }));
-    } catch {
-      setCobliErroTela("Não consegui falar com a Cobli agora. Toque em Atualizar Cobli para tentar de novo.");
+    } catch (erro) {
+      // Mostra o motivo do erro lançado, sem deixar vazar chave ou token:
+      // sequências longas sem espaço viram [oculto] e o texto é limitado.
+      const bruto = erro instanceof Error ? erro.message : String(erro ?? "");
+      const motivo = bruto
+        .replace(/\S{24,}/g, "[oculto]")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 180);
+      setCobliErroTela(
+        motivo
+          ? `Não consegui falar com a Cobli agora. Motivo: ${motivo} Toque em Atualizar Cobli para tentar de novo.`
+          : "Não consegui falar com a Cobli agora. Toque em Atualizar Cobli para tentar de novo.",
+      );
     } finally {
       setCobliCarregando(false);
     }
