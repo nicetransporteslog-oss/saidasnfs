@@ -301,19 +301,23 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
             <p className="text-xs font-bold text-muted-foreground">Nenhuma entrega de hoje nos Registros ainda.</p>
           )}
           {rotasPorCaminhao.map((rota) => (
-            <div key={rota.placa} className="rounded-xl border border-border/60 bg-muted/10 p-3">
-              <div className="flex flex-wrap items-center gap-2">
-                {(() => { const peso = pesoPorPlacaHoje.get(rota.placa) ?? 0; const pct = Math.round((peso / CAPACIDADE_TRUCK_KG) * 100); return (
-                  <span className="flex items-center gap-2 text-base font-black" title={`Carga ${peso.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} kg de 14.000 kg`}>
-                    <span className="relative inline-block h-7 w-16 overflow-hidden rounded border border-border bg-background">
-                      <span className={`absolute inset-y-0 left-0 ${pct > 100 ? "bg-red-500" : pct >= 85 ? "bg-amber-400" : "bg-emerald-500"}`} style={{ width: `${Math.min(100, pct)}%` }} />
-                      <Truck className="absolute inset-0 m-auto h-5 w-5" />
+            <div key={rota.placa} className="rounded-2xl border border-border/60 bg-white p-4 shadow-sm">
+              <div className="flex flex-wrap items-start gap-4">
+                {(() => { const peso = pesoPorPlacaHoje.get(rota.placa) ?? 0; const pct = Math.round((peso / CAPACIDADE_TRUCK_KG) * 100); const cor = pct > 100 ? "#dc2626" : pct >= 85 ? "#f59e0b" : "#10b981"; return (
+                  <div className="flex items-start gap-3" title={`Carga ${peso.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} kg de 14.000 kg`}>
+                    <span className="flex h-16 w-16 items-center justify-center rounded-full" style={{ background: `${cor}22` }}>
+                      <Truck className="h-9 w-9" style={{ color: cor }} />
                     </span>
-                    {pct}%
-                  </span> ); })()}
-                <PlacaVeiculo texto={rota.placa} mini />
-                <span className="text-xs font-bold">{motoristaPorPlaca.get(rota.placa) ?? "Sem motorista"} · {rota.paradas.length} entrega(s) · última estimada às {horarioEstimado(rota.paradas.length - 1)}</span>
-                {rodizioHoje(rota.placa) && <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-black text-red-700">Rodízio hoje em SP — evitar centro expandido 7h–10h e 17h–20h</span>}
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <svg width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="none" stroke="#e5e7eb" strokeWidth="5" /><circle cx="22" cy="22" r="18" fill="none" stroke={cor} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${Math.min(100, pct) * 1.13} 113`} transform="rotate(-90 22 22)" /></svg>
+                        <span className="text-5xl font-black leading-none text-[#002e5f]">{pct}%</span>
+                      </div>
+                      <p className="mt-1 text-xs font-bold">{motoristaPorPlaca.get(rota.placa) ?? "Sem motorista"} · {rota.paradas.length} entrega(s) · última estimada às {horarioEstimado(rota.paradas.length - 1)}</p>
+                      {rodizioHoje(rota.placa) && <span className="mt-1 inline-block rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-black text-red-700">Rodízio hoje em SP — evitar centro expandido 7h–10h e 17h–20h</span>}
+                    </div>
+                  </div> ); })()}
+                <div className="mx-auto"><PlacaVeiculo texto={rota.placa} /></div>
                 <span className="ml-auto flex flex-col items-end gap-1.5">
                   {rota.trechos.map((trecho) => (
                     <Button key={trecho.indice} asChild size="sm" className="gap-1.5">
@@ -332,9 +336,9 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
                   </Button>
                 </span>
               </div>
-              <div className="mt-2 flex flex-wrap gap-2 text-sm font-black">
-                <span className="rounded-lg border border-border/60 bg-background/60 px-3.5 py-2.5">Tempo de entrega: ~{Math.floor((rota.paradas.length * 90 + 60) / 60)}h{String((rota.paradas.length * 90 + 60) % 60).padStart(2, "0")} (com 1h de almoço) · última às {horarioEstimado(rota.paradas.length - 1)}</span>
-                <span className="rounded-lg border border-border/60 bg-background/60 px-3.5 py-2.5">Retorno à base: ~1h30 · chegada estimada às {horarioEstimado(rota.paradas.length)}</span>
+              <div className="mt-3 grid gap-2 text-sm font-black sm:grid-cols-2">
+                <span className="rounded-xl border border-blue-100 bg-blue-50 px-3.5 py-2.5">Tempo de entrega: ~{Math.floor((rota.paradas.length * 90 + 60) / 60)}h{String((rota.paradas.length * 90 + 60) % 60).padStart(2, "0")} (com 1h de almoço) · última às {horarioEstimado(rota.paradas.length - 1)}</span>
+                <span className="rounded-xl border border-blue-100 bg-blue-50 px-3.5 py-2.5">Retorno à base: ~1h30 · chegada estimada às {horarioEstimado(rota.paradas.length)}</span>
               </div>
               <ol className="mt-2 space-y-1">
                 {rota.paradas.map((parada, indice) => {
