@@ -318,7 +318,7 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
                       {rodizioHoje(rota.placa) && <span className="mt-1 inline-block rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-black text-red-700">Rodízio hoje em SP — evitar centro expandido 7h–10h e 17h–20h</span>}
                     </div>
                   </div> ); })()}
-                <div className="mx-auto"><PlacaVeiculo texto={rota.placa} /></div>
+                <div className="flex flex-1 justify-center"><PlacaVeiculo texto={rota.placa} /></div>
                 <span className="ml-auto flex flex-col items-end gap-1.5">
                   {rota.trechos.map((trecho) => (
                     <Button key={trecho.indice} asChild size="sm" className="gap-1.5">
