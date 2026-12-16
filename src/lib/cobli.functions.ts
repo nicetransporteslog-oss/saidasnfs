@@ -77,6 +77,30 @@ function hojeSaoPaulo(): string {
   return `${parte("year")}-${parte("month")}-${parte("day")}`;
 }
 
+/** Erro da Cobli com o status HTTP, para a tela dizer a causa sem expor a chave. */
+class ErroCobli extends Error {
+  status: number | null;
+
+  constructor(status: number | null) {
+    super(status ? `Cobli respondeu ${status}` : "Falha de conexão com a Cobli");
+    this.status = status;
+  }
+}
+
+function mensagemErroCobli(erro: unknown): string {
+  const status = erro instanceof ErroCobli ? erro.status : null;
+  if (status === 401 || status === 403) {
+    return `A Cobli recusou a chave guardada na Vercel (erro ${status}). Confira se a COBLI_API_KEY foi colada inteira, sem espaço no começo ou no fim, e toque em Atualizar Cobli.`;
+  }
+  if (status === 429) {
+    return "A Cobli limitou as consultas agora (erro 429). Espere alguns instantes e toque em Atualizar Cobli.";
+  }
+  if (status) {
+    return `A Cobli respondeu com erro ${status}. Toque em Atualizar Cobli para tentar de novo.`;
+  }
+  return "Não consegui conectar com a Cobli agora (falha de conexão). Toque em Atualizar Cobli para tentar de novo.";
+}
+
 async function buscarCobli(chave: string, caminho: string): Promise<any> {
   const controle = new AbortController();
   const relogio = setTimeout(() => controle.abort(), 20000);
@@ -87,9 +111,12 @@ async function buscarCobli(chave: string, caminho: string): Promise<any> {
       signal: controle.signal,
     });
     if (!resposta.ok) {
-      throw new Error(`Cobli respondeu ${resposta.status}`);
+      throw new ErroCobli(resposta.status);
     }
     return await resposta.json();
+  } catch (erro) {
+    if (erro instanceof ErroCobli) throw erro;
+    throw new ErroCobli(null);
   } finally {
     clearTimeout(relogio);
   }
@@ -235,10 +262,10 @@ export const buscarCobliRoteirizacao = createServerFn({ method: "POST" })
       );
 
       return { configurado: true, erro: null, atualizadoEm, itens };
-    } catch {
+    } catch (erro) {
       return {
         configurado: true,
-        erro: "Não consegui falar com a Cobli agora. Toque em Atualizar Cobli para tentar de novo.",
+        erro: mensagemErroCobli(erro),
         atualizadoEm,
         itens: data.itens.map((item) => resumoVazio(item.placa)),
       };
