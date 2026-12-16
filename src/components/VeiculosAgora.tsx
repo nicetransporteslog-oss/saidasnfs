@@ -49,13 +49,16 @@ export default function VeiculosAgora({ viagens, onIrRoteirizacao }: { viagens: 
           const viagem = porPlaca.get(norm(v.placa));
           const motorista = viagem?.motorista || v.motorista || "Sem motorista";
           const ajudante = viagem?.ajudante || "Sem ajudante";
+          const naHera = /beira rio|jardim leika|hera/i.test(v.localAtual ?? "");
+          const cor = naHera ? "border-yellow-400 bg-yellow-100" : v.andando ? "border-green-400 bg-green-100" : "border-red-400 bg-red-100";
+          const rotulo = naHera ? "Na Hera" : v.andando ? "Andando" : "Parado";
           return (
-            <Card key={v.placa}>
+            <Card key={v.placa} className={`border-2 ${cor}`}>
               <CardContent className="space-y-1.5 p-4">
                 <div className="flex justify-center"><PlacaVeiculo texto={v.placa} /></div>
                 <p className="text-center font-black">{motorista}</p>
                 <p className="text-center text-sm text-muted-foreground">Ajudante: {ajudante}</p>
-                <p><strong>{v.andando ? `Andando${v.velocidadeKmh != null ? ` a ${v.velocidadeKmh} km/h` : ""}` : "Parado"}</strong>{v.ignicaoLigada != null && <> · ignição {v.ignicaoLigada ? "ligada" : "desligada"}</>} · às {hora(v.ultimaPosicaoEm)}</p>
+                <p><strong>{rotulo}{v.andando && v.velocidadeKmh != null ? ` a ${v.velocidadeKmh} km/h` : ""}</strong>{v.ignicaoLigada != null && <> · ignição {v.ignicaoLigada ? "ligada" : "desligada"}</>} · às {hora(v.ultimaPosicaoEm)}</p>
                 <p>Está agora: <strong>{v.localAtual ?? "ver no mapa"}</strong></p>
                 <div className="flex flex-wrap gap-2 pt-1">
                   {v.mapaAtual && <Button asChild size="sm" variant="outline"><a href={v.mapaAtual} target="_blank" rel="noreferrer">Abrir no Maps</a></Button>}
