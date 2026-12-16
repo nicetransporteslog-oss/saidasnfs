@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import {
   AlertTriangle,
   ArrowDown,
@@ -8,6 +9,7 @@ import {
   MapPin,
   Navigation,
   Pencil,
+  RefreshCw,
   RotateCcw,
   Search,
   Truck,
@@ -39,6 +41,11 @@ import {
   type EditorEndereco,
 } from "@/lib/enderecos-editor";
 import { formatarPlaca, type Viagem } from "@/lib/viagens";
+import {
+  buscarCobliRoteirizacao,
+  type CobliResposta,
+  type CobliResumoPlaca,
+} from "@/lib/cobli.functions";
 
 type Props = {
   enderecos: EnderecoEntrega[];
@@ -46,6 +53,104 @@ type Props = {
   onSalvarEndereco: (endereco: EnderecoEntrega) => void;
   onIrParaEnderecos: () => void;
 };
+
+
+function formatarHoraCobli(valor: string | null): string {
+  if (!valor) return "--:--";
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(valor) && !/[zZ]|[+-]\d{2}:?\d{2}$/.test(valor)) {
+    return valor.slice(11, 16);
+  }
+  const data = new Date(valor);
+  if (Number.isNaN(data.getTime())) return "--:--";
+  return new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(data);
+}
+
+function formatarDuracaoCobli(segundos: number | null): string {
+  if (segundos == null) return "--";
+  const total = Math.max(0, Math.round(segundos));
+  if (total < 60) return `${total}s`;
+  if (total < 3600) return `${Math.round(total / 60)} min`;
+  return `${Math.floor(total / 3600)}h${String(Math.round((total % 3600) / 60)).padStart(2, "0")}`;
+}
+
+function formatarDistanciaCobli(metros: number | null, texto: string | null): string {
+  if (texto) return texto;
+  if (metros == null) return "--";
+  if (metros < 1000) return `${Math.round(metros)} m`;
+  return `${(metros / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} km`;
+}
+
+function CaixaCobli({
+  resumo,
+  carregando,
+  configurado,
+  erro,
+  temEndereco,
+  onAtualizar,
+}: {
+  resumo: CobliResumoPlaca | undefined;
+  carregando: boolean;
+  configurado: boolean | undefined;
+  erro: string | null;
+  temEndereco: boolean;
+  onAtualizar: () => void;
+}) {
+  return (
+    <div className="mt-3 rounded-xl border border-emerald-100 bg-emerald-50 px-3.5 py-2.5 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-black text-emerald-900">Cobli — paradas e chegada</p>
+        <Button type="button" size="sm" variant="outline" className="h-7 gap-1.5 bg-white" disabled={carregando} onClick={onAtualizar}>
+          <RefreshCw className="h-3.5 w-3.5" />
+          {carregando ? "Atualizando..." : "Atualizar Cobli"}
+        </Button>
+      </div>
+      {carregando && !resumo ? (
+        <p className="mt-1 text-emerald-900">Carregando paradas e tempo de chegada da Cobli...</p>
+      ) : erro ? (
+        <p className="mt-1 font-bold text-red-700">{erro}</p>
+      ) : configurado === false ? (
+        <p className="mt-1 text-emerald-900">Chave da Cobli não configurada na Vercel (COBLI_API_KEY). Depois de salvar a chave e fazer um novo deploy, toque em Atualizar Cobli.</p>
+      ) : !resumo ? (
+        <p className="mt-1 text-emerald-900">Aguardando a Cobli...</p>
+      ) : !resumo.encontrado ? (
+        <p className="mt-1 font-bold text-emerald-900">Placa não encontrada na Cobli.</p>
+      ) : (
+        <div className="mt-1 space-y-0.5 text-emerald-950">
+          <p>
+            <strong>{resumo.andando ? `Andando${resumo.velocidadeKmh != null ? ` a ${resumo.velocidadeKmh} km/h` : ""}` : "Parado"}</strong>
+            {resumo.ignicaoLigada != null && <> · ignição {resumo.ignicaoLigada ? "ligada" : "desligada"}</>}
+            {" "}· última posição às {formatarHoraCobli(resumo.ultimaPosicaoEm)}
+          </p>
+          <p>
+            Paradas hoje: <strong>{resumo.paradasHoje ?? "--"}</strong>
+            {resumo.ultimaParada && (
+              <> · última parada: {formatarDuracaoCobli(resumo.ultimaParada.duracaoSegundos)}
+                {" "}({formatarHoraCobli(resumo.ultimaParada.inicioEm)}–{formatarHoraCobli(resumo.ultimaParada.fimEm)})
+                {resumo.ultimaParada.local && <> · {resumo.ultimaParada.local}</>}
+              </>
+            )}
+          </p>
+          <p>
+            {resumo.chegada ? (
+              <>Chegada estimada à próxima entrega: <strong>{formatarHoraCobli(resumo.chegada.chegadaEm)}</strong>
+                {" "}· {resumo.chegada.textoDuracao ?? formatarDuracaoCobli(resumo.chegada.duracaoSegundos)} de viagem
+                {" "}· {formatarDistanciaCobli(resumo.chegada.distanciaMetros, resumo.chegada.textoDistancia)}
+              </>
+            ) : temEndereco ? (
+              <>Chegada estimada à próxima entrega: sem retorno da Cobli agora.</>
+            ) : (
+              <>Chegada estimada à próxima entrega: complete o endereço da primeira parada para calcular.</>
+            )}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onIrParaEnderecos }: Props) {
   const [placa, setPlaca] = useState<string>(() =>
@@ -221,6 +326,52 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
   const placasComEndereco = PLACAS_ROTEIRIZACAO.filter((item) => (contagemPorPlaca.get(item) ?? 0) > 0).length;
   const incompletos = useMemo(() => ordenadas.filter(enderecoIncompleto).length, [ordenadas]);
 
+
+  const buscarCobli = useServerFn(buscarCobliRoteirizacao);
+  const [cobli, setCobli] = useState<CobliResposta | null>(null);
+  const [cobliCarregando, setCobliCarregando] = useState(false);
+  const [cobliErroTela, setCobliErroTela] = useState<string | null>(null);
+  const cobliPedidos = useMemo(
+    () =>
+      rotasPorCaminhao.map((rota) => {
+        const primeira = rota.paradas[0];
+        const endereco =
+          primeira && !enderecoIncompleto(primeira)
+            ? [
+                primeira.endereco,
+                primeira.bairro,
+                [primeira.cidade, primeira.uf].filter(Boolean).join("/"),
+                primeira.cep ? `CEP ${primeira.cep}` : "",
+              ]
+                .filter(Boolean)
+                .join(", ")
+            : "";
+        return { placa: rota.placa, endereco };
+      }),
+    [rotasPorCaminhao],
+  );
+  const cobliChave = cobliPedidos.map((item) => `${item.placa}|${item.endereco}`).join(";;");
+  const cobliBuscaFeita = useRef("");
+  const atualizarCobli = async () => {
+    if (!cobliPedidos.length) return;
+    setCobliCarregando(true);
+    setCobliErroTela(null);
+    try {
+      setCobli(await buscarCobli({ data: { itens: cobliPedidos } }));
+    } catch {
+      setCobliErroTela("Não consegui falar com a Cobli agora. Toque em Atualizar Cobli para tentar de novo.");
+    } finally {
+      setCobliCarregando(false);
+    }
+  };
+  useEffect(() => {
+    if (!cobliPedidos.length || cobliBuscaFeita.current === cobliChave) return;
+    cobliBuscaFeita.current = cobliChave;
+    void atualizarCobli();
+    // Busca uma vez ao montar (e se as rotas de hoje mudarem), sem polling.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cobliChave]);
+
   const salvarOrdem = (ids: string[]) => {
     const nova = { ...ordemRotas, [placa]: ids };
     setOrdemRotas(nova);
@@ -341,6 +492,14 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
                 <span className="rounded-xl border border-blue-100 bg-blue-50 px-3.5 py-2.5">Tempo de entrega: ~{Math.floor((rota.paradas.length * 90 + 60) / 60)}h{String((rota.paradas.length * 90 + 60) % 60).padStart(2, "0")} (com 1h de almoço) · última às {horarioEstimado(rota.paradas.length - 1)}</span>
                 <span className="rounded-xl border border-blue-100 bg-blue-50 px-3.5 py-2.5">Retorno à base: ~1h30 · chegada estimada às {horarioEstimado(rota.paradas.length)}</span>
               </div>
+              <CaixaCobli
+                resumo={cobli?.itens.find((item) => item.placa === rota.placa)}
+                carregando={cobliCarregando}
+                configurado={cobli?.configurado}
+                erro={cobliErroTela ?? cobli?.erro ?? null}
+                temEndereco={!!cobliPedidos.find((item) => item.placa === rota.placa)?.endereco}
+                onAtualizar={() => void atualizarCobli()}
+              />
               <ol className="mt-2 space-y-1">
                 {rota.paradas.map((parada, indice) => {
                   const horario = horarioEstimado(indice);

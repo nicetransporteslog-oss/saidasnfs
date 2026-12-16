@@ -1,0 +1,246 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+/**
+ * Cobli na Roteirização (paradas de hoje e tempo de chegada).
+ *
+ * A chave fica só no servidor, na variável COBLI_API_KEY da Vercel.
+ * Nunca coloque a chave neste arquivo: o repositório é público.
+ * A resposta para a tela não leva coordenadas brutas, só o resumo.
+ */
+
+export type CobliChegada = {
+  distanciaMetros: number | null;
+  duracaoSegundos: number | null;
+  textoDistancia: string | null;
+  textoDuracao: string | null;
+  chegadaEm: string | null;
+};
+
+export type CobliUltimaParada = {
+  duracaoSegundos: number | null;
+  local: string | null;
+  inicioEm: string | null;
+  fimEm: string | null;
+};
+
+export type CobliResumoPlaca = {
+  placa: string;
+  encontrado: boolean;
+  andando: boolean | null;
+  velocidadeKmh: number | null;
+  ignicaoLigada: boolean | null;
+  ultimaPosicaoEm: string | null;
+  paradasHoje: number | null;
+  ultimaParada: CobliUltimaParada | null;
+  chegada: CobliChegada | null;
+};
+
+export type CobliResposta = {
+  configurado: boolean;
+  erro: string | null;
+  atualizadoEm: string;
+  itens: CobliResumoPlaca[];
+};
+
+type ItemPedido = { placa: string; endereco: string };
+
+const BASE_COBLI = "https://api.cobli.co";
+
+function normalizarPlaca(valor: unknown): string {
+  return String(valor ?? "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "");
+}
+
+function numeroOuNulo(valor: unknown): number | null {
+  const numero = typeof valor === "number" ? valor : Number(valor);
+  return Number.isFinite(numero) ? numero : null;
+}
+
+function textoLimpo(valor: unknown, limite = 140): string | null {
+  const texto = String(valor ?? "")
+    .replace(/^[\s"'[\]]+|[\s"'[\]]+$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return texto ? texto.slice(0, limite) : null;
+}
+
+function hojeSaoPaulo(): string {
+  const partes = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const parte = (tipo: string) => partes.find((p) => p.type === tipo)?.value ?? "";
+  return `${parte("year")}-${parte("month")}-${parte("day")}`;
+}
+
+async function buscarCobli(chave: string, caminho: string): Promise<any> {
+  const controle = new AbortController();
+  const relogio = setTimeout(() => controle.abort(), 20000);
+  try {
+    const resposta = await fetch(`${BASE_COBLI}${caminho}`, {
+      headers: { Accept: "application/json", "cobli-api-key": chave },
+      redirect: "error",
+      signal: controle.signal,
+    });
+    if (!resposta.ok) {
+      throw new Error(`Cobli respondeu ${resposta.status}`);
+    }
+    return await resposta.json();
+  } finally {
+    clearTimeout(relogio);
+  }
+}
+
+function resumoVazio(placa: string): CobliResumoPlaca {
+  return {
+    placa,
+    encontrado: false,
+    andando: null,
+    velocidadeKmh: null,
+    ignicaoLigada: null,
+    ultimaPosicaoEm: null,
+    paradasHoje: null,
+    ultimaParada: null,
+    chegada: null,
+  };
+}
+
+export const buscarCobliRoteirizacao = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((dados: { itens: ItemPedido[] }) => {
+    const itens = Array.isArray(dados?.itens) ? dados.itens : [];
+    return {
+      itens: itens.slice(0, 30).map((item) => ({
+        placa: String(item?.placa ?? "").slice(0, 20),
+        endereco: String(item?.endereco ?? "").slice(0, 300),
+      })),
+    };
+  })
+  .handler(async ({ data }): Promise<CobliResposta> => {
+    const atualizadoEm = new Date().toISOString();
+    const chave = process.env.COBLI_API_KEY?.trim();
+    if (!chave) {
+      return {
+        configurado: false,
+        erro: null,
+        atualizadoEm,
+        itens: data.itens.map((item) => resumoVazio(item.placa)),
+      };
+    }
+
+    try {
+      const dia = hojeSaoPaulo();
+      const consultaParadas = new URLSearchParams({
+        startDate: `${dia}T00:00:00`,
+        endDate: `${dia}T23:59:59`,
+        limit: "2000",
+      });
+      const [dispositivos, trajetos] = await Promise.all([
+        buscarCobli(chave, "/herbie-1.1/dash/device"),
+        buscarCobli(chave, `/public/v1/paths?${consultaParadas.toString()}`).catch(() => null),
+      ]);
+
+      const porPlaca = new Map<string, any>();
+      for (const dispositivo of dispositivos?.devices ?? []) {
+        const placa = normalizarPlaca(dispositivo?.vehicle?.license_plate);
+        if (placa && !porPlaca.has(placa)) porPlaca.set(placa, dispositivo);
+      }
+
+      // Parada de hoje: linha sem distância percorrida e com tempo parado.
+      const paradasPorPlaca = new Map<string, any[]>();
+      for (const linha of trajetos?.data ?? []) {
+        if (linha?.distance_in_meters != null) continue;
+        if (!(numeroOuNulo(linha?.idle_time_duration) ?? 0)) continue;
+        const placa = normalizarPlaca(linha?.vehicle?.license_plate);
+        if (!placa) continue;
+        const lista = paradasPorPlaca.get(placa) ?? [];
+        lista.push(linha);
+        paradasPorPlaca.set(placa, lista);
+      }
+
+      const itens = await Promise.all(
+        data.itens.map(async (item): Promise<CobliResumoPlaca> => {
+          const placaNormalizada = normalizarPlaca(item.placa);
+          const dispositivo = porPlaca.get(placaNormalizada);
+          if (!dispositivo) return resumoVazio(item.placa);
+
+          const ultima = dispositivo.last_location ?? {};
+          const velocidade = numeroOuNulo(ultima.speed);
+          const tempo = numeroOuNulo(ultima.time);
+          const paradas = (paradasPorPlaca.get(placaNormalizada) ?? []).sort((a, b) =>
+            String(a?.start_address?.date ?? "").localeCompare(String(b?.start_address?.date ?? "")),
+          );
+          const ultimaParadaBruta = paradas.at(-1);
+
+          let chegada: CobliChegada | null = null;
+          const endereco = item.endereco.trim();
+          const esn = String(dispositivo.esn ?? "").trim();
+          if (endereco && esn) {
+            try {
+              const consulta = new URLSearchParams({ address: endereco });
+              const eta = await buscarCobli(
+                chave,
+                `/herbie-1.1/dash/device/${encodeURIComponent(esn)}/eta?${consulta.toString()}`,
+              );
+              const duracao =
+                numeroOuNulo(eta?.duration_in_traffic?.value) ??
+                numeroOuNulo(eta?.duration?.value);
+              if (eta?.status === "OK" || duracao != null) {
+                chegada = {
+                  distanciaMetros: numeroOuNulo(eta?.distance?.value),
+                  duracaoSegundos: duracao,
+                  textoDistancia: textoLimpo(eta?.distance?.text, 40),
+                  textoDuracao: textoLimpo(
+                    eta?.duration_in_traffic?.text ?? eta?.duration?.text,
+                    40,
+                  ),
+                  chegadaEm:
+                    duracao != null
+                      ? new Date(Date.now() + duracao * 1000).toISOString()
+                      : null,
+                };
+              }
+            } catch {
+              chegada = null;
+            }
+          }
+
+          return {
+            placa: item.placa,
+            encontrado: true,
+            andando: velocidade != null ? velocidade >= 5 : null,
+            velocidadeKmh: velocidade != null ? Math.round(velocidade) : null,
+            ignicaoLigada:
+              typeof ultima.ignition_on === "boolean" ? ultima.ignition_on : null,
+            ultimaPosicaoEm:
+              tempo != null ? new Date(tempo * 1000).toISOString() : null,
+            paradasHoje: trajetos ? paradas.length : null,
+            ultimaParada: ultimaParadaBruta
+              ? {
+                  duracaoSegundos:
+                    numeroOuNulo(ultimaParadaBruta.idle_time_duration) ??
+                    numeroOuNulo(ultimaParadaBruta.duration_in_seconds),
+                  local: textoLimpo(ultimaParadaBruta.geofence_name),
+                  inicioEm: textoLimpo(ultimaParadaBruta.start_address?.date, 40),
+                  fimEm: textoLimpo(ultimaParadaBruta.end_address?.date, 40),
+                }
+              : null,
+            chegada,
+          };
+        }),
+      );
+
+      return { configurado: true, erro: null, atualizadoEm, itens };
+    } catch {
+      return {
+        configurado: true,
+        erro: "Não consegui falar com a Cobli agora. Toque em Atualizar Cobli para tentar de novo.",
+        atualizadoEm,
+        itens: data.itens.map((item) => resumoVazio(item.placa)),
+      };
+    }
+  });
