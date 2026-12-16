@@ -301,7 +301,7 @@ export const buscarCobliRoteirizacao = createServerFn({ method: "POST" })
             const localNorm = local.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
             const ehBase = /BEIRA RIO|HERA|NICE/.test(localNorm);
             const ehEntrega = !ehBase && tokensEndereco.some((tok) => localNorm.includes(tok));
-            const rotulo = ehBase ? "na base" : ehEntrega ? "no endereço de entrega" : local ? `em ${local}` : "em parada";
+            const rotulo = ehBase ? "na Hera" : ehEntrega ? "no endereço de entrega" : local ? `em ${local}` : "em parada";
             if (local) {
               alertas.push({ tipo: "entrada", texto: `Entrou ${rotulo}`, horaEm: textoLimpo(parada.start_address?.date, 40) });
               if (parada.end_address?.date) alertas.push({ tipo: "saida", texto: `Saiu ${rotulo}`, horaEm: textoLimpo(parada.end_address.date, 40) });

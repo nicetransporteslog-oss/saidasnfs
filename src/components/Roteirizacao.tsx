@@ -472,11 +472,11 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
         <div className="cartao-azul-cabecalho">
           <div className="min-w-0">
             <p className="font-display text-sm font-black uppercase tracking-wide">Link de cada caminhão</p>
-            <p className="text-xs text-muted-foreground">Entregas de hoje dos Registros, por veículo. Rota no Google Maps saindo da base {ORIGEM_ROTA}, com horário estimado até as 18:00</p>
+            <p className="text-xs text-muted-foreground">Entregas de hoje dos Registros, por veículo. Rota no Google Maps saindo da Hera {ORIGEM_ROTA}, com horário estimado até as 18:00</p>
           </div>
           <label className="flex items-center gap-1.5 text-[11px] font-bold">
-            Saída da base
-            <Input type="time" value={horaSaida} onChange={(e) => setHoraSaida(e.target.value)} className="h-8 w-28" aria-label="Horário de saída da base" />
+            Saída da Hera
+            <Input type="time" value={horaSaida} onChange={(e) => setHoraSaida(e.target.value)} className="h-8 w-28" aria-label="Horário de saída da Hera" />
           </label>
         </div>
         <CardContent className="cartao-azul-corpo space-y-3">
@@ -521,7 +521,7 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
               </div>
               <div className="mt-3 grid gap-2 text-sm font-black sm:grid-cols-2">
                 <span className="rounded-xl border border-blue-100 bg-blue-50 px-3.5 py-2.5">Tempo de entrega: ~{Math.floor((rota.paradas.length * 90 + 60) / 60)}h{String((rota.paradas.length * 90 + 60) % 60).padStart(2, "0")} (com 1h de almoço) · última às {horarioEstimado(rota.paradas.length - 1)}</span>
-                <span className="rounded-xl border border-blue-100 bg-blue-50 px-3.5 py-2.5">Retorno à base: ~1h30 · chegada estimada às {horarioEstimado(rota.paradas.length)}</span>
+                <span className="rounded-xl border border-blue-100 bg-blue-50 px-3.5 py-2.5">Retorno à Hera: ~1h30 · chegada estimada às {horarioEstimado(rota.paradas.length)}</span>
               </div>
               <CaixaCobli
                 resumo={cobli?.itens.find((item) => item.placa === rota.placa)}
@@ -554,7 +554,7 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
               </ol>
             </div>
           ))}
-          <p className="text-[11px] text-muted-foreground">Horário estimado: cerca de 1h30 por cliente, a partir da saída da base às 10:00. Inclui 1 hora de almoço. Carga: HMT até 3.000 kg, ELO, FCV e FYQ até 6.000 kg, demais truck 14.000 kg. O Google Maps mostra o tempo real do trânsito ao abrir o link.</p>
+          <p className="text-[11px] text-muted-foreground">Horário estimado: cerca de 1h30 por cliente, a partir da saída da Hera às 10:00. Inclui 1 hora de almoço. Carga: HMT até 3.000 kg, ELO, FCV e FYQ até 6.000 kg, demais truck 14.000 kg. O Google Maps mostra o tempo real do trânsito ao abrir o link.</p>
         </CardContent>
       </Card>
 
