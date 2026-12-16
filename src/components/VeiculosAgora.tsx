@@ -45,7 +45,10 @@ export default function VeiculosAgora({ viagens, onIrRoteirizacao }: { viagens: 
       {erro && <Card><CardContent className="p-4 font-bold text-red-700">{erro}</CardContent></Card>}
       {carregando && !veiculos.length && <p className="py-8 text-center text-sm text-muted-foreground">Carregando veículos...</p>}
       <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
-        {veiculos.map((v) => {
+        {[...veiculos].sort((a, b) => {
+          const grupo = (x: VeiculoAgora) => /beira rio|jardim leika|hera/i.test(x.localAtual ?? "") ? 0 : x.andando ? 1 : 2;
+          return grupo(a) - grupo(b) || a.placa.localeCompare(b.placa);
+        }).map((v) => {
           const viagem = porPlaca.get(norm(v.placa));
           const motorista = viagem?.motorista || v.motorista || "Sem motorista";
           const ajudante = viagem?.ajudante || "Sem ajudante";
