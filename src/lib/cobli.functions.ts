@@ -387,7 +387,11 @@ export const listarVeiculosAgora = createServerFn({ method: "POST" }).handler(as
   if (!chave) return { configurado: false, erro: null, veiculos: [] };
   try {
     const dispositivos = await buscarCobli(chave, "/herbie-1.1/dash/device");
-    const lista = (dispositivos?.devices ?? []).filter((d: any) => textoLimpo(d?.vehicle?.license_plate, 30));
+    const ocultos = ["308", "AYR", "DLA", "HRF", "KWV", "GKB"];
+    const lista = (dispositivos?.devices ?? []).filter((d: any) => {
+      const placa = normalizarPlaca(d?.vehicle?.license_plate);
+      return placa && !ocultos.some((prefixo) => placa.startsWith(prefixo));
+    });
     const veiculos = await Promise.all(lista.map(async (d: any): Promise<VeiculoAgora> => {
       const ultima = d.last_location ?? {};
       const velocidade = numeroOuNulo(ultima.speed);
