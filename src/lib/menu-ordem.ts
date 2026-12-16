@@ -1,4 +1,4 @@
-export const ORDEM_MENU = ["dash", "novo", "perguntas", "lista", "certificados", "listas", "diretorio", "enderecos", "roteirizacao", "logs"];
+export const ORDEM_MENU = ["dash", "novo", "perguntas", "lista", "certificados", "roteirizacao", "diretorio", "logs", "listas", "enderecos"];
 
 export function normalizarOrdemMenu(valor: unknown): string[] {
   const itens = Array.isArray(valor) ? valor.filter((v): v is string => typeof v === "string" && ORDEM_MENU.includes(v)) : [];

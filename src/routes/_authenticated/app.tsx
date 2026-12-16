@@ -561,11 +561,11 @@ function App() {
     { valor: "perguntas", rotulo: "Por perguntas", Icone: MessagesSquare },
     { valor: "lista", rotulo: "Registros", Icone: ClipboardList },
     { valor: "certificados", rotulo: "Certificados", Icone: FileBadge },
-    { valor: "listas", rotulo: "Listas", Icone: Users },
-    { valor: "diretorio", rotulo: "Informações", Icone: Contact },
-    { valor: "enderecos", rotulo: "Endereços", Icone: MapIcon },
     { valor: "roteirizacao", rotulo: "Roteirização", Icone: RouteIcon },
+    { valor: "diretorio", rotulo: "Informações", Icone: Contact },
     { valor: "logs", rotulo: "Logs", Icone: ScrollText },
+    { valor: "listas", rotulo: "Listas", Icone: Users },
+    { valor: "enderecos", rotulo: "Endereços", Icone: MapIcon },
   ];
 
   return (
