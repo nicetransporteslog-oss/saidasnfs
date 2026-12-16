@@ -49,7 +49,7 @@ function Equipe() {
     <div className="mx-auto w-full max-w-[1920px] space-y-4 p-3 sm:p-5 lg:p-8">
       <Button asChild variant="ghost" size="sm"><Link to="/app"><ArrowLeft className="h-4 w-4" />Voltar</Link></Button>
       <h1 className="font-display text-3xl font-bold uppercase">Equipe</h1>
-      {q.error ? <Card><CardContent className="p-6 text-muted-foreground">Só administradores podem ver esta tela.</CardContent></Card> : <>
+      {q.error ? <Card><CardContent className="p-6 text-muted-foreground">{q.error instanceof Error ? q.error.message : "Só administradores podem ver esta tela."}</CardContent></Card> : <>
       <Card><CardHeader><CardTitle className="font-display uppercase">Adicionar pessoa</CardTitle></CardHeader>
         <CardContent>
           <form className="grid gap-3 md:grid-cols-4 xl:grid-cols-6" onSubmit={async (e) => {
