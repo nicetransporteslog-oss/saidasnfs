@@ -64,11 +64,21 @@ export async function unificarNomesNuvem() {
   return { viagens: resultado.alteradas.length, listas: resultado.listasAlteradas };
 }
 export async function meuPapel(): Promise<"admin" | "membro" | null> {
-  const { data: u } = await supabase.auth.getUser();
-  if (!u.user) return null;
-  const { data } = await supabase.from("user_roles").select("role").eq("user_id", u.user.id);
-  const r = (data ?? []).map((x) => x.role);
-  return r.includes("admin") ? "admin" : r.includes("membro") ? "membro" : null;
+  for (let tentativa = 0; tentativa < 3; tentativa++) {
+    const { data: sessao } = await supabase.auth.getSession();
+    const id = sessao.session?.user.id;
+    if (id) {
+      const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", id);
+      if (!error) {
+        const r = (data ?? []).map((x) => String(x.role).trim().toLowerCase());
+        if (r.includes("admin")) return "admin";
+        if (r.includes("membro") || r.includes("member")) return "membro";
+        if (tentativa === 2) return null;
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 800));
+  }
+  return null;
 }
 
 /** Certificados na nuvem (linha 3 de `listas`): histórico e sequência. */
