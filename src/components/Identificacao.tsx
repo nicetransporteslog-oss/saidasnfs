@@ -11,8 +11,8 @@ export function PlacaVeiculo({ texto, compacta = false, mini = false }: { texto:
   return (
     <span className="inline-flex min-w-0 align-middle">
       <span className={`inline-flex flex-col overflow-hidden rounded-md border-2 border-[#202020] bg-white text-center shadow-sm [container-type:inline-size] ${mini ? "min-w-[78px]" : compacta ? "min-w-[96px]" : "min-w-[112px]"}`}>
-        <span className={`flex items-center justify-between bg-primary text-primary-foreground ${mini ? "h-3 px-1" : "h-4 px-2"}`} style={{ fontSize: cabecalhoFonte, letterSpacing: "0.14em" }}>
-          <span>FROTA</span><span className="tracking-normal">🇧🇷</span>
+        <span className={`relative flex items-center justify-center bg-primary text-primary-foreground ${mini ? "h-3 px-1" : "h-4 px-2"}`} style={{ fontSize: cabecalhoFonte, letterSpacing: "0.14em" }}>
+          <span>FROTA</span><span className="absolute right-1 tracking-normal">🇧🇷</span>
         </span>
         <span className="px-1 font-mono font-black leading-tight text-[#111]" style={{ fontSize: numeroFonte, letterSpacing: espacamento, whiteSpace: "nowrap" }}>{placa}</span>
       </span>

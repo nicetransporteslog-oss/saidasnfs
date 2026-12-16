@@ -128,7 +128,7 @@ export function ListaSuspensa({
             <label key={o} className="flex items-start gap-2 text-sm">
               <Checkbox checked={sel.includes(o)} onCheckedChange={() => alternar(o)} className="mt-0.5" />
               <span className="min-w-0 flex-1">
-                <span className="block">{renderizar ? renderizar(o) : o}</span>
+                <span className={renderizar ? "flex justify-center" : "block"}>{renderizar ? renderizar(o) : o}</span>
                 {descricao?.(o) && <span className="block text-[11px] leading-snug text-muted-foreground">{descricao(o)}</span>}
               </span>
             </label>
