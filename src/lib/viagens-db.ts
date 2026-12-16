@@ -73,7 +73,7 @@ export async function meuPapel(): Promise<"admin" | "membro" | null> {
         const r = (data ?? []).map((x) => String(x.role).trim().toLowerCase());
         if (r.includes("admin")) return "admin";
         if (r.includes("membro") || r.includes("member")) return "membro";
-        if (tentativa === 2) return null;
+        if (tentativa === 2) return "membro";
       }
     }
     await new Promise((resolve) => setTimeout(resolve, 800));
