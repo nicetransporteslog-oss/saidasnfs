@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, carregarCatalogoNuvem, gravarCatalogoNuvem, meuPapel, unificarNomesNuvem, carregarDiretorioNuvem, gravarDiretorioNuvem } from "@/lib/viagens-db";
 import { lazy, Suspense, Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Contact, Route as RouteIcon, Scale, Printer, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle, ScanLine, Kanban, CalendarDays, ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronsLeft, ChevronsRight, Map as MapIcon, MessagesSquare, FileBadge, Bell } from "lucide-react";
+import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Contact, Route as RouteIcon, Scale, Printer, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle, ScanLine, Kanban, CalendarDays, ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronsLeft, ChevronsRight, Map as MapIcon, MessagesSquare, FileBadge, Bell, Truck } from "lucide-react";
 import { toast } from "sonner";
 import { normalizarOrdemMenu, ORDEM_MENU } from "@/lib/menu-ordem";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -295,7 +295,7 @@ function App() {
   const [indicadorPronto, setIndicadorPronto] = useState(false);
   const [ordemMenu, setOrdemMenu] = useState(ORDEM_MENU);
   useEffect(() => {
-    try { setOrdemMenu(normalizarOrdemMenu(JSON.parse(localStorage.getItem("nc-ordem-menu-v3") ?? "null"))); }
+    try { setOrdemMenu(normalizarOrdemMenu(JSON.parse(localStorage.getItem("nc-ordem-menu-v4") ?? "null"))); }
     catch { /* Usa a ordem padrão quando o armazenamento não está disponível. */ }
   }, []);
   const navTabsRef = useRef<HTMLDivElement>(null);
@@ -562,7 +562,7 @@ function App() {
     { valor: "perguntas", rotulo: "Por perguntas", Icone: MessagesSquare },
     { valor: "lista", rotulo: "Registros", Icone: ClipboardList },
     { valor: "roteirizacao", rotulo: "Roteirização", Icone: RouteIcon },
-    { valor: "veiculos-agora", rotulo: "Veículos agora", Icone: MapIcon },
+    { valor: "veiculos-agora", rotulo: "Veículos agora", Icone: Truck },
     { valor: "diretorio", rotulo: "Informações", Icone: Contact },
     { valor: "certificados", rotulo: "Certificados", Icone: FileBadge },
     { valor: "logs", rotulo: "Logs", Icone: ScrollText },
