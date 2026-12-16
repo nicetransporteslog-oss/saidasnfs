@@ -14,6 +14,7 @@ import {
   Trash2,
   Truck,
   Users,
+  MapPin,
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -85,6 +86,10 @@ const CAMPOS_INICIAIS: Record<TipoRegistro, Record<string, string>> = {
     codigoApp: "",
     idCobli: "",
     placa: "",
+    pix: "",
+    banco: "",
+    telefone: "",
+    endereco: "",
   },
   cartao: {
     placa: "",
@@ -391,6 +396,10 @@ export default function Diretorio({ dados, setDados }: Props) {
             motorista.codigoApp,
             motorista.idCobli,
             motorista.placa,
+            motorista.pix,
+            motorista.banco,
+            motorista.telefone,
+            motorista.endereco,
           ],
           busca,
         ),
@@ -407,9 +416,6 @@ export default function Diretorio({ dados, setDados }: Props) {
             cartao.senha,
             cartao.cartao,
             cartao.codigo,
-            cartao.motorista,
-            cartao.pix,
-            cartao.banco,
             cartao.valor,
           ],
           busca,
@@ -442,9 +448,9 @@ export default function Diretorio({ dados, setDados }: Props) {
 
   const placeholder =
     secao === "motoristas"
-      ? "Buscar motorista, CPF, CNH, placa ou código..."
+      ? "Buscar motorista, CPF, CNH, PIX, telefone ou endereço..."
       : secao === "cartoes"
-        ? "Buscar placa, motorista, cartão, PIX ou banco..."
+        ? "Buscar placa ou cartão..."
         : "Buscar pagador, banco, agência ou conta...";
 
   const abrirNovo = (tipo: TipoRegistro) =>
@@ -497,6 +503,10 @@ export default function Diretorio({ dados, setDados }: Props) {
         codigoApp: valor("codigoApp").toLocaleUpperCase("pt-BR"),
         idCobli: valor("idCobli").toLocaleUpperCase("pt-BR"),
         placa: formatarPlaca(valor("placa")),
+        pix: valor("pix"),
+        banco: valor("banco").toLocaleUpperCase("pt-BR"),
+        telefone: valor("telefone"),
+        endereco: valor("endereco"),
       };
       setDados((anterior) => ({
         ...anterior,
@@ -516,15 +526,15 @@ export default function Diretorio({ dados, setDados }: Props) {
         validade: valor("validade"),
         cartao: valor("cartao"),
         codigo: valor("codigo"),
-        motorista: valor("motorista"),
-        pix: valor("pix"),
-        banco: valor("banco").toLocaleUpperCase("pt-BR"),
+        motorista: "",
+        pix: "",
+        banco: "",
         valor: valorMonetario(v["valor"]),
       };
       setDados((anterior) => ({ ...anterior, cartoes: upsert(anterior.cartoes, registro) }));
       void registrarLog(
         editando ? "Editou veículo/cartão" : "Adicionou veículo/cartão",
-        `${registro.placa}${registro.motorista ? ` · ${registro.motorista}` : ""}`,
+        registro.placa,
       );
       toast.success(editando ? "Veículo/cartão atualizado" : "Veículo/cartão adicionado");
     } else if (formulario.tipo === "pix") {
@@ -571,7 +581,7 @@ export default function Diretorio({ dados, setDados }: Props) {
   const exportar = () => {
     if (secao === "motoristas") {
       baixarCsv("motoristas", [
-        ["Nome", "CPF", "CNH", "Validade CNH", "Código do app", "ID Cobli", "Placa"],
+        ["Nome", "CPF", "CNH", "Validade CNH", "Código do app", "ID Cobli", "Placa", "PIX", "Banco", "Telefone", "Endereço"],
         ...motoristas.map((motorista) => [
           motorista.nome,
           formatarDocumento(motorista.cpf),
@@ -580,32 +590,22 @@ export default function Diretorio({ dados, setDados }: Props) {
           motorista.codigoApp,
           motorista.idCobli,
           formatarPlaca(motorista.placa),
+          motorista.pix,
+          motorista.banco,
+          motorista.telefone,
+          motorista.endereco,
         ]),
       ]);
     } else if (secao === "cartoes") {
       baixarCsv("veiculos-cartoes", [
-        ["Placa", "Senha", "Validade", "Cartão", "Código", "Motorista", "PIX", "Banco", "Valor"],
+        ["Placa", "Senha", "Validade", "Cartão", "Código", "Valor"],
         ...cartoes.map((cartao) => [
           cartao.placa,
           cartao.senha,
           cartao.validade,
           cartao.cartao,
           cartao.codigo,
-          cartao.motorista,
-          cartao.pix,
-          cartao.banco,
           cartao.valor,
-        ]),
-        ...pixMotoristas.map((pix) => [
-          "",
-          "",
-          "",
-          "",
-          "",
-          pix.nome,
-          pix.pix,
-          pix.banco,
-          pix.valor,
         ]),
       ]);
       toast.info("O CSV de cartões inclui senhas e números completos.");
@@ -625,7 +625,7 @@ export default function Diretorio({ dados, setDados }: Props) {
 
   const nenhumResultado =
     (secao === "motoristas" && motoristas.length === 0) ||
-    (secao === "cartoes" && cartoes.length === 0 && pixMotoristas.length === 0) ||
+    (secao === "cartoes" && cartoes.length === 0) ||
     (secao === "fornecedores" && fornecedores.length === 0);
 
   const camposFormulario = () => {
@@ -661,6 +661,10 @@ export default function Diretorio({ dados, setDados }: Props) {
           {campo("placa", "Placa", { placeholder: "ABC-1D23" })}
           {campo("codigoApp", "Código do app", { placeholder: "Ex.: J2H4YL" })}
           {campo("idCobli", "ID Cobli", { placeholder: "Ex.: UD15" })}
+          {campo("pix", "PIX", { placeholder: "Chave PIX", className: "sm:col-span-2" })}
+          {campo("banco", "Banco do PIX", { placeholder: "Banco" })}
+          {campo("telefone", "Telefone", { placeholder: "(11) 90000-0000", inputMode: "tel" })}
+          {campo("endereco", "Endereço", { placeholder: "Rua, número, bairro, cidade - UF", className: "sm:col-span-2" })}
         </>
       );
     }
@@ -669,14 +673,11 @@ export default function Diretorio({ dados, setDados }: Props) {
       return (
         <>
           {campo("placa", "Placa", { placeholder: "ABC-1D23" })}
-          {campo("motorista", "Motorista", { placeholder: "Nome do motorista" })}
           {campo("senha", "Senha do cartão", { placeholder: "Senha" })}
           {campo("validade", "Validade", { placeholder: "dd/mm/aaaa" })}
           {campo("cartao", "Número do cartão", { placeholder: "0000 0000 0000 0000", className: "sm:col-span-2" })}
           {campo("codigo", "Código", { placeholder: "Código do cartão" })}
           {campo("valor", "Valor", { placeholder: "0,00", inputMode: "decimal" })}
-          {campo("pix", "PIX", { placeholder: "Chave PIX", className: "sm:col-span-2" })}
-          {campo("banco", "Banco", { placeholder: "Banco" })}
         </>
       );
     }
@@ -773,7 +774,7 @@ export default function Diretorio({ dados, setDados }: Props) {
                   {dados.cartoes.length}
                 </span>
                 <span className="pb-0.5 text-[10px] font-bold text-muted-foreground">
-                  + {dados.pix.length} PIX
+                  cartões
                 </span>
               </span>
               <span
@@ -918,16 +919,6 @@ export default function Diretorio({ dados, setDados }: Props) {
                     <Plus className="h-3.5 w-3.5" />
                     Novo veículo/cartão
                   </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="h-8 gap-1.5"
-                    onClick={() => abrirNovo("pix")}
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    Novo PIX
-                  </Button>
                 </>
               )}
               {secao === "fornecedores" && (
@@ -952,7 +943,7 @@ export default function Diretorio({ dados, setDados }: Props) {
 
           {secao === "motoristas" && motoristas.length > 0 && (
             <div className="overflow-x-auto rounded-lg border border-border/70">
-              <table className="w-full min-w-[1040px] border-separate border-spacing-0 text-xs">
+              <table className="w-full min-w-[1500px] border-separate border-spacing-0 text-xs">
                 <thead className="bg-muted/40 text-muted-foreground">
                   <tr>
                     <th className="px-2.5 py-2 text-left font-bold">Motorista</th>
@@ -960,6 +951,9 @@ export default function Diretorio({ dados, setDados }: Props) {
                     <th className="px-2.5 py-2 text-left font-bold">CNH</th>
                     <th className="px-2.5 py-2 text-left font-bold">Validade da CNH</th>
                     <th className="px-2.5 py-2 text-left font-bold">Cobli</th>
+                    <th className="px-2.5 py-2 text-left font-bold">Telefone</th>
+                    <th className="px-2.5 py-2 text-left font-bold">PIX</th>
+                    <th className="px-2.5 py-2 text-left font-bold">Endereço</th>
                     <th className="px-2.5 py-2 text-right font-bold">Ações</th>
                   </tr>
                 </thead>
@@ -1008,6 +1002,31 @@ export default function Diretorio({ dados, setDados }: Props) {
                       <td className="px-2.5 py-2 font-mono font-bold">
                         {motorista.idCobli || "—"}
                       </td>
+                      <td className="px-2.5 py-2">
+                        <ValorTabela valor={motorista.telefone} exibir={motorista.telefone} rotulo="Telefone" />
+                      </td>
+                      <td className="px-2.5 py-2">
+                        <ValorTabela
+                          valor={motorista.pix}
+                          exibir={mostrarSensiveis ? motorista.pix : mascararPix(motorista.pix)}
+                          rotulo="PIX"
+                        />
+                        {motorista.banco && <p className="text-[10px] text-muted-foreground">{motorista.banco}</p>}
+                      </td>
+                      <td className="px-2.5 py-2">
+                        {motorista.endereco ? (
+                          <a
+                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(motorista.endereco)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 font-bold text-primary underline"
+                            title="Abrir endereço no Maps"
+                          >
+                            <MapPin className="h-3.5 w-3.5 shrink-0" />
+                            {motorista.endereco}
+                          </a>
+                        ) : "—"}
+                      </td>
                       <td className="px-2.5 py-2 text-right">
                         <AcoesRegistro
                           rotulo="motorista"
@@ -1031,14 +1050,9 @@ export default function Diretorio({ dados, setDados }: Props) {
                       key={cartao.id}
                       className="rounded-xl border-2 border-border/60 bg-muted/15 p-3"
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <PlacaVeiculo texto={cartao.placa} compacta />
-                          <p className="mt-1 truncate text-sm font-bold" title={cartao.motorista}>
-                            {cartao.motorista || "Motorista não informado"}
-                          </p>
-                        </div>
-                        <div className="flex shrink-0 items-start gap-0.5">
+                      <div className="relative flex items-start justify-center">
+                        <PlacaVeiculo texto={cartao.placa} compacta />
+                        <div className="absolute right-0 top-0 flex shrink-0 items-start gap-0.5">
                           <StatusValidade data={cartao.validade} />
                           <AcoesRegistro
                             rotulo="veículo/cartão"
@@ -1047,7 +1061,7 @@ export default function Diretorio({ dados, setDados }: Props) {
                               excluir(
                                 "cartao",
                                 cartao.id,
-                                `${cartao.placa}${cartao.motorista ? ` · ${cartao.motorista}` : ""}`,
+                                cartao.placa,
                               )
                             }
                           />
@@ -1083,18 +1097,6 @@ export default function Diretorio({ dados, setDados }: Props) {
                           exibir={dinheiro(cartao.valor) || "—"}
                           copiavel={false}
                         />
-                        <Campo
-                          rotulo="PIX"
-                          className="col-span-2"
-                          valor={cartao.pix}
-                          exibir={mostrarSensiveis ? cartao.pix : mascararPix(cartao.pix)}
-                        />
-                        <Campo
-                          rotulo="Banco"
-                          valor={cartao.banco}
-                          exibir={cartao.banco || "—"}
-                          copiavel={false}
-                        />
                       </dl>
 
                       <Button
@@ -1114,66 +1116,6 @@ export default function Diretorio({ dados, setDados }: Props) {
                 </div>
               )}
 
-              {pixMotoristas.length > 0 && (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <p className="font-display text-sm font-black uppercase tracking-wide">
-                        PIX sem cartão vinculado
-                      </p>
-                      <p className="text-[11px] text-muted-foreground">
-                        Motoristas que aparecem no relatório sem placa/cartão correspondente
-                      </p>
-                    </div>
-                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
-                      {pixMotoristas.length}
-                    </span>
-                  </div>
-                  <div className="overflow-x-auto rounded-lg border border-border/70">
-                    <table className="w-full min-w-[820px] border-separate border-spacing-0 text-xs">
-                      <thead className="bg-muted/40 text-muted-foreground">
-                        <tr>
-                          <th className="px-2.5 py-2 text-left font-bold">Motorista</th>
-                          <th className="px-2.5 py-2 text-left font-bold">PIX</th>
-                          <th className="px-2.5 py-2 text-left font-bold">Banco</th>
-                          <th className="px-2.5 py-2 text-left font-bold">Valor</th>
-                          <th className="px-2.5 py-2 text-right font-bold">Ações</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {pixMotoristas.map((pix) => (
-                          <tr
-                            key={pix.id}
-                            className="border-t border-border/50 odd:bg-background/40 hover:bg-primary/5"
-                          >
-                            <td className="px-2.5 py-2 font-bold">{pix.nome || "—"}</td>
-                            <td className="px-2.5 py-2">
-                              <ValorTabela
-                                valor={pix.pix}
-                                exibir={mostrarSensiveis ? pix.pix : mascararPix(pix.pix)}
-                                rotulo="PIX"
-                              />
-                            </td>
-                            <td className="px-2.5 py-2">{pix.banco || "—"}</td>
-                            <td className="px-2.5 py-2 font-mono font-bold">
-                              {dinheiro(pix.valor) || "—"}
-                            </td>
-                            <td className="px-2.5 py-2 text-right">
-                              <AcoesRegistro
-                                rotulo="PIX"
-                                aoEditar={() => abrirEdicao("pix", pix)}
-                                aoExcluir={() =>
-                                  excluir("pix", pix.id, pix.nome || pix.pix || "PIX")
-                                }
-                              />
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
             </div>
           )}
 

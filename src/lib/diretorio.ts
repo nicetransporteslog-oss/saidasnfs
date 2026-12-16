@@ -16,6 +16,10 @@ export type MotoristaCadastro = {
   codigoApp: string;
   idCobli: string;
   placa: string;
+  pix: string;
+  banco: string;
+  telefone: string;
+  endereco: string;
 };
 
 export type CartaoVeiculo = {
@@ -131,36 +135,78 @@ export function normalizarDiretorio(bruto: unknown): DiretorioDados {
   const lista = <T>(valor: unknown, padrao: T[]): T[] =>
     Array.isArray(valor) ? (valor as T[]) : padrao;
 
+  const chaveNome = (nome: string) =>
+    nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleUpperCase("pt-BR").replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+  const motoristasBrutos = lista(fonte.motoristas, base.motoristas).map((motorista, indice) => ({
+    id: comId(motorista, "mot", indice),
+    nome: textoLimpo(motorista.nome),
+    cpf: somenteDigitos(motorista.cpf),
+    cnh: somenteDigitos(motorista.cnh),
+    validadeCnh: textoLimpo(motorista.validadeCnh),
+    codigoApp: textoLimpo(motorista.codigoApp).toLocaleUpperCase("pt-BR"),
+    idCobli: textoLimpo(motorista.idCobli).toLocaleUpperCase("pt-BR"),
+    placa: textoLimpo(motorista.placa).toLocaleUpperCase("pt-BR"),
+    pix: textoLimpo((motorista as MotoristaCadastro).pix),
+    banco: textoLimpo((motorista as MotoristaCadastro).banco).toLocaleUpperCase("pt-BR"),
+    telefone: textoLimpo((motorista as MotoristaCadastro).telefone),
+    endereco: textoLimpo((motorista as MotoristaCadastro).endereco),
+  }));
+  // Sem replicar nomes: junta cadastros com o mesmo nome, completando campos vazios.
+  const motoristas: MotoristaCadastro[] = [];
+  for (const motorista of motoristasBrutos) {
+    const existente = motoristas.find((item) => chaveNome(item.nome) === chaveNome(motorista.nome) && chaveNome(motorista.nome));
+    if (!existente) motoristas.push(motorista);
+    else for (const campo of ["cpf","cnh","validadeCnh","codigoApp","idCobli","placa","pix","banco","telefone","endereco"] as const)
+      if (!existente[campo] && motorista[campo]) existente[campo] = motorista[campo];
+  }
+  const acharMotorista = (nome: string) => {
+    const chave = chaveNome(nome);
+    if (!chave) return undefined;
+    const exato = motoristas.find((item) => chaveNome(item.nome) === chave);
+    if (exato) return exato;
+    const partes = chave.split(" ");
+    const candidatos = motoristas.filter((item) => {
+      const partesItem = chaveNome(item.nome).split(" ");
+      return partes.every((parte) => partesItem.includes(parte)) || partesItem.every((parte) => partes.includes(parte));
+    });
+    return candidatos.length === 1 ? candidatos[0] : undefined;
+  };
+  const cartoesBrutos = lista(fonte.cartoes, base.cartoes);
+  const pixBrutos = lista(fonte.pix, base.pix);
+  // PIX e nome saem dos cartões e vão para o motorista, sem duplicar quem já existe.
+  const migrarPix = (nomeBruto: unknown, pixBruto: unknown, bancoBruto: unknown) => {
+    const nome = textoLimpo(nomeBruto);
+    const pix = textoLimpo(pixBruto);
+    const banco = textoLimpo(bancoBruto).toLocaleUpperCase("pt-BR");
+    if (!nome && !pix) return;
+    let motorista = acharMotorista(nome);
+    if (!motorista && nome) {
+      motorista = { id: novoIdDiretorio("mot"), nome, cpf: "", cnh: "", validadeCnh: "", codigoApp: "", idCobli: "", placa: "", pix: "", banco: "", telefone: "", endereco: "" };
+      motoristas.push(motorista);
+    }
+    if (motorista) {
+      if (!motorista.pix && pix) motorista.pix = pix;
+      if (!motorista.banco && banco) motorista.banco = banco;
+    }
+  };
+  for (const cartao of cartoesBrutos) migrarPix(cartao.motorista, cartao.pix, cartao.banco);
+  for (const pix of pixBrutos) migrarPix(pix.nome, pix.pix, pix.banco);
+
   return {
-    motoristas: lista(fonte.motoristas, base.motoristas).map((motorista, indice) => ({
-      id: comId(motorista, "mot", indice),
-      nome: textoLimpo(motorista.nome),
-      cpf: somenteDigitos(motorista.cpf),
-      cnh: somenteDigitos(motorista.cnh),
-      validadeCnh: textoLimpo(motorista.validadeCnh),
-      codigoApp: textoLimpo(motorista.codigoApp).toLocaleUpperCase("pt-BR"),
-      idCobli: textoLimpo(motorista.idCobli).toLocaleUpperCase("pt-BR"),
-      placa: textoLimpo(motorista.placa).toLocaleUpperCase("pt-BR"),
-    })),
-    cartoes: lista(fonte.cartoes, base.cartoes).map((cartao, indice) => ({
+    motoristas,
+    cartoes: cartoesBrutos.map((cartao, indice) => ({
       id: comId(cartao, "car", indice),
       placa: textoLimpo(cartao.placa).toLocaleUpperCase("pt-BR"),
       senha: textoLimpo(cartao.senha),
       validade: textoLimpo(cartao.validade),
       cartao: textoLimpo(cartao.cartao),
       codigo: textoLimpo(cartao.codigo),
-      motorista: textoLimpo(cartao.motorista),
-      pix: textoLimpo(cartao.pix),
-      banco: textoLimpo(cartao.banco).toLocaleUpperCase("pt-BR"),
+      motorista: "",
+      pix: "",
+      banco: "",
       valor: numeroDoTexto(cartao.valor),
     })),
-    pix: lista(fonte.pix, base.pix).map((pix, indice) => ({
-      id: comId(pix, "pix", indice),
-      nome: textoLimpo(pix.nome),
-      pix: textoLimpo(pix.pix),
-      banco: textoLimpo(pix.banco).toLocaleUpperCase("pt-BR"),
-      valor: numeroDoTexto(pix.valor),
-    })),
+    pix: [],
     fornecedores: lista(fonte.fornecedores, base.fornecedores).map((fornecedor, indice) => ({
       id: comId(fornecedor, "for", indice),
       fornecedor: textoLimpo(fornecedor.fornecedor),
