@@ -310,11 +310,11 @@ export const buscarCobliRoteirizacao = createServerFn({ method: "POST" })
               alertas.push({ tipo: "parada", texto: `Parada acima de 30 min: ${Math.round(dur / 60)} min ${rotulo}`, horaEm: textoLimpo(parada.start_address?.date, 40) });
             }
           }
-          alertas.sort((a, b) => String(b.horaEm ?? "").localeCompare(String(a.horaEm ?? "")));
+          alertas.sort((a, b) => String(a.horaEm ?? "").localeCompare(String(b.horaEm ?? "")));
 
           return {
             placa: item.placa,
-            alertas: alertas.slice(0, 12),
+            alertas: alertas.slice(-12),
             encontrado: true,
             andando: velocidade != null ? velocidade >= 5 : null,
             velocidadeKmh: velocidade != null ? Math.round(velocidade) : null,

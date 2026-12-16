@@ -153,9 +153,9 @@ function CaixaCobli({
               </ul>
             </div>
           )}
-          <p>
+          <p className="mt-1.5 text-lg font-black text-blue-800">
             {resumo.chegada ? (
-              <>Chegada estimada à próxima entrega: <strong>{formatarHoraCobli(resumo.chegada.chegadaEm)}</strong>
+              <>Chegada estimada à próxima entrega: <span className="text-2xl">{formatarHoraCobli(resumo.chegada.chegadaEm)}</span>
                 {" "}· {resumo.chegada.textoDuracao ?? formatarDuracaoCobli(resumo.chegada.duracaoSegundos)} de viagem
                 {" "}· {formatarDistanciaCobli(resumo.chegada.distanciaMetros, resumo.chegada.textoDistancia)}
               </>
