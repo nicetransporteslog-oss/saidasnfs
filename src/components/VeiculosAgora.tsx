@@ -34,17 +34,17 @@ export default function VeiculosAgora({ viagens, onIrRoteirizacao }: { viagens: 
     if (p && !porPlaca.has(p)) porPlaca.set(p, v);
   }
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="font-display text-2xl font-black uppercase">Veículos agora</h2>
-          <p className="text-sm text-muted-foreground">Onde cada veículo está neste momento, pela Cobli.</p>
+          <h2 className="font-display text-xl font-black uppercase">Veículos agora</h2>
+          <p className="text-xs text-muted-foreground">Onde cada veículo está neste momento, pela Cobli.</p>
         </div>
         <Button type="button" variant="outline" disabled={carregando} onClick={() => void carregar()}>{carregando ? "Atualizando..." : "Atualizar"}</Button>
       </div>
       {erro && <Card><CardContent className="p-4 font-bold text-red-700">{erro}</CardContent></Card>}
       {carregando && !veiculos.length && <p className="py-8 text-center text-sm text-muted-foreground">Carregando veículos...</p>}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
         {veiculos.map((v) => {
           const viagem = porPlaca.get(norm(v.placa));
           const motorista = viagem?.motorista || v.motorista || "Sem motorista";
@@ -54,7 +54,7 @@ export default function VeiculosAgora({ viagens, onIrRoteirizacao }: { viagens: 
           const rotulo = naHera ? "Na Hera" : v.andando ? "Andando" : "Parado";
           return (
             <Card key={v.placa} className={`border-2 ${cor}`}>
-              <CardContent className="space-y-1.5 p-4">
+              <CardContent className="space-y-0.5 p-2 text-xs">
                 <div className="flex justify-center"><PlacaVeiculo texto={v.placa} /></div>
                 <p className="text-center font-black">{motorista}</p>
                 <p className="text-center text-sm text-muted-foreground">Ajudante: {ajudante}</p>
