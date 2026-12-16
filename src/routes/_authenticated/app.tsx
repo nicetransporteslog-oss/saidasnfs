@@ -562,7 +562,7 @@ function App() {
     { valor: "lista", rotulo: "Registros", Icone: ClipboardList },
     { valor: "certificados", rotulo: "Certificados", Icone: FileBadge },
     { valor: "listas", rotulo: "Listas", Icone: Users },
-    { valor: "diretorio", rotulo: "Diretório", Icone: Contact },
+    { valor: "diretorio", rotulo: "Informações", Icone: Contact },
     { valor: "enderecos", rotulo: "Endereços", Icone: MapIcon },
     { valor: "roteirizacao", rotulo: "Roteirização", Icone: RouteIcon },
     { valor: "logs", rotulo: "Logs", Icone: ScrollText },

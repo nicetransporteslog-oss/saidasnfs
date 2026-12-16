@@ -73,7 +73,7 @@ type Formulario = {
 const SECOES: Array<{ id: Secao; rotulo: string; Icone: typeof Users }> = [
   { id: "motoristas", rotulo: "Motoristas", Icone: Users },
   { id: "cartoes", rotulo: "Veículos e cartões", Icone: CreditCard },
-  { id: "fornecedores", rotulo: "Fornecedores", Icone: Building2 },
+  { id: "fornecedores", rotulo: "Pagador", Icone: Building2 },
 ];
 
 const CAMPOS_INICIAIS: Record<TipoRegistro, Record<string, string>> = {
@@ -445,7 +445,7 @@ export default function Diretorio({ dados, setDados }: Props) {
       ? "Buscar motorista, CPF, CNH, placa ou código..."
       : secao === "cartoes"
         ? "Buscar placa, motorista, cartão, PIX ou banco..."
-        : "Buscar fornecedor, banco, agência ou conta...";
+        : "Buscar pagador, banco, agência ou conta...";
 
   const abrirNovo = (tipo: TipoRegistro) =>
     setFormulario({ tipo, id: null, valores: { ...CAMPOS_INICIAIS[tipo] } });
@@ -544,7 +544,7 @@ export default function Diretorio({ dados, setDados }: Props) {
       toast.success(editando ? "PIX atualizado" : "PIX adicionado");
     } else {
       if (!valor("fornecedor") && !valor("conta")) {
-        toast.error("Informe o fornecedor ou a conta.");
+        toast.error("Informe o pagador ou a conta.");
         return;
       }
       const registro: FornecedorPagamento = {
@@ -559,10 +559,10 @@ export default function Diretorio({ dados, setDados }: Props) {
         fornecedores: upsert(anterior.fornecedores, registro),
       }));
       void registrarLog(
-        editando ? "Editou fornecedor" : "Adicionou fornecedor",
+        editando ? "Editou pagador" : "Adicionou pagador",
         registro.fornecedor || registro.conta,
       );
-      toast.success(editando ? "Fornecedor atualizado" : "Fornecedor adicionado");
+      toast.success(editando ? "Pagador atualizado" : "Pagador adicionado");
     }
 
     setFormulario(null);
@@ -611,7 +611,7 @@ export default function Diretorio({ dados, setDados }: Props) {
       toast.info("O CSV de cartões inclui senhas e números completos.");
     } else {
       baixarCsv("fornecedores", [
-        ["Fornecedor", "Banco", "Agência", "Conta corrente"],
+        ["Pagador", "Banco", "Agência", "Conta corrente"],
         ...fornecedores.map((fornecedor) => [
           fornecedor.fornecedor,
           fornecedor.banco,
@@ -694,7 +694,7 @@ export default function Diretorio({ dados, setDados }: Props) {
 
     return (
       <>
-        {campo("fornecedor", "Fornecedor", { placeholder: "Nome do fornecedor", className: "sm:col-span-2" })}
+        {campo("fornecedor", "Pagador", { placeholder: "Nome do pagador", className: "sm:col-span-2" })}
         {campo("banco", "Banco", { placeholder: "Ex.: SANTANDER - 33" })}
         {campo("agencia", "Agência", { placeholder: "Agência", inputMode: "numeric" })}
         {campo("conta", "Conta corrente", { placeholder: "Conta", className: "sm:col-span-2" })}
@@ -712,10 +712,10 @@ export default function Diretorio({ dados, setDados }: Props) {
         <div className="cartao-azul-cabecalho">
           <div className="min-w-0">
             <p className="font-display text-sm font-black uppercase tracking-wide">
-              Diretório da operação
+              Informações da operação
             </p>
             <p className="text-xs text-muted-foreground">
-              Motoristas, veículos/cartões e fornecedores em um só lugar
+              Motoristas, veículos/cartões e pagadores em um só lugar
             </p>
           </div>
           <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">
@@ -938,7 +938,7 @@ export default function Diretorio({ dados, setDados }: Props) {
                   onClick={() => abrirNovo("fornecedor")}
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  Novo fornecedor
+                  Novo pagador
                 </Button>
               )}
             </div>
@@ -1182,7 +1182,7 @@ export default function Diretorio({ dados, setDados }: Props) {
               <table className="w-full min-w-[860px] border-separate border-spacing-0 text-xs">
                 <thead className="bg-muted/40 text-muted-foreground">
                   <tr>
-                    <th className="px-2.5 py-2 text-left font-bold">Fornecedor</th>
+                    <th className="px-2.5 py-2 text-left font-bold">Pagador</th>
                     <th className="px-2.5 py-2 text-left font-bold">Banco</th>
                     <th className="px-2.5 py-2 text-left font-bold">Agência</th>
                     <th className="px-2.5 py-2 text-left font-bold">Conta corrente</th>
