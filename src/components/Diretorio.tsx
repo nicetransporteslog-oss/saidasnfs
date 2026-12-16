@@ -794,7 +794,7 @@ export default function Diretorio({ dados, setDados }: Props) {
                   <Building2 className="h-4 w-4" />
                 </span>
                 <span className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-                  Fornecedores
+                  Pagador
                 </span>
               </span>
               <span className="mt-2 flex items-end gap-2">
@@ -1248,7 +1248,7 @@ export default function Diretorio({ dados, setDados }: Props) {
               <>
                 <Wallet className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>
-                  As três últimas linhas originais não trazem o nome do fornecedor na imagem; os
+                  As três últimas linhas originais não trazem o nome do pagador na imagem; os
                   dados bancários foram mantidos como estão.
                 </span>
               </>
