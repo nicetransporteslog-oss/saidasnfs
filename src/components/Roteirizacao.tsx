@@ -109,7 +109,7 @@ function CaixaCobli({
             {carregando ? "Atualizando..." : "Atualizar Cobli"}
           </Button>
           <Button asChild size="sm" variant="outline" className="h-7 gap-1.5 bg-white">
-            <a href="https://painel.cobli.co" target="_blank" rel="noreferrer">
+            <a href="https://painel.cobli.co/monitoring-v2" target="_blank" rel="noreferrer">
               Ver câmeras da Cobli
             </a>
           </Button>
