@@ -72,14 +72,6 @@ function Auth() {
             <div className="space-y-1"><Label htmlFor="senha">Senha</Label><Input id="senha" type="password" required minLength={primeiro ? SENHA_MIN : undefined} value={senha} onChange={(e) => setSenha(e.target.value)} /></div>
             <Button type="submit" className="w-full" disabled={carregando}>{carregando ? "Aguarde..." : primeiro ? "Criar e entrar" : "Entrar"}</Button>
           </form>
-          {!primeiro && (
-            <div className="mt-4 space-y-2 text-center">
-              <Button type="button" variant="outline" className="w-full" disabled={carregando} onClick={() => void criarConta()}>
-                Criar conta nova e entrar
-              </Button>
-              <p className="text-xs text-muted-foreground">Esqueceu a senha? Crie um usuário novo acima para voltar a acessar.</p>
-            </div>
-          )}
         </CardContent>
       </Card>
     </div>
