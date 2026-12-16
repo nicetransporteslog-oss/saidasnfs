@@ -294,7 +294,7 @@ function App() {
   const [indicadorPronto, setIndicadorPronto] = useState(false);
   const [ordemMenu, setOrdemMenu] = useState(ORDEM_MENU);
   useEffect(() => {
-    try { setOrdemMenu(normalizarOrdemMenu(JSON.parse(localStorage.getItem("nc-ordem-menu") ?? "null"))); }
+    try { setOrdemMenu(normalizarOrdemMenu(JSON.parse(localStorage.getItem("nc-ordem-menu-v2") ?? "null"))); }
     catch { /* Usa a ordem padrão quando o armazenamento não está disponível. */ }
   }, []);
   const navTabsRef = useRef<HTMLDivElement>(null);
