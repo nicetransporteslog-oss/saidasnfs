@@ -294,7 +294,7 @@ function App() {
   const [indicadorPronto, setIndicadorPronto] = useState(false);
   const [ordemMenu, setOrdemMenu] = useState(ORDEM_MENU);
   useEffect(() => {
-    try { setOrdemMenu(normalizarOrdemMenu(JSON.parse(localStorage.getItem("nc-ordem-menu-v2") ?? "null"))); }
+    try { setOrdemMenu(normalizarOrdemMenu(JSON.parse(localStorage.getItem("nc-ordem-menu-v3") ?? "null"))); }
     catch { /* Usa a ordem padrão quando o armazenamento não está disponível. */ }
   }, []);
   const navTabsRef = useRef<HTMLDivElement>(null);
@@ -560,9 +560,9 @@ function App() {
     { valor: "novo", rotulo: "Cadastro", Icone: Plus },
     { valor: "perguntas", rotulo: "Por perguntas", Icone: MessagesSquare },
     { valor: "lista", rotulo: "Registros", Icone: ClipboardList },
-    { valor: "certificados", rotulo: "Certificados", Icone: FileBadge },
     { valor: "roteirizacao", rotulo: "Roteirização", Icone: RouteIcon },
     { valor: "diretorio", rotulo: "Informações", Icone: Contact },
+    { valor: "certificados", rotulo: "Certificados", Icone: FileBadge },
     { valor: "logs", rotulo: "Logs", Icone: ScrollText },
     { valor: "listas", rotulo: "Listas", Icone: Users },
     { valor: "enderecos", rotulo: "Endereços", Icone: MapIcon },
