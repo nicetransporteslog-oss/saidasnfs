@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { getRequest } from "@tanstack/react-start/server";
+import { createClient } from "@supabase/supabase-js";
 
 /**
  * Cobli na Roteirização (paradas de hoje e tempo de chegada).
@@ -136,8 +137,48 @@ function resumoVazio(placa: string): CobliResumoPlaca {
   };
 }
 
+/**
+ * Validação de login própria desta função.
+ *
+ * O middleware gerado (auth-middleware.ts) lê só SUPABASE_URL e
+ * SUPABASE_PUBLISHABLE_KEY e lança erro se elas não existirem no servidor.
+ * Na Vercel podem estar configuradas só as versões VITE_, então aqui
+ * aceitamos os dois nomes. Sem sessão válida, nada da Cobli é buscado.
+ * Retorna null se a sessão é válida, ou a mensagem de erro para a tela.
+ */
+async function erroDeSessao(): Promise<string | null> {
+  const url =
+    process.env.SUPABASE_URL ||
+    process.env.VITE_SUPABASE_URL ||
+    import.meta.env.VITE_SUPABASE_URL;
+  const chavePublica =
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !chavePublica) {
+    return "Configuração do servidor incompleta: faltam as variáveis do Supabase na Vercel (SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY, ou as versões VITE_).";
+  }
+  const autorizacao = getRequest()?.headers.get("authorization") ?? "";
+  const token = autorizacao.startsWith("Bearer ") ? autorizacao.slice(7).trim() : "";
+  if (!token) {
+    return "Sessão não encontrada. Saia do Saídas, entre de novo e toque em Atualizar Cobli.";
+  }
+  try {
+    const supabase = createClient(url, chavePublica, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data, error } = await supabase.auth.getClaims(token);
+    if (!error && data?.claims?.sub) return null;
+    const { data: usuario, error: erroUsuario } = await supabase.auth.getUser(token);
+    if (!erroUsuario && usuario?.user?.id) return null;
+    return "Sessão inválida ou expirada. Saia do Saídas, entre de novo e toque em Atualizar Cobli.";
+  } catch {
+    return "Não consegui confirmar sua sessão agora. Toque em Atualizar Cobli para tentar de novo.";
+  }
+}
+
 export const buscarCobliRoteirizacao = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
   .inputValidator((dados: { itens: ItemPedido[] }) => {
     const itens = Array.isArray(dados?.itens) ? dados.itens : [];
     return {
@@ -149,6 +190,15 @@ export const buscarCobliRoteirizacao = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }): Promise<CobliResposta> => {
     const atualizadoEm = new Date().toISOString();
+    const sessao = await erroDeSessao();
+    if (sessao) {
+      return {
+        configurado: true,
+        erro: sessao,
+        atualizadoEm,
+        itens: data.itens.map((item) => resumoVazio(item.placa)),
+      };
+    }
     const chave = process.env.COBLI_API_KEY?.trim();
     if (!chave) {
       return {
