@@ -132,6 +132,12 @@ function CaixaCobli({
             {resumo.ignicaoLigada != null && <> · ignição {resumo.ignicaoLigada ? "ligada" : "desligada"}</>}
             {" "}· última posição às {formatarHoraCobli(resumo.ultimaPosicaoEm)}
           </p>
+          {(resumo.localAtual || resumo.mapaAtual) && (
+            <p>
+              Está agora: <strong>{resumo.localAtual ?? "ver no mapa"}</strong>
+              {resumo.mapaAtual && <> · <a className="font-bold text-blue-800 underline" href={resumo.mapaAtual} target="_blank" rel="noreferrer">Abrir no Maps</a></>}
+            </p>
+          )}
           <p>
             Paradas hoje: <strong>{resumo.paradasHoje ?? "--"}</strong>
             {resumo.ultimaParada && (

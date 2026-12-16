@@ -29,6 +29,8 @@ export type CobliAlerta = { tipo: string; texto: string; horaEm: string | null }
 
 export type CobliResumoPlaca = {
   alertas: CobliAlerta[];
+  localAtual: string | null;
+  mapaAtual: string | null;
   placa: string;
   encontrado: boolean;
   andando: boolean | null;
@@ -130,6 +132,8 @@ function resumoVazio(placa: string): CobliResumoPlaca {
   return {
     placa,
     alertas: [],
+    localAtual: null,
+    mapaAtual: null,
     encontrado: false,
     andando: null,
     velocidadeKmh: null,
@@ -312,9 +316,25 @@ export const buscarCobliRoteirizacao = createServerFn({ method: "POST" })
           }
           alertas.sort((a, b) => String(a.horaEm ?? "").localeCompare(String(b.horaEm ?? "")));
 
+          const lat = numeroOuNulo(ultima.latitude);
+          const lng = numeroOuNulo(ultima.longitude);
+          let localAtual: string | null = null;
+          if (lat != null && lng != null) {
+            try {
+              const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=16`, { headers: { "User-Agent": "SaidasNFS/1.0" } });
+              if (resp.ok) {
+                const geo: any = await resp.json();
+                const a = geo?.address ?? {};
+                localAtual = textoLimpo([a.road, a.house_number, a.suburb || a.neighbourhood, a.city || a.town || a.municipality].filter(Boolean).join(", ") || geo?.display_name, 160);
+              }
+            } catch { localAtual = null; }
+          }
+
           return {
             placa: item.placa,
             alertas: alertas.slice(-12),
+            localAtual,
+            mapaAtual: lat != null && lng != null ? `https://www.google.com/maps/search/?api=1&query=${lat},${lng}` : null,
             encontrado: true,
             andando: velocidade != null ? velocidade >= 5 : null,
             velocidadeKmh: velocidade != null ? Math.round(velocidade) : null,
