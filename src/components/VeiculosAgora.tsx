@@ -28,6 +28,9 @@ export default function VeiculosAgora({ viagens, onIrRoteirizacao }: { viagens: 
     finally { setCarregando(false); }
   };
   useEffect(() => { void carregar(); }, []);
+  const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const placasHoje = new Set(viagens.filter((v) => String(v.data).slice(0, 10) === hoje).map((v) => norm(v.veiculo ?? "")).filter(Boolean));
+  const veiculosDia = veiculos.filter((v) => placasHoje.has(norm(v.placa)));
   const porPlaca = new Map<string, Viagem>();
   for (const v of [...viagens].sort((a, b) => String(b.data).localeCompare(String(a.data)))) {
     const p = norm(v.veiculo ?? "");
@@ -43,9 +46,9 @@ export default function VeiculosAgora({ viagens, onIrRoteirizacao }: { viagens: 
         <Button type="button" variant="outline" disabled={carregando} onClick={() => void carregar()}>{carregando ? "Atualizando..." : "Atualizar"}</Button>
       </div>
       {erro && <Card><CardContent className="p-4 font-bold text-red-700">{erro}</CardContent></Card>}
-      {carregando && !veiculos.length && <p className="py-8 text-center text-sm text-muted-foreground">Carregando veículos...</p>}
+      {carregando && !veiculosDia.length && <p className="py-8 text-center text-sm text-muted-foreground">Carregando veículos...</p>}
       <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
-        {[...veiculos].sort((a, b) => {
+        {[...veiculosDia].sort((a, b) => {
           const grupo = (x: VeiculoAgora) => /beira rio|jardim leika|hera/i.test(x.localAtual ?? "") ? 0 : x.andando ? 1 : 2;
           return grupo(a) - grupo(b) || a.placa.localeCompare(b.placa);
         }).map((v) => {
