@@ -1,0 +1,10 @@
+{
+  "name": "NC Service — Saídas",
+  "short_name": "Saídas",
+  "start_url": "/app",
+  "display": "standalone",
+  "background_color": "#002e5f",
+  "theme_color": "#002e5f",
+  "lang": "pt-BR",
+  "icons": [{ "src": "/logo-hera.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }]
+}
