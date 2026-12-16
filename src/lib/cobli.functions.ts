@@ -25,7 +25,10 @@ export type CobliUltimaParada = {
   fimEm: string | null;
 };
 
+export type CobliAlerta = { tipo: string; texto: string; horaEm: string | null };
+
 export type CobliResumoPlaca = {
+  alertas: CobliAlerta[];
   placa: string;
   encontrado: boolean;
   andando: boolean | null;
@@ -126,6 +129,7 @@ async function buscarCobli(chave: string, caminho: string): Promise<any> {
 function resumoVazio(placa: string): CobliResumoPlaca {
   return {
     placa,
+    alertas: [],
     encontrado: false,
     andando: null,
     velocidadeKmh: null,
@@ -286,8 +290,31 @@ export const buscarCobliRoteirizacao = createServerFn({ method: "POST" })
             }
           }
 
+          const alertas: CobliAlerta[] = [];
+          if (velocidade != null && velocidade > 90) {
+            alertas.push({ tipo: "velocidade", texto: `Velocidade acima de 90 km/h: ${Math.round(velocidade)} km/h agora`, horaEm: tempo != null ? new Date(tempo * 1000).toISOString() : null });
+          }
+          const tokensEndereco = item.endereco.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^A-Z0-9]+/).filter((x) => x.length >= 4);
+          for (const parada of paradas) {
+            const dur = numeroOuNulo(parada.duration_in_seconds) ?? numeroOuNulo(parada.idle_time_duration) ?? 0;
+            const local = textoLimpo(parada.geofence_name) ?? "";
+            const localNorm = local.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            const ehBase = /BEIRA RIO|HERA|NICE/.test(localNorm);
+            const ehEntrega = !ehBase && tokensEndereco.some((tok) => localNorm.includes(tok));
+            const rotulo = ehBase ? "na base" : ehEntrega ? "no endereço de entrega" : local ? `em ${local}` : "em parada";
+            if (local) {
+              alertas.push({ tipo: "entrada", texto: `Entrou ${rotulo}`, horaEm: textoLimpo(parada.start_address?.date, 40) });
+              if (parada.end_address?.date) alertas.push({ tipo: "saida", texto: `Saiu ${rotulo}`, horaEm: textoLimpo(parada.end_address.date, 40) });
+            }
+            if (dur > 1800) {
+              alertas.push({ tipo: "parada", texto: `Parada acima de 30 min: ${Math.round(dur / 60)} min ${rotulo}`, horaEm: textoLimpo(parada.start_address?.date, 40) });
+            }
+          }
+          alertas.sort((a, b) => String(b.horaEm ?? "").localeCompare(String(a.horaEm ?? "")));
+
           return {
             placa: item.placa,
+            alertas: alertas.slice(0, 12),
             encontrado: true,
             andando: velocidade != null ? velocidade >= 5 : null,
             velocidadeKmh: velocidade != null ? Math.round(velocidade) : null,

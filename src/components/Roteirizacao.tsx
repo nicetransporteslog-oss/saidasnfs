@@ -141,6 +141,18 @@ function CaixaCobli({
               </>
             )}
           </p>
+          {resumo.alertas?.length > 0 && (
+            <div className="mt-1.5 rounded-lg bg-white/70 px-2.5 py-1.5">
+              <p className="font-black">Alertas de hoje</p>
+              <ul className="mt-0.5 space-y-0.5">
+                {resumo.alertas.map((alerta, i) => (
+                  <li key={i} className={alerta.tipo === "velocidade" || alerta.tipo === "parada" ? "font-bold text-red-700" : ""}>
+                    {formatarHoraCobli(alerta.horaEm)} · {alerta.texto}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <p>
             {resumo.chegada ? (
               <>Chegada estimada à próxima entrega: <strong>{formatarHoraCobli(resumo.chegada.chegadaEm)}</strong>
