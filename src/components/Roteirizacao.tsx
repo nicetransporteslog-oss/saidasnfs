@@ -109,7 +109,7 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
 
 
   const CAPACIDADE_TRUCK_KG = 14000;
-  const capacidadeKg = (placaVeiculo: string) => placaVeiculo.startsWith("HMT") ? 3000 : (placaVeiculo.startsWith("ELO") || placaVeiculo.startsWith("FCV")) ? 6000 : CAPACIDADE_TRUCK_KG;
+  const capacidadeKg = (placaVeiculo: string) => placaVeiculo.startsWith("HMT") ? 3000 : (placaVeiculo.startsWith("ELO") || placaVeiculo.startsWith("FCV") || placaVeiculo.startsWith("FYQ")) ? 6000 : CAPACIDADE_TRUCK_KG;
   const pesoPorPlacaHoje = useMemo(() => {
     const hoje = new Date();
     const hojeIso = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")}`;
@@ -364,7 +364,7 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
               </ol>
             </div>
           ))}
-          <p className="text-[11px] text-muted-foreground">Horário estimado: cerca de 1h30 por cliente, a partir da saída da base às 10:00. Inclui 1 hora de almoço. Carga: HMT até 3.000 kg, ELO e FCV até 6.000 kg, demais truck 14.000 kg. O Google Maps mostra o tempo real do trânsito ao abrir o link.</p>
+          <p className="text-[11px] text-muted-foreground">Horário estimado: cerca de 1h30 por cliente, a partir da saída da base às 10:00. Inclui 1 hora de almoço. Carga: HMT até 3.000 kg, ELO, FCV e FYQ até 6.000 kg, demais truck 14.000 kg. O Google Maps mostra o tempo real do trânsito ao abrir o link.</p>
         </CardContent>
       </Card>
 
