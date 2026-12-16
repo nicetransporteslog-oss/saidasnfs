@@ -103,10 +103,17 @@ function CaixaCobli({
     <div className="mt-3 rounded-xl border border-emerald-100 bg-emerald-50 px-3.5 py-2.5 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-black text-emerald-900">Cobli — paradas e chegada</p>
-        <Button type="button" size="sm" variant="outline" className="h-7 gap-1.5 bg-white" disabled={carregando} onClick={onAtualizar}>
-          <RefreshCw className="h-3.5 w-3.5" />
-          {carregando ? "Atualizando..." : "Atualizar Cobli"}
-        </Button>
+        <span className="flex flex-wrap gap-1.5">
+          <Button type="button" size="sm" variant="outline" className="h-7 gap-1.5 bg-white" disabled={carregando} onClick={onAtualizar}>
+            <RefreshCw className="h-3.5 w-3.5" />
+            {carregando ? "Atualizando..." : "Atualizar Cobli"}
+          </Button>
+          <Button asChild size="sm" variant="outline" className="h-7 gap-1.5 bg-white">
+            <a href="https://painel.cobli.co" target="_blank" rel="noreferrer">
+              Ver câmeras da Cobli
+            </a>
+          </Button>
+        </span>
       </div>
       {carregando && !resumo ? (
         <p className="mt-1 text-emerald-900">Carregando paradas e tempo de chegada da Cobli...</p>
