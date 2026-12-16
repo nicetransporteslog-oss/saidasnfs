@@ -31,7 +31,13 @@ function clienteAdmin() {
   const url = urlSupabase();
   const servico = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   if (!url || !servico) throw new Error("Falta a chave de serviço do Supabase na Vercel (SUPABASE_SERVICE_ROLE_KEY). Depois de salvar e fazer um novo deploy, abra a Equipe de novo.");
-  return createClient(url, servico, { auth: { persistSession: false, autoRefreshToken: false } });
+  const fetchServico: typeof fetch = (input, init) => {
+    const headers = new Headers(init?.headers);
+    if (headers.get("Authorization") === `Bearer ${servico}`) headers.delete("Authorization");
+    headers.set("apikey", servico);
+    return fetch(input, { ...init, headers });
+  };
+  return createClient(url, servico, { global: { fetch: fetchServico }, auth: { persistSession: false, autoRefreshToken: false } });
 }
 
 export const listarEquipe = createServerFn({ method: "GET" }).handler(async () => {
