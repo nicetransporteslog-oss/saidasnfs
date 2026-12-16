@@ -321,7 +321,7 @@ export const buscarCobliRoteirizacao = createServerFn({ method: "POST" })
           let localAtual: string | null = null;
           if (lat != null && lng != null) {
             try {
-              const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=16`, { headers: { "User-Agent": "SaidasNFS/1.0" } });
+              const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18`, { headers: { "User-Agent": "SaidasNFS/1.0" } });
               if (resp.ok) {
                 const geo: any = await resp.json();
                 const a = geo?.address ?? {};
@@ -401,7 +401,7 @@ export const listarVeiculosAgora = createServerFn({ method: "POST" }).handler(as
       let localAtual: string | null = null;
       if (lat != null && lng != null) {
         try {
-          const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=16`, { headers: { "User-Agent": "SaidasNFS/1.0" } });
+          const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18`, { headers: { "User-Agent": "SaidasNFS/1.0" } });
           if (resp.ok) {
             const geo: any = await resp.json();
             const a = geo?.address ?? {};
