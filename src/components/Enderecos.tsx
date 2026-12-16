@@ -24,6 +24,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { registrarLog } from "@/lib/logs";
+import { ACEITA_PLANILHA, baixarCsv, baixarXlsx, lerPlanilha } from "@/lib/planilha";
 import {
   chaveEndereco,
   compararComLocais,
@@ -95,10 +96,6 @@ function Indicador({ rotulo, valor, detalhe, cor }: { rotulo: string; valor: num
   );
 }
 
-async function baixarXlsx(nome: string, cabecalho: string[], linhas: string[][]) {
-  const { gerarXlsx, compartilharXlsx } = await import("@/lib/exportar-xlsx");
-  await compartilharXlsx(nome, gerarXlsx(cabecalho, linhas));
-}
 
 
 const manualVazio = { placa: "", local: "", endereco: "", cidade: "", uf: "", cliente: "" };
@@ -133,8 +130,7 @@ export default function Enderecos({ enderecos, setEnderecos, listas, onAdicionar
 
   const importarArquivo = async (arquivo: File) => {
     try {
-      const { lerXlsx } = await import("@/lib/importar-xlsx");
-      const linhas = await lerXlsx(arquivo);
+      const linhas = await lerPlanilha(arquivo);
       const conteudo = linhas.map((linha) => linha.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\n");
       const resultado = parseCsvEnderecos(conteudo);
       if (!resultado.enderecos.length) {
@@ -148,14 +144,14 @@ export default function Enderecos({ enderecos, setEnderecos, listas, onAdicionar
         return;
       }
       setEnderecos((anteriores) => [...anteriores, ...novos]);
-      void registrarLog("Importou endereços", `${novos.length} endereço(s) via XLSX`);
+      void registrarLog("Importou endereços", `${novos.length} endereço(s) via CSV/XLSX`);
       const detalhes = [
         resultado.duplicados ? `${resultado.duplicados} duplicado(s) no arquivo` : "",
         resultado.ignoradas ? `${resultado.ignoradas} linha(s) ignorada(s)` : "",
       ].filter(Boolean).join(" · ");
       toast.success(`${novos.length} endereço(s) importado(s)${detalhes ? ` · ${detalhes}` : ""}`);
     } catch {
-      toast.error("Não foi possível ler o arquivo XLSX.");
+      toast.error("Não foi possível ler o arquivo CSV/XLSX.");
     }
   };
 
@@ -203,10 +199,10 @@ export default function Enderecos({ enderecos, setEnderecos, listas, onAdicionar
     // Mantém a planilha oficial (ENDEREÇOS.xlsx) e remove apenas CSV/manuais.
     const removiveis = enderecos.filter((endereco) => endereco.origem !== "planilha");
     if (!removiveis.length) {
-      toast.info("Nenhum endereço de XLSX/manual para remover. Os endereços da planilha oficial são mantidos.");
+      toast.info("Nenhum endereço de CSV/XLSX/manual para remover. Os endereços da planilha oficial são mantidos.");
       return;
     }
-    if (!confirm(`Remover ${removiveis.length} endereço(s) importado(s) por XLSX ou manual? Os endereços da planilha oficial são mantidos e a lista de locais de entrega não é alterada.`)) return;
+    if (!confirm(`Remover ${removiveis.length} endereço(s) importado(s) por CSV/XLSX ou manual? Os endereços da planilha oficial são mantidos e a lista de locais de entrega não é alterada.`)) return;
     void registrarLog("Removeu endereços", `${removiveis.length} endereço(s)`, "EXCLUSAO");
     setEnderecos((anteriores) => anteriores.filter((endereco) => endereco.origem === "planilha"));
     toast.success("Endereços removidos");
@@ -255,7 +251,7 @@ export default function Enderecos({ enderecos, setEnderecos, listas, onAdicionar
       <Card className="cartao-azul cartao-painel">
         <div className="cartao-azul-cabecalho">
           <div className="min-w-0">
-            <p className="font-display text-sm font-black uppercase tracking-wide">Endereços por XLSX</p>
+            <p className="font-display text-sm font-black uppercase tracking-wide">Endereços por CSV/XLSX</p>
             <p className="text-xs text-muted-foreground">Importe, pesquise e compare com a lista de locais de entrega</p>
           </div>
           <div className="flex items-center gap-2">
@@ -279,14 +275,14 @@ export default function Enderecos({ enderecos, setEnderecos, listas, onAdicionar
               className={`flex min-h-[7.5rem] flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed p-3 text-center transition ${arrastando ? "border-primary bg-primary/10" : "border-border/70 bg-muted/20"}`}
             >
               <UploadCloud className="h-7 w-7 text-primary" aria-hidden="true" />
-              <p className="text-sm font-bold">Arraste o XLSX aqui ou escolha o arquivo</p>
+              <p className="text-sm font-bold">Arraste o CSV ou XLSX aqui ou escolha o arquivo</p>
               <Button type="button" size="sm" className="mt-1 h-9 gap-1.5" onClick={() => inputArquivo.current?.click()}>
-                <FileSpreadsheet className="h-4 w-4" />Escolher XLSX
+                <FileSpreadsheet className="h-4 w-4" />Escolher CSV/XLSX
               </Button>
               <input
                 ref={inputArquivo}
                 type="file"
-                accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                accept={ACEITA_PLANILHA}
                 className="hidden"
                 onChange={(evento) => {
                   const arquivo = evento.target.files?.[0];
@@ -302,11 +298,17 @@ export default function Enderecos({ enderecos, setEnderecos, listas, onAdicionar
               </p>
             </div>
             <div className="flex flex-col gap-2">
+              <Button type="button" variant="outline" className="h-9 justify-start gap-1.5" onClick={() => baixarCsv("modelo-enderecos.csv", ["placa","local","endereco","cidade","uf","cliente"], [["BYY-3J82","LOCAL DE ENTREGA","RUA EXEMPLO, 100","SAO PAULO","SP","CLIENTE EXEMPLO"]])}>
+                <FileSpreadsheet className="h-4 w-4" />Baixar modelo CSV
+              </Button>
               <Button type="button" variant="outline" className="h-9 justify-start gap-1.5" onClick={() => void baixarXlsx("modelo-enderecos.xlsx", ["placa","local","endereco","cidade","uf","cliente"], [["BYY-3J82","LOCAL DE ENTREGA","RUA EXEMPLO, 100","SAO PAULO","SP","CLIENTE EXEMPLO"]])}>
                 <FileSpreadsheet className="h-4 w-4" />Baixar modelo XLSX
               </Button>
+              <Button type="button" variant="outline" className="h-9 justify-start gap-1.5" disabled={!enderecos.length} onClick={() => baixarCsv("enderecos-importados.csv", ["placa","local","endereco","cidade","uf","cliente"], enderecos.map((e) => [e.placa, e.local, e.endereco, e.cidade, e.uf, e.cliente]))}>
+                <Download className="h-4 w-4" />Exportar CSV
+              </Button>
               <Button type="button" variant="outline" className="h-9 justify-start gap-1.5" disabled={!enderecos.length} onClick={() => void baixarXlsx("enderecos-importados.xlsx", ["placa","local","endereco","cidade","uf","cliente"], enderecos.map((e) => [e.placa, e.local, e.endereco, e.cidade, e.uf, e.cliente]))}>
-                <Download className="h-4 w-4" />Exportar importados
+                <Download className="h-4 w-4" />Exportar XLSX
               </Button>
               <Button type="button" variant="outline" className="h-9 justify-start gap-1.5 text-destructive hover:text-destructive" disabled={!enderecos.length} onClick={limparEnderecos}>
                 <Trash2 className="h-4 w-4" />Limpar endereços
@@ -469,7 +471,7 @@ export default function Enderecos({ enderecos, setEnderecos, listas, onAdicionar
                     <td colSpan={6} className="px-3 py-10 text-center text-sm text-muted-foreground">
                       {enderecos.length
                         ? "Nenhum endereço encontrado com a pesquisa atual."
-                        : "Nenhum endereço importado ainda. Use o XLSX acima ou adicione manualmente."}
+                        : "Nenhum endereço importado ainda. Use o CSV/XLSX acima ou adicione manualmente."}
                     </td>
                   </tr>
                 )}
@@ -483,7 +485,7 @@ export default function Enderecos({ enderecos, setEnderecos, listas, onAdicionar
         <div className="cartao-azul-cabecalho">
           <div className="min-w-0">
             <p className="font-display text-sm font-black uppercase tracking-wide">Locais de entrega sem endereço</p>
-            <p className="text-xs text-muted-foreground">Itens da lista de locais que ainda não apareceram no XLSX</p>
+            <p className="text-xs text-muted-foreground">Itens da lista de locais que ainda não apareceram no CSV/XLSX</p>
           </div>
           <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">{comparacao.semEndereco.length}</span>
         </div>

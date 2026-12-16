@@ -35,6 +35,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { normalizarChave } from "@/lib/enderecos";
 import { registrarLog } from "@/lib/logs";
+import { ACEITA_PLANILHA, baixarCsv, baixarXlsx, lerPlanilha } from "@/lib/planilha";
 import {
   apenasDigitos,
   diasAte,
@@ -179,21 +180,6 @@ async function copiar(valor: string, rotulo: string) {
   } catch {
     toast.error(`Não foi possível copiar ${rotulo.toLowerCase()}`);
   }
-}
-
-function baixarCsv(nome: string, linhas: Array<Array<string | number | null>>) {
-  const csv = linhas
-    .map((linha) => linha.map((valor) => `"${String(valor ?? "").replace(/"/g, '""')}"`).join(";"))
-    .join("\r\n");
-  const blob = new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `${nome}.csv`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function StatusValidade({ data, feminino = false }: { data: string; feminino?: boolean }) {
@@ -578,9 +564,14 @@ export default function Diretorio({ dados, setDados }: Props) {
     setFormulario(null);
   };
 
-  const exportar = () => {
+  const exportar = async (formato: "csv" | "xlsx") => {
+    const baixar = async (nome: string, linhas: Array<Array<string | number | null>>) => {
+      const [cabecalho, ...corpo] = linhas;
+      if (formato === "csv") baixarCsv(`${nome}.csv`, (cabecalho ?? []).map(String), corpo);
+      else await baixarXlsx(`${nome}.xlsx`, (cabecalho ?? []).map(String), corpo);
+    };
     if (secao === "motoristas") {
-      baixarCsv("motoristas", [
+      await baixar("motoristas", [
         ["Nome", "CPF", "CNH", "Validade CNH", "Código do app", "ID Cobli", "Placa", "PIX", "Banco", "Telefone", "Endereço"],
         ...motoristas.map((motorista) => [
           motorista.nome,
@@ -597,7 +588,7 @@ export default function Diretorio({ dados, setDados }: Props) {
         ]),
       ]);
     } else if (secao === "cartoes") {
-      baixarCsv("veiculos-cartoes", [
+      await baixar("veiculos-cartoes", [
         ["Placa", "Senha", "Validade", "Cartão", "Código", "Valor"],
         ...cartoes.map((cartao) => [
           cartao.placa,
@@ -608,9 +599,9 @@ export default function Diretorio({ dados, setDados }: Props) {
           cartao.valor,
         ]),
       ]);
-      toast.info("O CSV de cartões inclui senhas e números completos.");
+      toast.info("O arquivo de cartões inclui senhas e números completos.");
     } else {
-      baixarCsv("fornecedores", [
+      await baixar("fornecedores", [
         ["Pagador", "Banco", "Agência", "Conta corrente"],
         ...fornecedores.map((fornecedor) => [
           fornecedor.fornecedor,
@@ -620,7 +611,91 @@ export default function Diretorio({ dados, setDados }: Props) {
         ]),
       ]);
     }
-    toast.success("CSV gerado");
+    toast.success(`${formato.toUpperCase()} gerado`);
+  };
+
+  const importar = async (arquivo: File | undefined) => {
+    if (!arquivo) return;
+    try {
+      const linhas = await lerPlanilha(arquivo);
+      if (linhas.length < 2) { toast.error("Nenhum registro encontrado no CSV/XLSX."); return; }
+      const cabecalho = (linhas[0] ?? []).map((c) => normalizarChave(c));
+      const col = (...nomes: string[]) => cabecalho.findIndex((c) => nomes.some((nome) => c === normalizarChave(nome) || c.startsWith(normalizarChave(nome))));
+      const pegar = (linha: string[], ...nomes: string[]) => { const i = col(...nomes); return i >= 0 ? textoLimpo(linha[i]) : ""; };
+      const corpo = linhas.slice(1).filter((linha) => linha.some((c) => String(c).trim()));
+      if (!confirm(`Importar ${corpo.length} registro(s) do CSV/XLSX para esta seção? Quem já existe é atualizado, sem duplicar.`)) return;
+      let total = 0;
+      setDados((anterior) => {
+        if (secao === "motoristas") {
+          const lista = [...anterior.motoristas];
+          for (const linha of corpo) {
+            const nome = pegar(linha, "Nome", "Motorista");
+            if (!nome) continue;
+            const i = lista.findIndex((m) => normalizarChave(m.nome) === normalizarChave(nome));
+            const base = i >= 0 ? lista[i] : null;
+            const registro: MotoristaCadastro = {
+              id: base?.id ?? novoIdDiretorio("mot"), nome,
+              cpf: apenasDigitos(pegar(linha, "CPF")) || base?.cpf || "",
+              cnh: apenasDigitos(pegar(linha, "CNH")) || base?.cnh || "",
+              validadeCnh: pegar(linha, "Validade CNH", "Validade") || base?.validadeCnh || "",
+              codigoApp: (pegar(linha, "Código do app", "Codigo") || base?.codigoApp || "").toLocaleUpperCase("pt-BR"),
+              idCobli: (pegar(linha, "ID Cobli", "Cobli") || base?.idCobli || "").toLocaleUpperCase("pt-BR"),
+              placa: formatarPlaca(pegar(linha, "Placa")) || base?.placa || "",
+              pix: pegar(linha, "PIX") || base?.pix || "",
+              banco: (pegar(linha, "Banco") || base?.banco || "").toLocaleUpperCase("pt-BR"),
+              telefone: pegar(linha, "Telefone") || base?.telefone || "",
+              endereco: pegar(linha, "Endereço", "Endereco") || base?.endereco || "",
+            };
+            if (i >= 0) lista[i] = registro; else lista.push(registro);
+            total += 1;
+          }
+          return { ...anterior, motoristas: lista };
+        }
+        if (secao === "cartoes") {
+          const lista = [...anterior.cartoes];
+          for (const linha of corpo) {
+            const placa = formatarPlaca(pegar(linha, "Placa"));
+            if (!placa) continue;
+            const i = lista.findIndex((c) => c.placa === placa);
+            const base = i >= 0 ? lista[i] : null;
+            const registro: CartaoVeiculo = {
+              id: base?.id ?? novoIdDiretorio("car"), placa,
+              senha: pegar(linha, "Senha") || base?.senha || "",
+              validade: pegar(linha, "Validade") || base?.validade || "",
+              cartao: pegar(linha, "Cartão", "Cartao") || base?.cartao || "",
+              codigo: pegar(linha, "Código", "Codigo") || base?.codigo || "",
+              motorista: "", pix: "", banco: "",
+              valor: valorMonetario(pegar(linha, "Valor")) ?? base?.valor ?? null,
+            };
+            if (i >= 0) lista[i] = registro; else lista.push(registro);
+            total += 1;
+          }
+          return { ...anterior, cartoes: lista };
+        }
+        const lista = [...anterior.fornecedores];
+        for (const linha of corpo) {
+          const nome = pegar(linha, "Pagador", "Fornecedor", "Nome");
+          const conta = pegar(linha, "Conta corrente", "Conta");
+          if (!nome && !conta) continue;
+          const i = lista.findIndex((f) => (nome && normalizarChave(f.fornecedor) === normalizarChave(nome)) || (conta && f.conta === conta));
+          const base = i >= 0 ? lista[i] : null;
+          const registro: FornecedorPagamento = {
+            id: base?.id ?? novoIdDiretorio("for"),
+            fornecedor: nome || base?.fornecedor || "",
+            banco: (pegar(linha, "Banco") || base?.banco || "").toLocaleUpperCase("pt-BR"),
+            agencia: pegar(linha, "Agência", "Agencia") || base?.agencia || "",
+            conta: conta || base?.conta || "",
+          };
+          if (i >= 0) lista[i] = registro; else lista.push(registro);
+          total += 1;
+        }
+        return { ...anterior, fornecedores: lista };
+      });
+      void registrarLog("Importou CSV/XLSX", `${secao}: ${total} registro(s)`, "CRIACAO");
+      toast.success(`${total} registro(s) importado(s) do CSV/XLSX.`);
+    } catch {
+      toast.error("Não foi possível importar o CSV/XLSX.");
+    }
   };
 
   const nenhumResultado =
@@ -869,10 +944,19 @@ export default function Diretorio({ dados, setDados }: Props) {
                 </div>
               </div>
               <BotaoLimpar className="h-10" aoLimpar={() => setBusca("")} />
-              <Button type="button" variant="outline" className="h-10 gap-1.5" onClick={exportar}>
+              <Button type="button" variant="outline" className="h-10 gap-1.5" onClick={() => void exportar("csv")}>
                 <Download className="h-4 w-4" />
-                CSV
+                Exportar CSV
               </Button>
+              <Button type="button" variant="outline" className="h-10 gap-1.5" onClick={() => void exportar("xlsx")}>
+                <Download className="h-4 w-4" />
+                Exportar XLSX
+              </Button>
+              <label className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-input bg-background px-3 text-xs font-bold">
+                <Download className="h-4 w-4 rotate-180" />
+                Importar CSV/XLSX
+                <input type="file" accept={ACEITA_PLANILHA} className="hidden" onChange={(e) => { void importar(e.target.files?.[0]); e.currentTarget.value = ""; }} />
+              </label>
               <div className="flex h-10 items-center gap-2 rounded-lg border border-border/60 bg-muted/20 px-2.5">
                 {mostrarSensiveis ? (
                   <Eye className="h-4 w-4 text-primary" aria-hidden="true" />

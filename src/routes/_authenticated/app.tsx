@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { registrarLog } from "@/lib/logs";
+import { ACEITA_PLANILHA, baixarCsv, baixarXlsx, lerPlanilha } from "@/lib/planilha";
 import { backupGoogleSheets } from "@/lib/backup.functions";
 import { fmtMes, mesDeRotulo } from "@/lib/datas";
 import { emailParaUsuario } from "@/lib/usuario";
@@ -703,7 +704,7 @@ function App() {
             onEdit={(v) => { setEditando(v); setTab("novo"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
             onImportar={async (importadas) => {
               for (const v of importadas) { await gravarViagem(v); setVs((p) => atualizarViagens(p, v)); }
-              void registrarLog("Importou registros XLSX", `${importadas.length} viagem(ns)`, "CRIACAO");
+              void registrarLog("Importou registros CSV/XLSX", `${importadas.length} viagem(ns)`, "CRIACAO");
               return importadas.length;
             }}
             onDel={(id) => {
@@ -1336,9 +1337,8 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
 
   const ordenarPor = (chave: string) => setOrdem((o) => o.chave === chave ? { chave, dir: o.dir === "asc" ? "desc" : "asc" } : { chave, dir: "asc" });
 
-  const compartilharRegistrosXlsx = async () => {
+  const compartilharRegistros = async (formato: "csv" | "xlsx") => {
     try {
-      const { gerarXlsx, compartilharXlsx } = await import("@/lib/exportar-xlsx");
       const cabecalho = ["Data", "Veículo", "Motorista", "Ajudante", "Produto", "Paletes", "NF", "Quantidade", "Peso NF (kg)", "Local de entrega 1 (venda)", "Local de entrega 2 (remessa)", "Tipo", "Conferida", "Concluída", "Parcial", "Faturada por", "Peso entrada (kg)", "Peso saída (kg)", "Observação"];
       const linhas = filtradas.flatMap((v) =>
         (v.nfs.length ? v.nfs : [null]).map((n) => [
@@ -1350,10 +1350,11 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
         ]),
       );
       const hoje = new Date().toISOString().slice(0, 10);
-      await compartilharXlsx(`registros-saidas-${hoje}.xlsx`, gerarXlsx(cabecalho, linhas));
-      toast.success(`${filtradas.length} registro(s) em XLSX.`);
+      if (formato === "csv") baixarCsv(`registros-saidas-${hoje}.csv`, cabecalho, linhas);
+      else await baixarXlsx(`registros-saidas-${hoje}.xlsx`, cabecalho, linhas);
+      toast.success(`${filtradas.length} registro(s) em ${formato.toUpperCase()}.`);
     } catch {
-      toast.error("Não foi possível gerar o XLSX.");
+      toast.error(`Não foi possível gerar o ${formato.toUpperCase()}.`);
     }
   };
 
@@ -1385,11 +1386,10 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
     }
   };
 
-  const importarRegistrosXlsx = async (arquivo: File | undefined) => {
+  const importarRegistros = async (arquivo: File | undefined) => {
     if (!arquivo) return;
     try {
-      const { lerXlsx } = await import("@/lib/importar-xlsx");
-      const linhas = await lerXlsx(arquivo);
+      const linhas = await lerPlanilha(arquivo);
       const cabecalho = (linhas[0] ?? []).map((c) => c.trim().toLowerCase());
       const col = (nome: string) => cabecalho.findIndex((c) => c.startsWith(nome));
       const numero = (valor: string) => Number(String(valor ?? "").replace(/\./g, "").replace(",", ".")) || 0;
@@ -1429,12 +1429,12 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
         }
       });
       const importadas = [...grupos.values()];
-      if (!importadas.length) { toast.error("Nenhum registro encontrado no XLSX."); return; }
-      if (!window.confirm(`Importar ${importadas.length} registro(s) do XLSX para os Registros?`)) return;
+      if (!importadas.length) { toast.error("Nenhum registro encontrado no CSV/XLSX."); return; }
+      if (!window.confirm(`Importar ${importadas.length} registro(s) do CSV/XLSX para os Registros?`)) return;
       const total = await onImportar(importadas);
-      toast.success(`${total} registro(s) importado(s) do XLSX.`);
+      toast.success(`${total} registro(s) importado(s) do CSV/XLSX.`);
     } catch {
-      toast.error("Não foi possível importar o XLSX. Confira se é a planilha exportada dos Registros.");
+      toast.error("Não foi possível importar o CSV/XLSX. Confira se é a planilha exportada dos Registros.");
     }
   };
 
@@ -1479,9 +1479,16 @@ function Lista({ vs, listas, onAdicionarLista, diasComCadastro, ultimoId, onEdit
             <p className="text-xs text-muted-foreground">Filtre em cada coluna, clique no cabeçalho para ordenar e abra os detalhes sem perder dados.</p>
           </div>
           <span className="flex items-center gap-2">
-            <Button type="button" size="sm" className="h-8 gap-1.5" onClick={() => void compartilharRegistrosXlsx()} disabled={!filtradas.length}>
+            <Button type="button" size="sm" className="h-8 gap-1.5" onClick={() => void compartilharRegistros("csv")} disabled={!filtradas.length}>
+              <Share2 className="h-3.5 w-3.5" />Exportar CSV
+            </Button>
+            <Button type="button" size="sm" className="h-8 gap-1.5" onClick={() => void compartilharRegistros("xlsx")} disabled={!filtradas.length}>
               <Share2 className="h-3.5 w-3.5" />Exportar XLSX
             </Button>
+            <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-input bg-background px-3 text-xs font-bold">
+              <CloudUpload className="h-3.5 w-3.5" />Importar CSV/XLSX
+              <input type="file" accept={ACEITA_PLANILHA} className="hidden" onChange={(e) => { void importarRegistros(e.target.files?.[0]); e.currentTarget.value = ""; }} />
+            </label>
             <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5" onClick={() => void exportarBackupCompleto()}>
               Backup completo
             </Button>
