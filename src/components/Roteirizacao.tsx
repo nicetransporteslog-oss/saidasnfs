@@ -109,6 +109,7 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
 
 
   const CAPACIDADE_TRUCK_KG = 14000;
+  const capacidadeKg = (placaVeiculo: string) => placaVeiculo.startsWith("HMT") ? 3000 : (placaVeiculo.startsWith("ELO") || placaVeiculo.startsWith("FCV")) ? 6000 : CAPACIDADE_TRUCK_KG;
   const pesoPorPlacaHoje = useMemo(() => {
     const hoje = new Date();
     const hojeIso = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")}`;
@@ -303,8 +304,8 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
           {rotasPorCaminhao.map((rota) => (
             <div key={rota.placa} className="rounded-2xl border border-border/60 bg-white p-4 shadow-sm">
               <div className="flex flex-wrap items-start gap-4">
-                {(() => { const peso = pesoPorPlacaHoje.get(rota.placa) ?? 0; const pct = Math.round((peso / CAPACIDADE_TRUCK_KG) * 100); const cor = pct > 100 ? "#dc2626" : pct >= 85 ? "#f59e0b" : "#10b981"; return (
-                  <div className="flex items-start gap-3" title={`Carga ${peso.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} kg de 14.000 kg`}>
+                {(() => { const peso = pesoPorPlacaHoje.get(rota.placa) ?? 0; const pct = Math.round((peso / capacidadeKg(rota.placa)) * 100); const cor = pct > 100 ? "#dc2626" : pct >= 85 ? "#f59e0b" : "#10b981"; return (
+                  <div className="flex items-start gap-3" title={`Carga ${peso.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} kg de ${capacidadeKg(rota.placa).toLocaleString("pt-BR")} kg`}>
                     <span className="flex h-16 w-16 items-center justify-center rounded-full" style={{ background: `${cor}22` }}>
                       <Truck className="h-9 w-9" style={{ color: cor }} />
                     </span>
@@ -363,7 +364,7 @@ export default function Roteirizacao({ enderecos, viagens, onSalvarEndereco, onI
               </ol>
             </div>
           ))}
-          <p className="text-[11px] text-muted-foreground">Horário estimado: cerca de 1h30 por cliente, a partir da saída da base às 10:00. Inclui 1 hora de almoço. Carga calculada sobre truck de 14.000 kg. O Google Maps mostra o tempo real do trânsito ao abrir o link.</p>
+          <p className="text-[11px] text-muted-foreground">Horário estimado: cerca de 1h30 por cliente, a partir da saída da base às 10:00. Inclui 1 hora de almoço. Carga: HMT até 3.000 kg, ELO e FCV até 6.000 kg, demais truck 14.000 kg. O Google Maps mostra o tempo real do trânsito ao abrir o link.</p>
         </CardContent>
       </Card>
 
