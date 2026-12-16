@@ -99,13 +99,6 @@ async function baixarXlsx(nome: string, cabecalho: string[], linhas: string[][])
   const { gerarXlsx, compartilharXlsx } = await import("@/lib/exportar-xlsx");
   await compartilharXlsx(nome, gerarXlsx(cabecalho, linhas));
 }
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = nome;
-  link.click();
-  URL.revokeObjectURL(url);
-}
 
 
 const manualVazio = { placa: "", local: "", endereco: "", cidade: "", uf: "", cliente: "" };
