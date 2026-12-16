@@ -1,0 +1,71 @@
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { PlacaVeiculo } from "@/components/Identificacao";
+import { listarVeiculosAgora, type VeiculoAgora } from "@/lib/cobli.functions";
+import type { Viagem } from "@/lib/viagens";
+
+function hora(valor: string | null): string {
+  if (!valor) return "--:--";
+  const d = new Date(valor);
+  return Number.isNaN(d.getTime()) ? "--:--" : d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
+}
+const norm = (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+export default function VeiculosAgora({ viagens, onIrRoteirizacao }: { viagens: Viagem[]; onIrRoteirizacao: () => void }) {
+  const buscar = useServerFn(listarVeiculosAgora);
+  const [veiculos, setVeiculos] = useState<VeiculoAgora[]>([]);
+  const [erro, setErro] = useState<string | null>(null);
+  const [carregando, setCarregando] = useState(true);
+  const carregar = async () => {
+    setCarregando(true);
+    try {
+      const r = await buscar();
+      setVeiculos(r.veiculos);
+      setErro(r.configurado ? r.erro : "Chave da Cobli não configurada na Vercel (COBLI_API_KEY).");
+    } catch { setErro("Não consegui falar com a Cobli agora."); }
+    finally { setCarregando(false); }
+  };
+  useEffect(() => { void carregar(); }, []);
+  const porPlaca = new Map<string, Viagem>();
+  for (const v of [...viagens].sort((a, b) => String(b.data).localeCompare(String(a.data)))) {
+    const p = norm(v.veiculo ?? "");
+    if (p && !porPlaca.has(p)) porPlaca.set(p, v);
+  }
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="font-display text-2xl font-black uppercase">Veículos agora</h2>
+          <p className="text-sm text-muted-foreground">Onde cada veículo está neste momento, pela Cobli.</p>
+        </div>
+        <Button type="button" variant="outline" disabled={carregando} onClick={() => void carregar()}>{carregando ? "Atualizando..." : "Atualizar"}</Button>
+      </div>
+      {erro && <Card><CardContent className="p-4 font-bold text-red-700">{erro}</CardContent></Card>}
+      {carregando && !veiculos.length && <p className="py-8 text-center text-sm text-muted-foreground">Carregando veículos...</p>}
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {veiculos.map((v) => {
+          const viagem = porPlaca.get(norm(v.placa));
+          const motorista = viagem?.motorista || v.motorista || "Sem motorista";
+          const ajudante = viagem?.ajudante || "Sem ajudante";
+          return (
+            <Card key={v.placa}>
+              <CardContent className="space-y-1.5 p-4">
+                <div className="flex justify-center"><PlacaVeiculo texto={v.placa} /></div>
+                <p className="text-center font-black">{motorista}</p>
+                <p className="text-center text-sm text-muted-foreground">Ajudante: {ajudante}</p>
+                <p><strong>{v.andando ? `Andando${v.velocidadeKmh != null ? ` a ${v.velocidadeKmh} km/h` : ""}` : "Parado"}</strong>{v.ignicaoLigada != null && <> · ignição {v.ignicaoLigada ? "ligada" : "desligada"}</>} · às {hora(v.ultimaPosicaoEm)}</p>
+                <p>Está agora: <strong>{v.localAtual ?? "ver no mapa"}</strong></p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {v.mapaAtual && <Button asChild size="sm" variant="outline"><a href={v.mapaAtual} target="_blank" rel="noreferrer">Abrir no Maps</a></Button>}
+                  <Button type="button" size="sm" onClick={onIrRoteirizacao}>Ir para Roteirização</Button>
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

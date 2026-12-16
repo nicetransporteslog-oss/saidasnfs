@@ -368,3 +368,57 @@ export const buscarCobliRoteirizacao = createServerFn({ method: "POST" })
       };
     }
   });
+
+export type VeiculoAgora = {
+  placa: string;
+  motorista: string | null;
+  andando: boolean | null;
+  velocidadeKmh: number | null;
+  ignicaoLigada: boolean | null;
+  ultimaPosicaoEm: string | null;
+  localAtual: string | null;
+  mapaAtual: string | null;
+};
+
+export const listarVeiculosAgora = createServerFn({ method: "POST" }).handler(async (): Promise<{ configurado: boolean; erro: string | null; veiculos: VeiculoAgora[] }> => {
+  const sessao = await erroDeSessao();
+  if (sessao) return { configurado: true, erro: sessao, veiculos: [] };
+  const chave = process.env.COBLI_API_KEY?.trim();
+  if (!chave) return { configurado: false, erro: null, veiculos: [] };
+  try {
+    const dispositivos = await buscarCobli(chave, "/herbie-1.1/dash/device");
+    const lista = (dispositivos?.devices ?? []).filter((d: any) => textoLimpo(d?.vehicle?.license_plate, 30));
+    const veiculos = await Promise.all(lista.map(async (d: any): Promise<VeiculoAgora> => {
+      const ultima = d.last_location ?? {};
+      const velocidade = numeroOuNulo(ultima.speed);
+      const tempo = numeroOuNulo(ultima.time);
+      const lat = numeroOuNulo(ultima.latitude);
+      const lng = numeroOuNulo(ultima.longitude);
+      let localAtual: string | null = null;
+      if (lat != null && lng != null) {
+        try {
+          const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=16`, { headers: { "User-Agent": "SaidasNFS/1.0" } });
+          if (resp.ok) {
+            const geo: any = await resp.json();
+            const a = geo?.address ?? {};
+            localAtual = textoLimpo([a.road, a.house_number, a.suburb || a.neighbourhood, a.city || a.town || a.municipality].filter(Boolean).join(", ") || geo?.display_name, 160);
+          }
+        } catch { localAtual = null; }
+      }
+      return {
+        placa: String(d.vehicle.license_plate),
+        motorista: textoLimpo(d?.driver?.name, 80),
+        andando: velocidade != null ? velocidade >= 5 : null,
+        velocidadeKmh: velocidade != null ? Math.round(velocidade) : null,
+        ignicaoLigada: typeof ultima.ignition_on === "boolean" ? ultima.ignition_on : null,
+        ultimaPosicaoEm: tempo != null ? new Date(tempo * 1000).toISOString() : null,
+        localAtual,
+        mapaAtual: lat != null && lng != null ? `https://www.google.com/maps/search/?api=1&query=${lat},${lng}` : null,
+      };
+    }));
+    veiculos.sort((a, b) => a.placa.localeCompare(b.placa));
+    return { configurado: true, erro: null, veiculos };
+  } catch (erro) {
+    return { configurado: true, erro: mensagemErroCobli(erro), veiculos: [] };
+  }
+});

@@ -42,6 +42,7 @@ const Enderecos = lazy(() => import("@/components/Enderecos"));
 const Roteirizacao = lazy(() => import("@/components/Roteirizacao"));
 const Diretorio = lazy(() => import("@/components/Diretorio"));
 const LeitorDanfe = lazy(() => import("@/components/LeitorDanfe").then((m) => ({ default: m.LeitorDanfe })));
+const VeiculosAgora = lazy(() => import("@/components/VeiculosAgora"));
 const Logs = lazy(() => import("@/components/Logs").then((m) => ({ default: m.Logs })));
 const Carregando = () => <div className="py-10 text-center text-sm text-muted-foreground" aria-live="polite">Carregando...</div>;
 
@@ -561,6 +562,7 @@ function App() {
     { valor: "perguntas", rotulo: "Por perguntas", Icone: MessagesSquare },
     { valor: "lista", rotulo: "Registros", Icone: ClipboardList },
     { valor: "roteirizacao", rotulo: "Roteirização", Icone: RouteIcon },
+    { valor: "veiculos-agora", rotulo: "Veículos agora", Icone: MapIcon },
     { valor: "diretorio", rotulo: "Informações", Icone: Contact },
     { valor: "certificados", rotulo: "Certificados", Icone: FileBadge },
     { valor: "logs", rotulo: "Logs", Icone: ScrollText },
@@ -730,6 +732,7 @@ function App() {
         <TabsContent value="diretorio"><Suspense fallback={<Carregando />}><Diretorio dados={diretorio} setDados={mudarDiretorio} /></Suspense></TabsContent>
         <TabsContent value="enderecos"><Suspense fallback={<Carregando />}><Enderecos enderecos={enderecos} setEnderecos={setEnderecos} listas={listas} onAdicionarLocal={(valor) => adicionarNaLista("local", valor)} /></Suspense></TabsContent>
         <TabsContent value="roteirizacao"><Suspense fallback={<Carregando />}><Roteirizacao enderecos={enderecos} viagens={viagens} onSalvarEndereco={salvarEnderecoRota} onIrParaEnderecos={() => setTab("enderecos")} /></Suspense></TabsContent>
+        <TabsContent value="veiculos-agora"><Suspense fallback={<Carregando />}><VeiculosAgora viagens={viagens} onIrRoteirizacao={() => setTab("roteirizacao")} /></Suspense></TabsContent>
         <TabsContent value="logs"><Suspense fallback={<Carregando />}><Logs ativo={tab === "logs"} /></Suspense></TabsContent>
           </div>
         </div>
