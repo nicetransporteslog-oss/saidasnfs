@@ -2328,3 +2328,13 @@ html, body { overflow-x: hidden; }
   .cartao-azul-cabecalho p { font-size: 0.8rem !important; }
   button { padding-left: 0.6rem !important; padding-right: 0.6rem !important; }
 }
+
+/* Celular: toque rápido, sem zoom ao focar e rolagem leve */
+html { -webkit-tap-highlight-color: transparent; }
+body { overscroll-behavior-y: none; }
+button, a, input, select, textarea, label { touch-action: manipulation; }
+@media (max-width: 767px) {
+  input, select, textarea { font-size: 16px !important; }
+  button { min-height: 40px; }
+  img { max-width: 100%; height: auto; }
+}

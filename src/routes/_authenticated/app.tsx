@@ -22,18 +22,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CampoData, ListaSuspensa, LocalPicker, Upload } from "@/components/campos";
 import { BotaoLimpar } from "@/components/BotaoLimpar";
-import Programacao from "@/components/Programacao";
-import KanbanFrota from "@/components/KanbanFrota";
 import AvisoRodizio from "@/components/AvisoRodizio";
-import Enderecos from "@/components/Enderecos";
-import Roteirizacao from "@/components/Roteirizacao";
-import Diretorio from "@/components/Diretorio";
 import type { EmitenteCertificado } from "@/lib/certificados";
 import { unirCatalogos } from "@/lib/catalogo";
 import { carregarEnderecosLocais, descricaoLocal, fantasiaLocal, indexarEnderecos, salvarEnderecosLocais, semearEnderecosPlanilha, type EnderecoEntrega } from "@/lib/enderecos";
 import { carregarDiretorio, salvarDiretorio, normalizarDiretorio, type DiretorioDados } from "@/lib/diretorio";
 import { Ajudante, LocalEntrega, Motorista, PlacaVeiculo } from "@/components/Identificacao";
-import { LeitorDanfe, type ResultadoLeitura } from "@/components/LeitorDanfe";
+import type { ResultadoLeitura } from "@/components/LeitorDanfe";
 import { adicionarCodigo } from "@/lib/codigos-barras";
 import { chaveResumida, correspondeRazaoSocial, mapearDanfeParaNota, primeirasPalavras, soDigitos } from "@/lib/danfe";
 import { pesoPorProduto, atualizarViagens, pesoPorCaminhao, pesoViagem, diferencaViagem, kgComSinal, pesoLiquido, TIPOS, concluidas, nfsValidas, contaNf, normalizarLista, kg, listasPadrao, comPadroes, formatarPlaca, ordenarAlfabetico, situacoesNota, aplicarSituacoesNota, semNumeroNF, type Listas, type Viagem, type NF, type Abastecimento, type CodigoBarras, type TipoDocumento } from "@/lib/viagens";
@@ -43,6 +38,10 @@ const DashboardExpedicao = lazy(() => import("@/components/DashboardExpedicao"))
 const CadastroPerguntas = lazy(() => import("@/components/CadastroPerguntas"));
 const Certificados = lazy(() => import("@/components/Certificados"));
 const FichaViagem = lazy(() => import("@/components/FichaViagem").then((m) => ({ default: m.FichaViagem })));
+const Enderecos = lazy(() => import("@/components/Enderecos"));
+const Roteirizacao = lazy(() => import("@/components/Roteirizacao"));
+const Diretorio = lazy(() => import("@/components/Diretorio"));
+const LeitorDanfe = lazy(() => import("@/components/LeitorDanfe").then((m) => ({ default: m.LeitorDanfe })));
 const Logs = lazy(() => import("@/components/Logs").then((m) => ({ default: m.Logs })));
 const Carregando = () => <div className="py-10 text-center text-sm text-muted-foreground" aria-live="polite">Carregando...</div>;
 
@@ -728,9 +727,9 @@ function App() {
             />
           </Suspense>
         </TabsContent>
-        <TabsContent value="diretorio"><Diretorio dados={diretorio} setDados={mudarDiretorio} /></TabsContent>
-        <TabsContent value="enderecos"><Enderecos enderecos={enderecos} setEnderecos={setEnderecos} listas={listas} onAdicionarLocal={(valor) => adicionarNaLista("local", valor)} /></TabsContent>
-        <TabsContent value="roteirizacao"><Roteirizacao enderecos={enderecos} viagens={viagens} onSalvarEndereco={salvarEnderecoRota} onIrParaEnderecos={() => setTab("enderecos")} /></TabsContent>
+        <TabsContent value="diretorio"><Suspense fallback={<Carregando />}><Diretorio dados={diretorio} setDados={mudarDiretorio} /></Suspense></TabsContent>
+        <TabsContent value="enderecos"><Suspense fallback={<Carregando />}><Enderecos enderecos={enderecos} setEnderecos={setEnderecos} listas={listas} onAdicionarLocal={(valor) => adicionarNaLista("local", valor)} /></Suspense></TabsContent>
+        <TabsContent value="roteirizacao"><Suspense fallback={<Carregando />}><Roteirizacao enderecos={enderecos} viagens={viagens} onSalvarEndereco={salvarEnderecoRota} onIrParaEnderecos={() => setTab("enderecos")} /></Suspense></TabsContent>
         <TabsContent value="logs"><Suspense fallback={<Carregando />}><Logs ativo={tab === "logs"} /></Suspense></TabsContent>
           </div>
         </div>
@@ -1123,7 +1122,7 @@ function Cadastro({ onSave, listas, enderecos, inicial, onCancel, onAdicionarLis
               </div>
             </div>
             {leitorAberto && (
-              <LeitorDanfe
+              <Suspense fallback={<Carregando />}><LeitorDanfe
                 listas={listas}
                 rotuloAplicar="Preencher documento"
                 aoFechar={() => setLeitorAberto(false)}
@@ -1168,7 +1167,7 @@ function Cadastro({ onSave, listas, enderecos, inicial, onCancel, onAdicionarLis
                     : "Campos da nota preenchidos. Confira antes de adicionar.");
                   requestAnimationFrame(() => notaFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
                 }}
-              />
+              /></Suspense>
             )}
             <div ref={notaFormRef} className="space-y-2 rounded-lg border-2 border-primary/50 bg-card/40 p-3">
               <p className="text-xs font-black uppercase tracking-wide text-primary">A ser adicionada</p>
@@ -1753,7 +1752,7 @@ function Notas({ vs, listas, modoOrcamento, onAlterarSituacao, onAdicionarSituac
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 p-3 sm:p-6" role="dialog" aria-modal="true"
           aria-label={`Leitura da nota ${linhaLendo.n.nf || "sem número"}`} onClick={() => setLendoNota("")}>
           <div className="mx-auto max-w-5xl" onClick={(e) => e.stopPropagation()}>
-            <LeitorDanfe
+            <Suspense fallback={<Carregando />}><LeitorDanfe
               listas={listas}
               somenteCodigo
               titulo={`${linhaLendo.n.tipoDocumento === "ORÇAMENTO" ? "Orçamento" : "Nota"} ${linhaLendo.n.nf || "sem número"}`}
@@ -1766,7 +1765,7 @@ function Notas({ vs, listas, modoOrcamento, onAlterarSituacao, onAdicionarSituac
                 await onAtualizarOcr(linhaLendo.v, linhaLendo.n, resultado);
                 setLendoNota("");
               }}
-            />
+            /></Suspense>
           </div>
         </div>
       )}
