@@ -203,7 +203,7 @@ export const MODELOS_CERTIFICADO: ModeloCertificado[] = [
   },
   {
     id: "6005a-t6", nome: "6005A T6", liga: "6005A", tempera: "T6", dureza: "N.A. WB",
-    emitente: EMITENTES.sped, logoId: "", elementos: ELEMENTOS_6005A,
+    emitente: EMITENTES.sped, logoId: "spedi", elementos: ELEMENTOS_6005A,
   },
   {
     id: "6060-t5", nome: "6060 T5", liga: "6060", tempera: "T5", dureza: "Mín. 9 WB",
@@ -215,11 +215,11 @@ export const MODELOS_CERTIFICADO: ModeloCertificado[] = [
   },
   {
     id: "6063-t5", nome: "6063 T5", liga: "6063", tempera: "T5", dureza: "Mín. 9 WB",
-    emitente: EMITENTES.sped, logoId: "", elementos: ELEMENTOS_6063,
+    emitente: EMITENTES.sped, logoId: "spedi", elementos: ELEMENTOS_6063,
   },
   {
     id: "6063-t6", nome: "6063 T6", liga: "6063", tempera: "T6", dureza: "Mín. 12 WB",
-    emitente: EMITENTES.sped, logoId: "", elementos: ELEMENTOS_6063,
+    emitente: EMITENTES.sped, logoId: "spedi", elementos: ELEMENTOS_6063,
   },
   {
     id: "6063-t52", nome: "6063 T52", liga: "6063", tempera: "T52", dureza: "De 9 a 11 WB",
