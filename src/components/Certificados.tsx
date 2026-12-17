@@ -313,10 +313,6 @@ export default function Certificados({
       toast.error("Informe o produto antes de emitir.");
       return;
     }
-    if (!dados.local.trim()) {
-      toast.error("Selecione o local de entrega.");
-      return;
-    }
     const numeroAtual = Math.max(1, Math.floor(Number(dados.numero) || 1));
     const registro: CertificadoSalvo = {
       ...dados,
