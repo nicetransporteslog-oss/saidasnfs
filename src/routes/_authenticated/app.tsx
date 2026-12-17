@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { registrarLog } from "@/lib/logs";
 import { ACEITA_PLANILHA, baixarCsv, baixarXlsx, lerPlanilha } from "@/lib/planilha";
-import { backupGoogleSheets } from "@/lib/backup.functions";
+import { CABECALHO_BACKUP, linhaBackup } from "@/lib/backup-planilha";
 import { fmtMes, mesDeRotulo } from "@/lib/datas";
 import { emailParaUsuario } from "@/lib/usuario";
 import { Switch } from "@/components/ui/switch";
@@ -316,7 +316,6 @@ function App() {
   const [abastecimentosLimpos, setAbastecimentosLimpos] = useState<string[]>(carregarAbastecimentosLimpos);
   const [ultimoCadastroId, setUltimoCadastroId] = useState<string>(carregarUltimoCadastro);
   const [backupEmAndamento, setBackupEmAndamento] = useState(false);
-  const chamarBackupGoogle = useServerFn(backupGoogleSheets);
   const nav = useNavigate(); const qc = useQueryClient();
   const erro = (e: unknown) => toast.error("Não foi possível salvar: " + (e instanceof Error ? e.message : "erro"));
   /** Recarrega registros, listas e o catálogo de endereços ao trocar de aba ou ao voltar para a janela. */
@@ -542,12 +541,13 @@ function App() {
   const enviarBackup = async () => {
     setBackupEmAndamento(true);
     try {
-      const resultado = await chamarBackupGoogle();
-      toast.success(resultado.enviados
-        ? `Backup concluído: ${resultado.enviados} viagem(ns) nova(s) enviada(s).`
-        : "Backup em dia: nenhuma viagem nova para enviar.");
+      const linhas = vs.map((v) => linhaBackup({ id: v.id, criado_em: v.data, dados: v }));
+      const hoje = new Date().toISOString().slice(0, 10);
+      await baixarXlsx(`backup-planilha-saidas-${hoje}.xlsx`, [...CABECALHO_BACKUP], linhas);
+      baixarCsv(`backup-planilha-saidas-${hoje}.csv`, [...CABECALHO_BACKUP], linhas);
+      toast.success(`Backup da planilha baixado: ${vs.length} viagem(ns) em XLSX e CSV.`);
     } catch (e) {
-      toast.error("Não foi possível enviar o backup: " + (e instanceof Error ? e.message : "erro desconhecido"));
+      toast.error("Não foi possível gerar o backup: " + (e instanceof Error ? e.message : "erro desconhecido"));
     } finally {
       setBackupEmAndamento(false);
     }
@@ -838,7 +838,7 @@ function Dashboard({ vs, listas, motoristas, locaisViagem, abastecimentosLimpos,
             className="vidro-azul col-span-2 h-10 w-full gap-2 px-3 text-xs font-black uppercase sm:col-span-1 sm:w-64"
           >
             {backupEmAndamento ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <CloudUpload className="h-4 w-4" />}
-            {backupEmAndamento ? "Enviando backup..." : "Backup para Google Sheets"}
+            {backupEmAndamento ? "Gerando backup..." : "Backup da planilha"}
           </Button>
         )}
         <p className="col-span-2 w-full text-xs text-muted-foreground sm:order-last">Todas as viagens. NFs reagendadas, canceladas e devolução não entram.</p>
