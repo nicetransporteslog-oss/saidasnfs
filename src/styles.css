@@ -2371,3 +2371,15 @@ body { min-height: 100dvh; padding-left: env(safe-area-inset-left); padding-righ
     padding: 0 !important;
   }
 }
+
+
+/* Correção 17/12/2026: logo pequeno, endereço ao lado, uma folha só. */
+.certificado-folha > div:first-child { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 6mm !important; }
+.certificado-folha > div:first-child img { height: 14mm !important; max-height: 14mm !important; width: auto !important; max-width: 48mm !important; object-fit: contain !important; flex: none !important; }
+.certificado-folha > div:first-child > div:last-child { flex: 1 1 auto !important; min-width: 0 !important; text-align: right !important; }
+@media print {
+  @page { size: A4 portrait; margin: 8mm 10mm; }
+  html, body { height: 100% !important; max-height: 100% !important; overflow: hidden !important; }
+  .certificado-impressao { position: fixed !important; inset: 0 !important; height: 100% !important; overflow: hidden !important; }
+  .certificado-impressao .certificado-folha { width: 190mm !important; max-width: 190mm !important; height: auto !important; max-height: 281mm !important; overflow: hidden !important; page-break-after: avoid !important; break-after: avoid !important; }
+}
