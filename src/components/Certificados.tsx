@@ -34,6 +34,19 @@ const TAMANHO_MAXIMO_LOGO = 450 * 1024;
 
 const hoje = () => dateParaIso(new Date());
 
+// Sequência alfanumérica por cliente: iniciais do cliente + número dele (ex.: AG001).
+const codigoPorCliente = (cliente: string, registros: CertificadoSalvo[]) => {
+  const nome = cliente.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim();
+  const palavras = nome.split(/[^A-Z0-9]+/).filter(Boolean);
+  const iniciais = (palavras.map((p) => p[0]).join("").slice(0, 3) || "CLI");
+  const doCliente = registros.filter((r) => (r.cliente || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim() === nome);
+  const maior = doCliente.reduce((m, r) => {
+    const n = Number(String((r as CertificadoDados).codigoCliente || "").replace(/\D/g, "")) || 0;
+    return Math.max(m, n);
+  }, doCliente.length);
+  return `${iniciais}${String(maior + 1).padStart(3, "0")}`;
+};
+
 const dadosIniciais = (numero: number, base?: CertificadoDados): CertificadoDados => {
   const modelo = base ? modeloPorId(base.modeloId) : MODELOS_CERTIFICADO[0]!;
   return {
@@ -316,6 +329,7 @@ export default function Certificados({
     const numeroAtual = Math.max(1, Math.floor(Number(dados.numero) || 1));
     const registro: CertificadoSalvo = {
       ...dados,
+      codigoCliente: dados.codigoCliente || codigoPorCliente(dados.cliente, registros),
       numero: numeroAtual,
       produto: dados.produto.trim(),
       pedido: dados.pedido.trim(),
@@ -535,17 +549,6 @@ export default function Certificados({
 
             <div className="grid gap-2 sm:grid-cols-2">
               <div className="space-y-1">
-                <Label>Número sequencial</Label>
-                <Input
-                  type="number"
-                  min={1}
-                  inputMode="numeric"
-                  value={dados.numero || ""}
-                  onChange={(e) => definir("numero", Math.max(0, Math.floor(Number(e.target.value) || 0)))}
-                  placeholder="Nº"
-                />
-              </div>
-              <div className="space-y-1">
                 <Label>Data</Label>
                 <CampoData value={dados.data} onChange={(iso) => definir("data", iso)} />
               </div>
@@ -611,7 +614,7 @@ export default function Certificados({
               </Button>
             </div>
             <p className="text-[11px] text-muted-foreground">
-              O número {dados.numero || "—"} será usado na emissão. Depois de emitir, a numeração avança automaticamente.
+              A sequência do certificado é automática por cliente, em código alfanumérico.
             </p>
           </section>
 
@@ -729,7 +732,7 @@ function FolhaCertificado({
       <div className="py-3 text-center">
         <h1 className="text-[20px] font-black uppercase leading-none tracking-[0.12em]">Certificado de Qualidade</h1>
         <p className="mt-1.5 text-[14px] font-bold">
-          CERTIFICADO Nº {dados.numero} / {dataCompacta(dados.data)}
+          CERTIFICADO Nº {dados.codigoCliente || dados.numero} / {dataCompacta(dados.data)}
         </p>
       </div>
 
@@ -773,7 +776,7 @@ function FolhaCertificado({
             <td className={rotulo}>Data</td>
             <td className={valor}>{isoParaBR(dados.data) || "—"}</td>
             <td className={rotulo}>Certificado</td>
-            <td className={valor}>Nº {dados.numero}</td>
+            <td className={valor}>Nº {dados.codigoCliente || dados.numero}</td>
           </tr>
         </tbody>
       </table>

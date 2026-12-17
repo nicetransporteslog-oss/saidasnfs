@@ -34,6 +34,7 @@ export type CertificadoDados = {
   emitenteNome: string;
   emitenteEndereco: string;
   numero: number;
+  codigoCliente?: string;
   data: string;
   produto: string;
   pedido: string;
