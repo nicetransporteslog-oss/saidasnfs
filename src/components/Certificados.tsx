@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FileBadge, ImagePlus, Loader2, Pencil, Printer, RotateCcw, ScanText, Trash2, Upload } from "lucide-react";
+import { BrushCleaning, FileBadge, ImagePlus, Loader2, Pencil, Printer, RotateCcw, ScanText, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -550,34 +550,6 @@ export default function Certificados({
                 <CampoData value={dados.data} onChange={(iso) => definir("data", iso)} />
               </div>
               <div className="space-y-1">
-                <Label>Pedido</Label>
-                <Input
-                  value={dados.pedido}
-                  onChange={(e) => definir("pedido", e.target.value)}
-                  placeholder="Número do pedido"
-                />
-              </div>
-              <div className="space-y-1">
-                <Label>Cliente</Label>
-                <ListaSuspensa
-                  valor={dados.cliente}
-                  opcoes={nomesEnderecos}
-                  aoMudar={(v) => definir("cliente", v)}
-                  placeholder="Selecione o cliente"
-                  rotuloBusca="Pesquisar cliente, fantasia ou endereço..."
-                  rotuloNovo="Novo cliente"
-                  permitirNovo
-                  mensagemSucesso="Cliente adicionado"
-                  aoAdicionar={onAdicionarLocal}
-                  ariaLabel="Cliente"
-                  descricao={descricao}
-                  sinonimos={sinonimos}
-                />
-                <Button type="button" variant="outline" size="sm" aria-label="Limpar nome do cliente" title="Limpar nome do cliente" onClick={() => definir("cliente", "")}>
-                  🧹
-                </Button>
-              </div>
-              <div className="space-y-1">
                 <Label>NF</Label>
                 <Input value={dados.nf} onChange={(e) => definir("nf", e.target.value)} placeholder="Número da NF" />
               </div>
@@ -595,6 +567,38 @@ export default function Certificados({
                   aoAdicionar={(valor) => adicionarNaListaCertificado("produto", valor)}
                   ariaLabel="Produto"
                 />
+              </div>
+              <div className="space-y-1">
+                <Label>Pedido</Label>
+                <Input
+                  value={dados.pedido}
+                  onChange={(e) => definir("pedido", e.target.value)}
+                  placeholder="Número do pedido"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Cliente</Label>
+                <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1">
+                <ListaSuspensa
+                  valor={dados.cliente}
+                  opcoes={nomesEnderecos}
+                  aoMudar={(v) => definir("cliente", v)}
+                  placeholder="Selecione o cliente"
+                  rotuloBusca="Pesquisar cliente, fantasia ou endereço..."
+                  rotuloNovo="Novo cliente"
+                  permitirNovo
+                  mensagemSucesso="Cliente adicionado"
+                  aoAdicionar={onAdicionarLocal}
+                  ariaLabel="Cliente"
+                  descricao={descricao}
+                  sinonimos={sinonimos}
+                />
+                </div>
+                <Button type="button" variant="outline" size="icon" className="h-10 w-10 shrink-0 rounded-full" aria-label="Limpar nome do cliente" title="Limpar nome do cliente" onClick={() => definir("cliente", "")}>
+                  <BrushCleaning className="h-5 w-5" />
+                </Button>
+                </div>
               </div>
             </div>
 
