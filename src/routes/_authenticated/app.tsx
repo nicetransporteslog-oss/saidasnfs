@@ -39,7 +39,7 @@ const CadastroPerguntas = lazy(() => import("@/components/CadastroPerguntas"));
 const Certificados = lazy(() => import("@/components/Certificados"));
 const FichaViagem = lazy(() => import("@/components/FichaViagem").then((m) => ({ default: m.FichaViagem })));
 const Enderecos = lazy(() => import("@/components/Enderecos"));
-const Roteirizacao = lazy(() => import("@/components/Roteirizacao"));
+import Roteirizacao from "@/components/Roteirizacao";
 const Diretorio = lazy(() => import("@/components/Diretorio"));
 const LeitorDanfe = lazy(() => import("@/components/LeitorDanfe").then((m) => ({ default: m.LeitorDanfe })));
 const VeiculosAgora = lazy(() => import("@/components/VeiculosAgora"));
