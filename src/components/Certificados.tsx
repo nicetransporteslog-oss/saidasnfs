@@ -549,21 +549,6 @@ export default function Certificados({
                 <Label>Data</Label>
                 <CampoData value={dados.data} onChange={(iso) => definir("data", iso)} />
               </div>
-              <div className="space-y-1 sm:col-span-2">
-                <Label>Produto</Label>
-                <ListaSuspensa
-                  valor={dados.produto}
-                  opcoes={listasCertificado.produto}
-                  aoMudar={(v) => definir("produto", v)}
-                  placeholder="Selecione o produto"
-                  rotuloBusca="Pesquisar produto..."
-                  rotuloNovo="Novo produto"
-                  permitirNovo
-                  mensagemSucesso="Produto adicionado"
-                  aoAdicionar={(valor) => adicionarNaListaCertificado("produto", valor)}
-                  ariaLabel="Produto"
-                />
-              </div>
               <div className="space-y-1">
                 <Label>Pedido</Label>
                 <Input
@@ -595,6 +580,21 @@ export default function Certificados({
               <div className="space-y-1">
                 <Label>NF</Label>
                 <Input value={dados.nf} onChange={(e) => definir("nf", e.target.value)} placeholder="Número da NF" />
+              </div>
+              <div className="space-y-1 sm:col-span-2">
+                <Label>Produto</Label>
+                <ListaSuspensa
+                  valor={dados.produto}
+                  opcoes={listasCertificado.produto}
+                  aoMudar={(v) => definir("produto", v)}
+                  placeholder="Selecione o produto"
+                  rotuloBusca="Pesquisar produto..."
+                  rotuloNovo="Novo produto"
+                  permitirNovo
+                  mensagemSucesso="Produto adicionado"
+                  aoAdicionar={(valor) => adicionarNaListaCertificado("produto", valor)}
+                  ariaLabel="Produto"
+                />
               </div>
             </div>
 
