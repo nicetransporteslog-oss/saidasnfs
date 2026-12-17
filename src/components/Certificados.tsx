@@ -592,6 +592,9 @@ export default function Certificados({
                   descricao={descricao}
                   sinonimos={sinonimos}
                 />
+                <Button type="button" variant="outline" size="sm" onClick={() => definir("cliente", "")}>
+                  Limpar nome do cliente
+                </Button>
               </div>
               <div className="space-y-1 sm:col-span-2">
                 <Label>Local de entrega</Label>
@@ -782,13 +785,6 @@ function FolhaCertificado({
           <tr>
             <td className={rotulo}>Cliente</td>
             <td className={`${valor} font-bold`} colSpan={3}>{dados.cliente || "—"}</td>
-          </tr>
-          <tr>
-            <td className={rotulo}>Local de entrega</td>
-            <td className={`${valor} font-bold`} colSpan={3}>
-              <span className="block">{dados.local || "—"}</span>
-              {enderecoLocal && <span className="block text-[11px] font-normal leading-tight">{enderecoLocal}</span>}
-            </td>
           </tr>
           <tr>
             <td className={rotulo}>Data</td>

@@ -2383,3 +2383,11 @@ body { min-height: 100dvh; padding-left: env(safe-area-inset-left); padding-righ
   .certificado-impressao { position: fixed !important; inset: 0 !important; height: 100% !important; overflow: hidden !important; }
   .certificado-impressao .certificado-folha { width: 190mm !important; max-width: 190mm !important; height: auto !important; max-height: 281mm !important; overflow: hidden !important; page-break-after: avoid !important; break-after: avoid !important; }
 }
+
+
+/* Certificado 17/12/2026: ocupa melhor a folha A4, logo maior alinhado ao endereço. */
+.certificado-folha > div:first-child img { height: 20mm !important; max-height: 20mm !important; max-width: 62mm !important; }
+.certificado-folha { gap: 4mm !important; }
+.certificado-folha h1 { font-size: 24px !important; }
+.certificado-folha :is(th, td) { font-size: 13px !important; padding-top: 2mm !important; padding-bottom: 2mm !important; }
+.certificado-folha p { font-size: 12.5px; }
