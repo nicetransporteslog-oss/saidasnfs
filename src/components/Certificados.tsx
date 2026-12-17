@@ -592,26 +592,9 @@ export default function Certificados({
                   descricao={descricao}
                   sinonimos={sinonimos}
                 />
-                <Button type="button" variant="outline" size="sm" onClick={() => definir("cliente", "")}>
-                  Limpar nome do cliente
+                <Button type="button" variant="outline" size="sm" aria-label="Limpar nome do cliente" title="Limpar nome do cliente" onClick={() => definir("cliente", "")}>
+                  🧹
                 </Button>
-              </div>
-              <div className="space-y-1 sm:col-span-2">
-                <Label>Local de entrega</Label>
-                <ListaSuspensa
-                  valor={dados.local}
-                  opcoes={opcoesLocal}
-                  aoMudar={(v) => definir("local", v)}
-                  placeholder="Selecione o local de entrega"
-                  rotuloBusca="Pesquisar local, fantasia ou endereço..."
-                  rotuloNovo="Novo local de entrega"
-                  permitirNovo
-                  mensagemSucesso="Local de entrega adicionado"
-                  aoAdicionar={(valor) => adicionarNaListaCertificado("local", valor)}
-                  ariaLabel="Local de entrega"
-                  descricao={descricao}
-                  sinonimos={sinonimos}
-                />
               </div>
               <div className="space-y-1">
                 <Label>NF</Label>
