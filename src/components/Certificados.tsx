@@ -44,7 +44,10 @@ const codigoPorCliente = (cliente: string, registros: CertificadoSalvo[]) => {
     const n = Number(String((r as CertificadoDados).codigoCliente || "").replace(/\D/g, "")) || 0;
     return Math.max(m, n);
   }, doCliente.length);
-  return `${iniciais}${String(maior + 1).padStart(3, "0")}`;
+  let seq = maior + 1;
+  const usados = new Set(registros.map((r) => String((r as CertificadoDados).codigoCliente || "").toUpperCase()));
+  while (usados.has(`${iniciais}${String(seq).padStart(3, "0")}`)) seq += 1;
+  return `${iniciais}${String(seq).padStart(3, "0")}`;
 };
 
 const dadosIniciais = (numero: number, base?: CertificadoDados): CertificadoDados => {
@@ -677,13 +680,13 @@ export default function Certificados({
         <div className="min-w-0 space-y-2">
           <div className="no-print flex flex-wrap items-center justify-between gap-2">
             <p className="text-[11px] font-black uppercase tracking-wide text-muted-foreground">
-              Prévia do certificado — nº {dados.numero || "—"}
+              Prévia do certificado — nº {dados.codigoCliente || codigoPorCliente(dados.cliente, registros)}
             </p>
             <span className="text-[11px] text-muted-foreground">A4 · preto e branco · pronto para imprimir ou salvar em PDF</span>
           </div>
           <div className="overflow-x-auto rounded-2xl border bg-white p-1 sm:p-3">
             <div className="certificado-visual mx-auto">
-              <FolhaCertificado dados={dados} modelo={modelo} logoSrc={logoSrc} enderecoLocal={enderecoLocal} />
+              <FolhaCertificado dados={{ ...dados, codigoCliente: dados.codigoCliente || codigoPorCliente(dados.cliente, registros) }} modelo={modelo} logoSrc={logoSrc} enderecoLocal={enderecoLocal} />
             </div>
           </div>
         </div>
