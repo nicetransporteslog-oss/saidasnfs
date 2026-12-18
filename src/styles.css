@@ -2391,3 +2391,12 @@ body { min-height: 100dvh; padding-left: env(safe-area-inset-left); padding-righ
 .certificado-folha h1 { font-size: 24px !important; }
 .certificado-folha :is(th, td) { font-size: 13px !important; padding-top: 2mm !important; padding-bottom: 2mm !important; }
 .certificado-folha p { font-size: 12.5px; }
+
+/* Sem efeito do mouse (pedido do Silas): nada mexe, brilha ou muda ao passar o mouse. */
+:is(button, a, [role="tab"], .dash-kpi, .vidro-azul, .vidro-botao, .vidro-campo):hover {
+  transform: none !important;
+  filter: none !important;
+  animation: none !important;
+}
+.dash-kpi:hover::before, .dash-kpi:hover::after { width: 0 !important; opacity: 0 !important; animation: none !important; }
+.dash-kpi:hover .dash-kpi-valor { transform: none !important; }
