@@ -2400,3 +2400,15 @@ body { min-height: 100dvh; padding-left: env(safe-area-inset-left); padding-righ
 }
 .dash-kpi:hover::before, .dash-kpi:hover::after { width: 0 !important; opacity: 0 !important; animation: none !important; }
 .dash-kpi:hover .dash-kpi-valor { transform: none !important; }
+
+/* Reforço sem efeito do mouse: menu, linhas e botões não mudam de cor. */
+.app-nav [role="tab"]:hover:not([data-state="active"]),
+.barra-lateral-card .app-nav [role="tab"]:hover:not([data-state="active"]) {
+  background: transparent !important; background-color: transparent !important;
+  color: inherit !important; box-shadow: none !important; transform: none !important;
+}
+tbody tr:hover, .dash-tabela tbody tr:hover, .tabela-registros tbody tr:hover {
+  background: transparent !important; background-color: transparent !important;
+}
+:is(button, a):hover { box-shadow: none !important; text-decoration: none !important; }
+[class*="hover:"]:hover { transform: none !important; filter: none !important; opacity: 1 !important; }
