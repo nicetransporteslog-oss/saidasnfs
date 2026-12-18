@@ -2412,3 +2412,6 @@ tbody tr:hover, .dash-tabela tbody tr:hover, .tabela-registros tbody tr:hover {
 }
 :is(button, a):hover { box-shadow: none !important; text-decoration: none !important; }
 [class*="hover:"]:hover { transform: none !important; filter: none !important; opacity: 1 !important; }
+
+/* Sem mancha que segue o mouse. */
+.splash-cursor { display: none !important; }
