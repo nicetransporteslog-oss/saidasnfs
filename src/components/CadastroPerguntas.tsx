@@ -332,7 +332,7 @@ export default function CadastroPerguntas({
 
   const notaVaziaResp = (n: NotaRespostas) =>
     !n.nfNumero.trim() && !n.nfQtde.trim() && !n.nfPeso.trim() && !n.nfLocal1.trim() && !n.nfLocal2.trim()
-    && !n.nfTipo.trim() && !n.nfFaturadaPor.trim() && !n.nfObs.trim() && !n.nfConcluida && !n.nfParcial;
+    && !n.nfTipo.trim() && !n.nfFaturadaPor.trim() && !n.nfObs.trim() && !n.nfParcial;
 
   const notaParaNF = (n: NotaRespostas): NF => {
     const local = [up(n.nfLocal1), up(n.nfLocal2)].filter(Boolean);
