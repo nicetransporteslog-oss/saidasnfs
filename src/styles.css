@@ -2423,3 +2423,12 @@ tbody tr:hover, .dash-tabela tbody tr:hover, .tabela-registros tbody tr:hover {
     animation: none !important; transition: none !important;
   }
 }
+
+/* Rolagem leve no celular. */
+@media (max-width: 767px) {
+  html, body { background-image: none !important; }
+  :is(.dash-kpi, [data-slot="card"], tbody tr) {
+    content-visibility: auto; contain-intrinsic-size: auto 120px;
+  }
+  * { box-shadow: none !important; text-shadow: none !important; }
+}
