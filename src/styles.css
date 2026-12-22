@@ -2427,7 +2427,7 @@ tbody tr:hover, .dash-tabela tbody tr:hover, .tabela-registros tbody tr:hover {
 /* Rolagem leve no celular. */
 @media (max-width: 767px) {
   html, body { background-image: none !important; }
-  :is(.dash-kpi, [data-slot="card"], tbody tr) {
+  :is(.dash-kpi, [data-slot="card"]) {
     content-visibility: auto; contain-intrinsic-size: auto 120px;
   }
   * { box-shadow: none !important; text-shadow: none !important; }
@@ -2440,10 +2440,17 @@ tbody tr:hover, .dash-tabela tbody tr:hover, .tabela-registros tbody tr:hover {
   .app-topo img { height: 28px !important; width: auto !important; max-width: 76px !important; object-fit: contain !important; }
   .menu-celular {
     transform: translateX(-105%);
-    transition: transform 220ms ease-out !important;
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform 220ms ease-out, visibility 0s linear 220ms !important;
     background: #0b2239;
   }
-  .menu-celular.menu-celular-aberto { transform: translateX(0); }
+  .menu-celular.menu-celular-aberto {
+    transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
+    transition: transform 220ms ease-out !important;
+  }
   .menu-celular .barra-lateral-card { height: 100dvh; border-radius: 0; background: #0b2239; }
   .menu-celular .app-nav {
     display: flex !important; flex-direction: column !important;
@@ -2458,5 +2465,5 @@ tbody tr:hover, .dash-tabela tbody tr:hover, .tabela-registros tbody tr:hover {
   }
   .app-nav-indicador { display: none !important; }
   .barra-lateral-rodape { padding-top: 8px; }
-  :is([data-slot="card"], .dash-kpi, tbody tr) { content-visibility: auto; contain-intrinsic-size: auto 120px; }
+  :is([data-slot="card"], .dash-kpi) { content-visibility: auto; contain-intrinsic-size: auto 120px; }
 }

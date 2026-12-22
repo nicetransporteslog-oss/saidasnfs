@@ -54,7 +54,10 @@ const usarEfeitoAntesDaPintura = typeof window === "undefined" ? useEffect : use
 
 /** Quem pediu menos movimento não vê contagem nem animações longas. */
 const semMovimento = () =>
-  typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  typeof window !== "undefined" &&
+  (!!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ||
+    // Celular: contagem animada com rAF em vários KPIs trava a rolagem.
+    !!window.matchMedia?.("(max-width: 767px)").matches);
 
 /** Marca o bloco como visível quando ele entra na tela, com reserva de segurança. */
 function usarRevelar<T extends HTMLElement>() {
@@ -205,6 +208,10 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
   const [buscaLonga, setBuscaLonga] = useState("");
   const [buscaCombustivel, setBuscaCombustivel] = useState("");
   const [ordem, setOrdem] = useState<{ chave: ChaveOrdem; dir: 1 | -1 }>({ chave: "peso", dir: -1 });
+  // Celular: tabelas longas viram centenas de cartões e travam a rolagem;
+  // mostra as primeiras linhas e o resto só se ele tocar em mostrar todos.
+  const [mostrarTudoRanking, setMostrarTudoRanking] = useState(false);
+  const [mostrarTudoLongas, setMostrarTudoLongas] = useState(false);
 
   const dados = useMemo(() => {
     const notas = viagens.flatMap((v) => nfsValidas(v).map((n) => ({ v, n })));
@@ -456,10 +463,10 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
                   <YAxis yAxisId="viagens" orientation="right" allowDecimals={false} tick={{ fill: "#3f4254", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} width={mobile ? 24 : 28} />
                   <Tooltip {...dica} formatter={(valor: number, nome: string) => [nome === "Viagens" ? fmt(valor) : fmt(valor, 2), nome]} />
                   <Legend wrapperStyle={{ color: "#3f4254", fontSize: mobile ? 10 : 11 }} />
-                  <Bar yAxisId="peso" dataKey="peso" name="Peso (kg)" radius={[4, 4, 0, 0]}>
+                  <Bar yAxisId="peso" dataKey="peso" name="Peso (kg)" radius={[4, 4, 0, 0]} isAnimationActive={!mobile}>
                     {dados.porDia.map((_, i) => <Cell key={i} fill={CORES_BARRAS[i % CORES_BARRAS.length]} />)}
                   </Bar>
-                  <Line yAxisId="viagens" type="monotone" dataKey="viagens" name="Viagens" stroke={COR.aco} strokeWidth={2} dot={{ r: 2.5 }} />
+                  <Line yAxisId="viagens" type="monotone" dataKey="viagens" name="Viagens" stroke={COR.aco} strokeWidth={2} dot={{ r: 2.5 }} isAnimationActive={!mobile} />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
@@ -488,7 +495,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
                   <XAxis type="number" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#3f4254", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} />
                   <YAxis type="category" dataKey="empresa" width={mobile ? 78 : 112} tick={{ fill: "#3f4254", fontSize: mobile ? 9 : 9.5 }} axisLine={false} tickLine={false} />
                   <Tooltip {...dica} formatter={(valor: number) => [fmt(valor, 2), "Peso (kg)"]} />
-                  <Bar dataKey="peso" radius={[0, 4, 4, 0]} barSize={13}>
+                  <Bar dataKey="peso" radius={[0, 4, 4, 0]} barSize={13} isAnimationActive={!mobile}>
                     {dados.porCliente.slice(0, 15).map((_, i) => <Cell key={i} fill={CORES_BARRAS[i % CORES_BARRAS.length]} />)}
                   </Bar>
                 </BarChart>
@@ -504,7 +511,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
                   <XAxis type="number" tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#3f4254", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} />
                   <YAxis type="category" dataKey="motorista" width={mobile ? 70 : 92} tick={{ fill: "#3f4254", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} />
                   <Tooltip {...dica} formatter={(valor: number, _nome: string, props: { payload?: { viagens?: number } }) => [fmt(valor, 2), `Peso (kg) · ${props.payload?.viagens ?? 0} viagem(ns)`]} />
-                  <Bar dataKey="peso" radius={[0, 4, 4, 0]} barSize={13}>
+                  <Bar dataKey="peso" radius={[0, 4, 4, 0]} barSize={13} isAnimationActive={!mobile}>
                     {dados.porMotorista.slice(0, 15).map((_, i) => <Cell key={i} fill={CORES_BARRAS[i % CORES_BARRAS.length]} />)}
                   </Bar>
                 </BarChart>
@@ -516,7 +523,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
             <div className="dash-grafico altura-320">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie data={dados.porProduto} dataKey="peso" nameKey="produto" outerRadius="76%" stroke="#1e2530" strokeWidth={3}>
+                  <Pie data={dados.porProduto} dataKey="peso" nameKey="produto" outerRadius="76%" stroke="#1e2530" strokeWidth={3} isAnimationActive={!mobile}>
                     {dados.porProduto.map((p, i) => <Cell key={p.produto} fill={[COR.laranja, COR.aco, COR.warn, COR.ok][i % 4]} />)}
                   </Pie>
                   <Tooltip {...dica} formatter={(valor: number) => fmtKg(valor)} />
@@ -535,7 +542,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
                 <XAxis dataKey="veiculo" tick={{ fill: "#3f4254", fontSize: mobile ? 8 : 9.5, textAnchor: "end" }} angle={mobile ? -50 : 0} textAnchor="end" interval={0} height={mobile ? 88 : 52} axisLine={false} tickLine={false} />
                 <YAxis tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fill: "#3f4254", fontSize: mobile ? 9 : 10 }} axisLine={false} tickLine={false} width={mobile ? 34 : 42} />
                 <Tooltip {...dica} formatter={(valor: number, _nome: string, props: { payload?: { viagens?: number; nfs?: number } }) => [fmt(valor, 2), `Peso (kg) · ${props.payload?.viagens ?? 0} viagem(ns) · ${props.payload?.nfs ?? 0} NFs`]} />
-                <Bar dataKey="peso" radius={[5, 5, 0, 0]} maxBarSize={34}>
+                <Bar dataKey="peso" radius={[5, 5, 0, 0]} maxBarSize={34} isAnimationActive={!mobile}>
                   {dados.porVeiculo.map((_, i) => <Cell key={i} fill={CORES_BARRAS[i % CORES_BARRAS.length]} />)}
                   <LabelList dataKey="viagens" position="top" fill="#3f4254" fontSize={mobile ? 9 : 11} fontWeight={700} />
                 </Bar>
@@ -609,7 +616,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
                 </tr>
               </thead>
               <tbody>
-                {linhasLongas.map(({ v, local }) => (
+                {(mobile && !mostrarTudoLongas ? linhasLongas.slice(0, 30) : linhasLongas).map(({ v, local }) => (
                   <tr key={v.id}>
                     <td data-label="Data">{v.data.split("-").reverse().join("/")}</td>
                     <td data-label="Veículo"><PlacaVeiculo texto={v.veiculo} mini /></td>
@@ -624,6 +631,11 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
               </tbody>
             </table>
           </div>
+          {mobile && !mostrarTudoLongas && linhasLongas.length > 30 && (
+            <button type="button" className="vidro-botao dash-btn-compartilhar" onClick={() => setMostrarTudoLongas(true)}>
+              Mostrar todas as {linhasLongas.length} viagens longas
+            </button>
+          )}
         </Painel>
 
         <Painel titulo="Ranking Completo de Clientes/Locais por Peso Transportado" hint={`${linhas.length} local(is) distinto(s)`}>
@@ -651,7 +663,7 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
                 </tr>
               </thead>
               <tbody>
-                {linhas.map((c) => (
+                {(mobile && !mostrarTudoRanking ? linhas.slice(0, 30) : linhas).map((c) => (
                   <tr key={c.empresa}>
                     <td data-label="Cliente / Local">{c.empresa}</td>
                     <td className="num" data-label="Peso (kg)">{fmt(c.peso, 2)}</td>
@@ -669,6 +681,11 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
               </tbody>
             </table>
           </div>
+          {mobile && !mostrarTudoRanking && linhas.length > 30 && (
+            <button type="button" className="vidro-botao dash-btn-compartilhar" onClick={() => setMostrarTudoRanking(true)}>
+              Mostrar todos os {linhas.length} locais
+            </button>
+          )}
         </Painel>
       </div>
     </div>
