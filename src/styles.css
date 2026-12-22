@@ -2432,3 +2432,31 @@ tbody tr:hover, .dash-tabela tbody tr:hover, .tabela-registros tbody tr:hover {
   }
   * { box-shadow: none !important; text-shadow: none !important; }
 }
+
+/* Celular 22/12/2026 (pedido do Silas): logo pequeno, menu lateral que
+   oculta/aparece e rolagem leve. Só telas pequenas; PC intocado. */
+@media (max-width: 767px) {
+  .app-casca { padding-bottom: 1.5rem !important; }
+  .app-topo img { height: 28px !important; width: auto !important; max-width: 76px !important; object-fit: contain !important; }
+  .menu-celular {
+    transform: translateX(-105%);
+    transition: transform 220ms ease-out !important;
+    background: #0b2239;
+  }
+  .menu-celular.menu-celular-aberto { transform: translateX(0); }
+  .menu-celular .barra-lateral-card { height: 100dvh; border-radius: 0; background: #0b2239; }
+  .menu-celular .app-nav {
+    display: flex !important; flex-direction: column !important;
+    grid-template-columns: none !important;
+    min-height: 0 !important; max-height: none !important;
+    overflow-y: auto !important; padding: 4px !important;
+  }
+  .menu-celular .app-nav [role="tab"] {
+    min-height: 44px !important; height: 44px !important;
+    flex-direction: row !important; justify-content: flex-start !important;
+    font-size: 14px !important; padding-inline: 12px !important;
+  }
+  .app-nav-indicador { display: none !important; }
+  .barra-lateral-rodape { padding-top: 8px; }
+  :is([data-slot="card"], .dash-kpi, tbody tr) { content-visibility: auto; contain-intrinsic-size: auto 120px; }
+}

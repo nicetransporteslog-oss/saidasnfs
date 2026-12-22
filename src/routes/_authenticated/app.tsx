@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { carregarViagens, gravarViagem, apagarViagem, carregarListasNuvem, gravarListas, carregarCatalogoNuvem, gravarCatalogoNuvem, meuPapel, unificarNomesNuvem, carregarDiretorioNuvem, gravarDiretorioNuvem } from "@/lib/viagens-db";
 import { lazy, Suspense, Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Contact, Route as RouteIcon, Scale, Printer, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle, ScanLine, Kanban, CalendarDays, ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronsLeft, ChevronsRight, Map as MapIcon, MessagesSquare, FileBadge, Bell, Truck } from "lucide-react";
+import { BrushCleaning, Check, Pencil, Save, X, Share2, LogOut, UserCog, UserRound, Users, Plus, Trash2, LayoutDashboard, ClipboardList, Contact, Route as RouteIcon, Scale, Printer, Sun, Moon, ListChecks, ScrollText, Search, CloudUpload, LoaderCircle, ScanLine, Kanban, CalendarDays, ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronsLeft, ChevronsRight, Map as MapIcon, MessagesSquare, FileBadge, Bell, Truck, Menu } from "lucide-react";
 import { toast } from "sonner";
 import { normalizarOrdemMenu, ORDEM_MENU } from "@/lib/menu-ordem";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -311,6 +311,7 @@ function App() {
   const [admin, setAdmin] = useState(false);
   const [semAcesso, setSemAcesso] = useState(false);
   const [usuario, setUsuario] = useState("");
+  const [menuCelularAberto, setMenuCelularAberto] = useState(false);
   const [menuRecolhido, setMenuRecolhido] = useState(() => localStorage.getItem("nc-menu-recolhido") === "1");
   const [modoClaro, setModoClaro] = useState(() => localStorage.getItem("nc-tema") !== "escuro");
   const [abastecimentosLimpos, setAbastecimentosLimpos] = useState<string[]>(carregarAbastecimentosLimpos);
@@ -555,7 +556,7 @@ function App() {
   if (semAcesso) return <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-4 text-center"><p>Seu acesso ao app foi desativado. Fale com o administrador.</p><Button onClick={sair}>Sair</Button></div>;
 
   /** Aba do menu: botão no rodapé no celular e linha alinhada na sidebar no desktop. */
-  const classeAba = "h-full flex-col gap-0.5 text-xs border-2 border-transparent text-white md:h-8 md:shrink-0 md:flex-row md:items-center md:justify-start md:gap-2 md:whitespace-nowrap md:rounded-lg md:px-2.5 md:text-[14px] md:font-bold md:text-[#3f4254] data-[state=active]:border-[#9cc9ff] data-[state=active]:bg-[#e8f1fb] data-[state=active]:text-[#002e5f]";
+  const classeAba = "h-11 w-full flex-row items-center justify-start gap-2 px-3 text-left text-sm font-bold border-2 border-transparent text-white md:h-8 md:shrink-0 md:flex-row md:items-center md:justify-start md:gap-2 md:whitespace-nowrap md:rounded-lg md:px-2.5 md:text-[14px] md:font-bold md:text-[#3f4254] data-[state=active]:border-[#9cc9ff] data-[state=active]:bg-[#e8f1fb] data-[state=active]:text-[#002e5f]";
   const abasMenu = [
     { valor: "dash", rotulo: "Painel", Icone: LayoutDashboard },
     { valor: "novo", rotulo: "Cadastro", Icone: Plus },
@@ -571,14 +572,15 @@ function App() {
   ];
 
   return (
-    <div className="app-casca min-h-screen bg-background pb-36 md:h-[100dvh] md:min-h-0 md:overflow-hidden md:pb-0">
+    <div className="app-casca min-h-screen bg-background pb-6 md:h-[100dvh] md:min-h-0 md:overflow-hidden md:pb-0">
       <header className="sticky top-0 z-30 bg-secondary text-secondary-foreground shadow-md md:hidden">
         <div className="app-topo mx-auto flex w-full max-w-[1920px] items-center gap-3 px-3 py-2.5 sm:px-5 sm:py-3 lg:px-8">
+          <Button type="button" size="icon" variant="ghost" onClick={() => setMenuCelularAberto(true)} aria-label="Abrir menu" aria-expanded={menuCelularAberto} className="h-10 w-10 shrink-0"><Menu className="h-6 w-6" /></Button>
           <div className="flex shrink-0 items-center gap-2" title="HERA METAIS">
             <img
               src="/logo-hera.png"
               alt="HERA METAIS"
-              className="h-8 w-auto max-w-[120px] rounded-lg border border-primary/30 bg-secondary/50 object-contain"
+              className="h-7 w-auto max-w-[76px] rounded-lg border border-primary/30 bg-secondary/50 object-contain"
               onError={(e) => {
                 (e.target as HTMLImageElement).style.display = "none";
               }}
@@ -599,10 +601,11 @@ function App() {
         </div>
         <div className="hazard" />
       </header>
-      <Tabs value={tab} onValueChange={(t) => { setTab(t); if (t !== "novo") setEditando(null); }} className="mx-auto w-full max-w-[1920px] px-3 pt-4 sm:px-5 lg:px-8 md:flex md:h-full md:min-h-0 md:flex-col md:overflow-hidden md:pb-4">
+      <Tabs value={tab} onValueChange={(t) => { setMenuCelularAberto(false); setTab(t); if (t !== "novo") setEditando(null); }} className="mx-auto w-full max-w-[1920px] px-3 pt-4 sm:px-5 lg:px-8 md:flex md:h-full md:min-h-0 md:flex-col md:overflow-hidden md:pb-4">
         <div className="flex w-full flex-col items-stretch gap-4 md:h-full md:min-h-0 md:flex-row lg:gap-6">
-          <aside className={`w-full transition-[width] duration-300 ease-out md:shrink-0 ${menuRecolhido ? "md:w-[5.5rem]" : "md:w-56 lg:w-60"}`}>
-            <div className="barra-lateral-card md:flex md:h-full md:min-h-0 md:flex-col md:gap-2 md:overflow-hidden md:p-3">
+          {menuCelularAberto && <button type="button" aria-label="Fechar menu" onClick={() => setMenuCelularAberto(false)} className="fixed inset-0 z-40 bg-black/50 md:hidden" />}
+          <aside className={`menu-celular fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] md:static md:z-auto md:w-full md:max-w-none md:shrink-0 ${menuCelularAberto ? "menu-celular-aberto" : ""} ${menuRecolhido ? "md:w-[5.5rem]" : "md:w-56 lg:w-60"}`}>
+            <div className="barra-lateral-card flex h-full min-h-0 flex-col gap-2 overflow-hidden p-3 md:flex md:h-full md:min-h-0 md:flex-col md:gap-2 md:overflow-hidden md:p-3">
               <div className={`hidden ${menuRecolhido ? "md:flex flex-col items-center gap-2" : "md:flex items-center gap-1 py-2"}`} title="HERA METAIS">
                 {!menuRecolhido && (
                   <div className="min-w-0 flex-1 text-center">
@@ -624,7 +627,7 @@ function App() {
                 </Button>
               </div>
 
-              <TabsList ref={navTabsRef} data-pronto={indicadorPronto ? "true" : "false"} className="app-nav fixed inset-x-0 bottom-0 z-20 grid h-28 w-full grid-cols-5 rounded-none border-t-2 border-white bg-neutral-800/90 p-1 shadow-[0_-4px_12px_-6px_var(--border)] backdrop-blur-xl md:static md:flex md:h-auto md:min-h-0 md:w-full md:flex-1 md:flex-col md:items-stretch md:justify-start md:gap-1 md:overflow-y-auto md:rounded-xl md:border-0 md:bg-transparent md:p-1 md:shadow-none">
+              <TabsList ref={navTabsRef} data-pronto={indicadorPronto ? "true" : "false"} className="app-nav flex min-h-0 w-full flex-1 flex-col items-stretch justify-start gap-1 overflow-y-auto rounded-xl p-1 md:static md:flex md:h-auto md:min-h-0 md:w-full md:flex-1 md:flex-col md:items-stretch md:justify-start md:gap-1 md:overflow-y-auto md:rounded-xl md:border-0 md:bg-transparent md:p-1 md:shadow-none">
                 <span aria-hidden="true" className="app-nav-indicador" />
                 {[...abasMenu].sort((a, b) => ordemMenu.indexOf(a.valor) - ordemMenu.indexOf(b.valor)).map(({ valor, rotulo, Icone }) => (
                   <TabsTrigger
@@ -638,7 +641,7 @@ function App() {
                 ))}
               </TabsList>
 
-              <div className="barra-lateral-rodape hidden md:mt-auto md:block">
+              <div className="barra-lateral-rodape mt-auto block">
                 {menuRecolhido ? (
                   <div className="flex flex-col items-center gap-1">
                     <Button size="icon" variant="ghost" onClick={() => setModoClaro((v) => !v)} title={modoClaro ? "Tema escuro" : "Tema claro"} aria-label={modoClaro ? "Ativar tema escuro" : "Ativar tema claro"} className="h-8 w-8 text-muted-foreground hover:text-foreground">
