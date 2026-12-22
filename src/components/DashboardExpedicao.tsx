@@ -211,6 +211,9 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
   // Celular: tabelas longas viram centenas de cartões e travam a rolagem;
   // mostra as primeiras linhas e o resto só se ele tocar em mostrar todos.
   const [mostrarTudoRanking, setMostrarTudoRanking] = useState(false);
+  // Celular: gráficos (Recharts) e tabelas NÃO montam ao abrir o Painel —
+  // montar tudo de cara congela o toque no WebView. Só monta se ele tocar.
+  const [mostrarPesado, setMostrarPesado] = useState(false);
   const [mostrarTudoLongas, setMostrarTudoLongas] = useState(false);
 
   const dados = useMemo(() => {
@@ -445,6 +448,12 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
           </div>
         </div>
 
+        {mobile && !mostrarPesado ? (
+          <button type="button" className="vidro-botao dash-btn-compartilhar" style={{ width: "100%", minHeight: 48 }} onClick={() => setMostrarPesado(true)}>
+            Mostrar gráficos e tabelas
+          </button>
+        ) : (
+        <>
         <div className="dash-grade dash-grade-2">
           <Painel
             titulo="Peso Transportado por Dia (kg)"
@@ -687,6 +696,8 @@ export default function DashboardExpedicao({ viagens, motoristasCadastrados, loc
             </button>
           )}
         </Painel>
+        </>
+        )}
       </div>
     </div>
   );

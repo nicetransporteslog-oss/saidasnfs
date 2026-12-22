@@ -2467,3 +2467,10 @@ tbody tr:hover, .dash-tabela tbody tr:hover, .tabela-registros tbody tr:hover {
   .barra-lateral-rodape { padding-top: 8px; }
   :is([data-slot="card"], .dash-kpi) { content-visibility: auto; contain-intrinsic-size: auto 120px; }
 }
+
+/* Celular 22/12/2026 (2): sem content-visibility (trava rolagem/toque no
+   WebView com altura estimada errada) e sem espaço morto da antiga barra. */
+@media (max-width: 767px) {
+  :is(.dash-kpi, [data-slot="card"]) { content-visibility: visible !important; contain-intrinsic-size: none !important; }
+  body { padding-bottom: 0 !important; }
+}
