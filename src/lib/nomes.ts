@@ -65,8 +65,10 @@ const COMPLEMENTOS = new Set([...GENERICOS, "LTDA", "ME", "EIRELI", "EIRELLI", "
 const parece = (a: string, b: string) => {
   if (a === b) return true;
   const menor = Math.min(a.length, b.length);
-  if (menor >= 6 && distancia(a, b) === 1 && a.slice(0, 3) === b.slice(0, 3)) return true;
-  if (menor >= 12 && jaroWinkler(a, b) >= 0.95 && a.slice(0, 4) === b.slice(0, 4)) return true;
+  // Prefixo e tamanho primeiro: distancia/jaro são O(n²) e rodar nos ~850
+  // locais (360 mil pares) congelava o celular por dezenas de segundos.
+  if (menor >= 6 && Math.abs(a.length - b.length) <= 1 && a.slice(0, 3) === b.slice(0, 3) && distancia(a, b) === 1) return true;
+  if (menor >= 12 && a.slice(0, 4) === b.slice(0, 4) && jaroWinkler(a, b) >= 0.95) return true;
   const [curto, longo] = a.length <= b.length ? [a, b] : [b, a];
   if (curto.length >= 4 && !GENERICOS.has(curto) && longo.startsWith(`${curto} `)) {
     return longo.slice(curto.length + 1).split(" ").every((x) => COMPLEMENTOS.has(x));
@@ -88,6 +90,13 @@ export function mapaCanonico(valores: string[]): Map<string, string> {
   const chaves = [...new Set([...contagem.keys()].map(chaveNome))].sort(
     (a, b) => (contagem.get(b) ?? 0) - (contagem.get(a) ?? 0) || b.length - a.length || a.localeCompare(b, "pt-BR"),
   );
+  // Grafias originais por chave, calculadas uma vez (antes era O(n²)).
+  const originaisPorChave = new Map<string, string[]>();
+  for (const nome of contagem.keys()) {
+    const chave = chaveNome(nome);
+    const lista = originaisPorChave.get(chave);
+    if (lista) lista.push(nome); else originaisPorChave.set(chave, [nome]);
+  }
   const mapa = new Map<string, string>();
   const usadas = new Set<number>();
   for (let i = 0; i < chaves.length; i++) {
@@ -99,8 +108,7 @@ export function mapaCanonico(valores: string[]): Map<string, string> {
       const candidata = chaves[j]!;
       if (!usadas.has(j) && parece(atual, candidata)) { grupo.push(candidata); usadas.add(j); }
     }
-    const originais = [...contagem.keys()]
-      .filter((x) => grupo.includes(chaveNome(x)))
+    const originais = grupo.flatMap((chave) => originaisPorChave.get(chave) ?? [])
       .sort((a, b) => (contagem.get(b) ?? 0) - (contagem.get(a) ?? 0)
         || b.length - a.length
         || a.localeCompare(b, "pt-BR", { sensitivity: "base" }));

@@ -348,14 +348,25 @@ function App() {
     recarregarDados();
     const unificarEmSegundoPlano = () => {
       if (!precisaUnificarNomes()) return;
+      // Marca a tentativa ANTES de rodar: se o aparelho fechar no meio, não
+      // repete o trabalho pesado em toda abertura (congelava o celular).
+      try { localStorage.setItem(CHAVE_UNIFICACAO_NOMES, String(Date.now())); } catch { /* sem armazenamento local */ }
       void unificarNomesNuvem()
         .then((resultado) => {
-          try { localStorage.setItem(CHAVE_UNIFICACAO_NOMES, String(Date.now())); } catch { /* sem armazenamento local */ }
           if (resultado.viagens || resultado.listas) recarregarDados();
         })
         .catch(() => { /* mantém o que já foi carregado */ });
     };
-    const tarefaOciosa = window.setTimeout(unificarEmSegundoPlano, 1500);
+    // Só em tempo ocioso e bem depois da abertura, para não travar o toque.
+    let tarefaOciosa = 0;
+    const agendarUnificacao = () => {
+      if (typeof window.requestIdleCallback === "function") {
+        tarefaOciosa = window.requestIdleCallback(unificarEmSegundoPlano, { timeout: 10_000 });
+      } else {
+        tarefaOciosa = window.setTimeout(unificarEmSegundoPlano, 5_000);
+      }
+    };
+    const esperaUnificacao = window.setTimeout(agendarUnificacao, 5_000);
     let ultimoFoco = Date.now();
     const aoFocar = () => {
       const agora = Date.now();
@@ -366,7 +377,9 @@ function App() {
     window.addEventListener("focus", aoFocar);
     return () => {
       window.removeEventListener("focus", aoFocar);
-      window.clearTimeout(tarefaOciosa);
+      window.clearTimeout(esperaUnificacao);
+      if (typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(tarefaOciosa);
+      else window.clearTimeout(tarefaOciosa);
     };
   }, []);
   useEffect(() => { listasRef.current = listas; }, [listas]);
