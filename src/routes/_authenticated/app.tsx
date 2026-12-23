@@ -679,8 +679,7 @@ function App() {
             </div>
           </aside>
           <div className="painel-principal min-w-0 flex-1 md:h-full md:min-h-0 md:overflow-y-auto md:pb-6 md:pr-1">
-        <AvisoRodizio />
-        <TabsContent value="dash"><Suspense fallback={<Carregando />}><Dashboard vs={viagens} listas={listas} motoristas={listas.motorista} locaisViagem={listas.localViagem} abastecimentosLimpos={abastecimentosLimpos} admin={admin} backupEmAndamento={backupEmAndamento} onBackup={enviarBackup} /></Suspense></TabsContent>
+        <TabsContent value="dash"><AvisoRodizio /><Suspense fallback={<Carregando />}><Dashboard vs={viagens} listas={listas} motoristas={listas.motorista} locaisViagem={listas.localViagem} abastecimentosLimpos={abastecimentosLimpos} admin={admin} backupEmAndamento={backupEmAndamento} onBackup={enviarBackup} /></Suspense></TabsContent>
         <TabsContent value="novo"><Cadastro key={editando?.id ?? "nova"} listas={listas} enderecos={enderecos} inicial={editando} diasComCadastro={viagens.map((v) => v.data)} onCancel={() => { setEditando(null); setTab("lista"); }}
           onAdicionarLista={adicionarNaLista}
           onModoDocumento={(tipo) => setModoOrcamentoAtivo(tipo === "ORÇAMENTO")}
