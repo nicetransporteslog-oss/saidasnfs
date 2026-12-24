@@ -2493,3 +2493,9 @@ tbody tr:hover, .dash-tabela tbody tr:hover, .tabela-registros tbody tr:hover {
     overflow: visible !important;
   }
 }
+
+/* Bordas grossas nos cards: preta no claro, branca no escuro (Silas, 24/12/2026) */
+.tema-claro .bg-card, .tema-claro [data-slot="card"], .tema-claro .rounded-2xl.border, .tema-claro .rounded-xl.border { border: 3px solid #000 !important; }
+html:not(.tema-claro) .bg-card, html:not(.tema-claro) [data-slot="card"], html:not(.tema-claro) .rounded-2xl.border, html:not(.tema-claro) .rounded-xl.border { border: 3px solid #fff !important; }
+.tema-claro h1, .tema-claro h2, .tema-claro h3 { color: #000 !important; opacity: 1 !important; }
+html:not(.tema-claro) h1, html:not(.tema-claro) h2, html:not(.tema-claro) h3 { color: #fff !important; opacity: 1 !important; }
