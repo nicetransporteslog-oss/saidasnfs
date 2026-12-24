@@ -2515,3 +2515,5 @@ body::after {
 html:not(.tema-claro) body::after { background: rgb(6 16 34 / 0.82); }
 .tema-claro body, .tema-claro .app-casca, body { background-color: transparent; }
 .bg-card, [data-slot="card"] { border: 2px solid #000 !important; }
+.app-casca, .tema-claro .app-casca { background-color: transparent !important; }
+.bg-background { background-color: transparent !important; }
