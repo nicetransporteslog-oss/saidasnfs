@@ -2520,3 +2520,6 @@ html:not(.tema-claro) html::after { background: rgb(6 16 34 / 0.25); }
 
 .tema-claro .bg-card, .tema-claro [data-slot="card"] { border: 2px solid #000 !important; }
 html:not(.tema-claro) .bg-card, html:not(.tema-claro) [data-slot="card"] { border: 2px solid #fff !important; }
+html::before, html::after { height: 130dvh; }
+.tema-claro body, .tema-claro p, .tema-claro span, .tema-claro label, .tema-claro h1, .tema-claro h2, .tema-claro h3, .tema-claro td, .tema-claro th { color: #000; }
+html:not(.tema-claro) body, html:not(.tema-claro) p, html:not(.tema-claro) span, html:not(.tema-claro) label, html:not(.tema-claro) h1, html:not(.tema-claro) h2, html:not(.tema-claro) h3 { color: #fff; }
