@@ -131,6 +131,18 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
+  useEffect(() => {
+    let raf = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() =>
+        document.documentElement.style.setProperty("--parallax-y", `${window.scrollY}px`),
+      );
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); cancelAnimationFrame(raf); };
+  }, []);
+
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
   useEffect(() => {
