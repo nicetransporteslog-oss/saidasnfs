@@ -2514,3 +2514,7 @@ html:not(.tema-claro) div[class*="rounded"], html:not(.tema-claro) section[class
 html:not(.tema-claro) input, html:not(.tema-claro) textarea, html:not(.tema-claro) [data-slot="input"], html:not(.tema-claro) aside, html:not(.tema-claro) [data-sidebar] { border: 3px solid #fff !important; }
 .tema-claro .aviso-sp h2, .tema-claro .aviso-sp h2 * { color: #000 !important; -webkit-text-fill-color: #000 !important; opacity: 1 !important; background: none !important; }
 html:not(.tema-claro) .aviso-sp h2, html:not(.tema-claro) .aviso-sp h2 * { color: #fff !important; -webkit-text-fill-color: #fff !important; opacity: 1 !important; background: none !important; }
+.tema-claro * { border-color: #000 !important; }
+.tema-claro [class*="border"] { border-width: 3px !important; border-style: solid !important; }
+html:not(.tema-claro) * { border-color: #fff !important; }
+html:not(.tema-claro) [class*="border"] { border-width: 3px !important; border-style: solid !important; }
