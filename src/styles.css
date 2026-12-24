@@ -2504,3 +2504,79 @@ html:not(.tema-claro) h1, html:not(.tema-claro) h2, html:not(.tema-claro) h3 { c
 .tema-claro .vidro-campo, html:not(.tema-claro) .vidro-campo { border-radius: 999px !important; }
 .tema-claro .filtros-vidro button { border: 3px solid #000 !important; border-radius: 999px !important; }
 html:not(.tema-claro) .filtros-vidro button { border: 3px solid #fff !important; border-radius: 999px !important; }
+
+/* Bordas aprovadas na prévia (Silas, 24/12/2026): externas grossas nos cards,
+   no card de filtros e na barra lateral; internas nos itens do menu e nos
+   campos de filtro. Tema escuro/Equipe sem borda preta. Só tela, não impressão.
+   Seletores com html.tema-claro e classes reais para vencer regras anteriores
+   de borda clara com !important. */
+@media screen {
+  /* Cards principais de todas as telas + barra lateral inteira */
+  html.tema-claro div.cartao-azul,
+  html.tema-claro div.cartao-azul.cartao-painel,
+  html.tema-claro [data-slot="card"],
+  html.tema-claro .bg-card,
+  html.tema-claro .dash-kpi,
+  html.tema-claro .aviso-sp,
+  html.tema-claro .barra-lateral-card {
+    border: 3px solid #000 !important;
+  }
+  html:not(.tema-claro) div.cartao-azul,
+  html:not(.tema-claro) div.cartao-azul.cartao-painel,
+  html:not(.tema-claro) [data-slot="card"],
+  html:not(.tema-claro) .bg-card,
+  html:not(.tema-claro) .dash-kpi,
+  html:not(.tema-claro) .aviso-sp,
+  html:not(.tema-claro) .barra-lateral-card {
+    border: 3px solid #fff !important;
+  }
+
+  /* Itens internos do menu da barra lateral */
+  html.tema-claro .barra-lateral-card .app-nav [role="tab"] {
+    border: 2px solid #000 !important;
+    border-radius: 12px !important;
+    color: #002e5f !important;
+  }
+  html:not(.tema-claro) .barra-lateral-card .app-nav [role="tab"] {
+    border: 2px solid #fff !important;
+    border-radius: 12px !important;
+  }
+
+  /* Campos de filtro (Pesquisa e filtros e filtros equivalentes) */
+  html.tema-claro .filtros-horizontais :is(input, select, textarea, button:not(.absolute), [role="combobox"]),
+  html.tema-claro .filtros-vidro :is(input, select, textarea, button:not(.absolute), [role="combobox"]),
+  html.tema-claro .tabela-registros thead input {
+    border: 2px solid #000 !important;
+    border-radius: 999px !important;
+  }
+  html:not(.tema-claro) .filtros-horizontais :is(input, select, textarea, button:not(.absolute), [role="combobox"]),
+  html:not(.tema-claro) .filtros-vidro :is(input, select, textarea, button:not(.absolute), [role="combobox"]),
+  html:not(.tema-claro) .tabela-registros thead input {
+    border: 2px solid #fff !important;
+    border-radius: 999px !important;
+  }
+
+  /* Encerrar sessão com borda; Tema escuro e Equipe ficam sem borda preta */
+  html.tema-claro .barra-lateral-rodape > button {
+    border: 2px solid #000 !important;
+  }
+  html:not(.tema-claro) .barra-lateral-rodape > button {
+    border: 2px solid #fff !important;
+  }
+
+  /* Nome NC SERVICE legível: escuro e forte no tema claro */
+  html.tema-claro .barra-lateral-card .text-neon-blue,
+  html.tema-claro .app-topo h1.text-neon-blue {
+    color: #002e5f !important;
+    opacity: 1 !important;
+    font-weight: 800 !important;
+  }
+  html.tema-claro .barra-lateral-card > div:first-child .text-muted-foreground {
+    color: #3f4254 !important;
+    opacity: 1 !important;
+  }
+  html:not(.tema-claro) .barra-lateral-card .text-neon-blue {
+    color: #ffffff !important;
+    opacity: 1 !important;
+  }
+}
