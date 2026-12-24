@@ -78,27 +78,27 @@
 
 :root {
   --radius: 0.75rem;
-  --azul-escuro: #002e5f;
+  --azul-escuro: #0057d9;
 
   /* Modo escuro: cinza escuro com azul e vinho para contraste */
-  --neon-blue: oklch(0.78 0.10 245);
-  --vinho: oklch(0.50 0.16 12);
+  --neon-blue: oklch(0.72 0.19 245);
+  --vinho: oklch(0.75 0.20 150);
   --neon-pink: var(--vinho);
 
-  --background: oklch(0.19 0 0);
+  --background: oklch(0.20 0.06 255);
   --foreground: oklch(0.98 0 0);
-  --card: oklch(0.23 0 0);
+  --card: oklch(0.26 0.07 255);
   --card-foreground: oklch(0.98 0 0);
-  --popover: oklch(0.21 0 0);
+  --popover: oklch(0.23 0.06 255);
   --popover-foreground: oklch(0.98 0 0);
 
   --primary: var(--azul-escuro);
   --primary-foreground: #ffffff;
 
-  --secondary: oklch(0.26 0 0);
+  --secondary: oklch(0.30 0.07 255);
   --secondary-foreground: oklch(0.98 0 0);
 
-  --muted: oklch(0.25 0 0);
+  --muted: oklch(0.28 0.06 255);
   --muted-foreground: oklch(0.82 0 0);
 
   --accent: var(--neon-pink);
@@ -117,7 +117,7 @@
   --chart-4: oklch(0.84 0.12 320);
   --chart-5: oklch(0.50 0.10 250);
 
-  --sidebar: oklch(0.17 0 0);
+  --sidebar: oklch(0.17 0.06 255);
   --sidebar-foreground: oklch(0.98 0 0);
   --sidebar-primary: var(--neon-blue);
   --sidebar-primary-foreground: oklch(0.18 0 0);
@@ -134,24 +134,24 @@
 }
 
 .dark {
-  --neon-blue: oklch(0.78 0.10 245);
-  --vinho: oklch(0.50 0.16 12);
+  --neon-blue: oklch(0.72 0.19 245);
+  --vinho: oklch(0.75 0.20 150);
   --neon-pink: var(--vinho);
 
-  --background: oklch(0.19 0 0);
+  --background: oklch(0.20 0.06 255);
   --foreground: oklch(0.98 0 0);
-  --card: oklch(0.23 0 0);
+  --card: oklch(0.26 0.07 255);
   --card-foreground: oklch(0.98 0 0);
-  --popover: oklch(0.21 0 0);
+  --popover: oklch(0.23 0.06 255);
   --popover-foreground: oklch(0.98 0 0);
 
   --primary: var(--azul-escuro);
   --primary-foreground: #ffffff;
 
-  --secondary: oklch(0.26 0 0);
+  --secondary: oklch(0.30 0.07 255);
   --secondary-foreground: oklch(0.98 0 0);
 
-  --muted: oklch(0.25 0 0);
+  --muted: oklch(0.28 0.06 255);
   --muted-foreground: oklch(0.82 0 0);
 
   --accent: var(--neon-pink);
@@ -170,7 +170,7 @@
   --chart-4: oklch(0.84 0.12 320);
   --chart-5: oklch(0.50 0.10 250);
 
-  --sidebar: oklch(0.17 0 0);
+  --sidebar: oklch(0.17 0.06 255);
   --sidebar-foreground: oklch(0.98 0 0);
   --sidebar-primary: var(--neon-blue);
   --sidebar-primary-foreground: oklch(0.18 0 0);
@@ -192,7 +192,7 @@
   --texto: #3f4254;
   --branco: #ffffff;
   --fundo-app: #fafafb;
-  --azul-escuro: #002e5f;
+  --azul-escuro: #0057d9;
   /* Azul suave para faixas e superfícies, no lugar do azul-marinho. */
   --azul-suave: #e8f1fb;
   --azul-suave-borda: #c9d8ea;
@@ -1759,13 +1759,13 @@ div.cartao-azul-corpo .vidro-campo,
 /* Tema escuro: superfícies cinza-escuro e textos claros de verdade.
    (As variáveis claras ficam só em html.tema-claro, para não vazar para cá.) */
 html:not(.tema-claro) {
-  --background: oklch(0.19 0 0);
+  --background: oklch(0.20 0.06 255);
   --foreground: oklch(0.98 0 0);
-  --card: oklch(0.23 0 0);
+  --card: oklch(0.26 0.07 255);
   --card-foreground: oklch(0.98 0 0);
-  --popover: oklch(0.21 0 0);
+  --popover: oklch(0.23 0.06 255);
   --popover-foreground: oklch(0.98 0 0);
-  --muted: oklch(0.25 0 0);
+  --muted: oklch(0.28 0.06 255);
   --muted-foreground: oklch(0.82 0 0);
   --border: #2a3341;
   --input: #33404f;
