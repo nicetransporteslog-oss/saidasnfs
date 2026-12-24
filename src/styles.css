@@ -2819,3 +2819,91 @@ html:not(.tema-claro) .filtros-vidro button { border: 3px solid #fff !important;
     color: #000000 !important;
   }
 }
+
+/* Mesma transparência dos cards no menu lateral (Silas, 24/12/2026,
+   prévia aprovada): a barra já estava com o véu dos cards (66% claro /
+   70% escuro), mas três camadas deixavam o menu mais fechado que os
+   cards — o blur de vidro da barra (backdrop-filter 18px), o véu
+   próprio de 55% de cada item somado ao véu da barra (cerca de 85%
+   de branco no total) e a pílula azul opaca do item ativo. Aqui o
+   blur sai, o véu dos itens cai para 18% e a pílula fica translúcida,
+   então o galpão aparece atrás do menu igual aparece atrás dos cards.
+   Bordas pretas grossas, Tema escuro/Equipe sem borda preta e
+   Encerrar sessão continuam como estavam. Só tela, sem hover novo. */
+@media screen {
+  /* Barra lateral com o mesmo véu dos cards e sem blur de vidro */
+  html.tema-claro .barra-lateral-card,
+  html.tema-claro .menu-celular,
+  html.tema-claro .menu-celular .barra-lateral-card {
+    background: rgba(255, 255, 255, 0.66) !important;
+    background-color: rgba(255, 255, 255, 0.66) !important;
+    background-image: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html:not(.tema-claro) .barra-lateral-card,
+  html:not(.tema-claro) .menu-celular,
+  html:not(.tema-claro) .menu-celular .barra-lateral-card {
+    background: rgba(20, 25, 33, 0.70) !important;
+    background-color: rgba(20, 25, 33, 0.70) !important;
+    background-image: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html .barra-lateral-card::before {
+    background: none !important;
+  }
+
+  /* Itens do menu: véu leve sobre o véu da barra, texto forte */
+  html.tema-claro .barra-lateral-card [role="tablist"].app-nav [role="tab"]:is([data-state="active"], :not([data-state="active"])) {
+    background: rgba(255, 255, 255, 0.18) !important;
+    background-color: rgba(255, 255, 255, 0.18) !important;
+    background-image: none !important;
+    color: #002e5f !important;
+  }
+  html:not(.tema-claro) .barra-lateral-card [role="tablist"].app-nav [role="tab"]:is([data-state="active"], :not([data-state="active"])) {
+    background: rgba(20, 25, 33, 0.18) !important;
+    background-color: rgba(20, 25, 33, 0.18) !important;
+    background-image: none !important;
+    color: #f2efe9 !important;
+  }
+  html:not(.tema-claro) .barra-lateral-card [role="tablist"].app-nav [role="tab"] svg {
+    color: #f2efe9 !important;
+  }
+
+  /* Pílula do item ativo translúcida, borda preta/branca mantida */
+  html.tema-claro .barra-lateral-card .app-nav .app-nav-indicador {
+    background-color: rgba(62, 151, 255, 0.30) !important;
+    background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.08) 55%, transparent 78%) !important;
+    box-shadow: none !important;
+  }
+  html:not(.tema-claro) .barra-lateral-card .app-nav .app-nav-indicador {
+    background-color: rgba(62, 151, 255, 0.30) !important;
+    background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.20), rgba(255, 255, 255, 0.05) 55%, transparent 78%) !important;
+    box-shadow: none !important;
+  }
+
+  /* Tema escuro e Equipe: mesmo véu leve dos itens, sem borda preta */
+  html.tema-claro .barra-lateral-rodape > div > :is(button, a) {
+    background: rgba(255, 255, 255, 0.18) !important;
+    background-color: rgba(255, 255, 255, 0.18) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: #002e5f !important;
+  }
+  html:not(.tema-claro) .barra-lateral-rodape > div > :is(button, a) {
+    background: rgba(20, 25, 33, 0.18) !important;
+    background-color: rgba(20, 25, 33, 0.18) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: #f2efe9 !important;
+  }
+
+  /* Cartão do usuário da barra, se aparecer, sem fundo opaco */
+  html.tema-claro .barra-lateral-usuario {
+    background: rgba(255, 255, 255, 0.18) !important;
+  }
+  html:not(.tema-claro) .barra-lateral-usuario {
+    background: rgba(20, 25, 33, 0.18) !important;
+  }
+}
