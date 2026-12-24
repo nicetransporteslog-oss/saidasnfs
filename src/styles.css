@@ -2509,10 +2509,10 @@ body::after {
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: rgb(240 246 255 / 0.55);
+  background: rgb(240 246 255 / 0.18);
   pointer-events: none;
 }
-html:not(.tema-claro) body::after { background: rgb(6 16 34 / 0.60); }
+html:not(.tema-claro) body::after { background: rgb(6 16 34 / 0.25); }
 .tema-claro body, .tema-claro .app-casca, body { background-color: transparent; }
 .bg-card, [data-slot="card"] { border: 2px solid #000 !important; }
 .app-casca, .tema-claro .app-casca { background-color: transparent !important; }
