@@ -2535,3 +2535,6 @@ html:not(.tema-claro) .filtros-vidro > * { border: 3px solid #fff !important; bo
 .tema-claro .filtros-vidro > * { border: 3px solid #000 !important; border-radius: 14px !important; overflow: hidden; }
 html:not(.tema-claro) .filtros-vidro input, html:not(.tema-claro) .filtros-vidro button { border: none !important; }
 html:not(.tema-claro) .filtros-vidro > * { border: 3px solid #fff !important; border-radius: 14px !important; overflow: hidden; }
+.tema-claro .vidro-campo { border: 3px solid #000 !important; border-radius: 14px !important; }
+html:not(.tema-claro) .vidro-campo { border: 3px solid #fff !important; border-radius: 14px !important; }
+.tema-claro .filtros-vidro > div { border: none !important; }
