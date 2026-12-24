@@ -2525,3 +2525,5 @@ html:not(.tema-claro) [class*="sidebar"], html:not(.tema-claro) [data-slot*="sid
 .tema-claro div, .tema-claro section, .tema-claro article { border-color: #000 !important; }
 .tema-claro [role="tab"], .tema-claro [data-slot="tabs-trigger"] { border: 3px solid #000 !important; border-radius: 12px !important; margin: 4px 8px !important; }
 html:not(.tema-claro) [role="tab"], html:not(.tema-claro) [data-slot="tabs-trigger"] { border: 3px solid #fff !important; border-radius: 12px !important; margin: 4px 8px !important; }
+.tema-claro .filtros-vidro *, .tema-claro [class*="lista-suspensa"], .tema-claro [class*="ListaSuspensa"] { border: 3px solid #000 !important; }
+html:not(.tema-claro) .filtros-vidro *, html:not(.tema-claro) [class*="lista-suspensa"] { border: 3px solid #fff !important; }
