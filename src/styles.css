@@ -2495,7 +2495,7 @@ tbody tr:hover, .dash-tabela tbody tr:hover, .tabela-registros tbody tr:hover {
 }
 
 /* Fundo com Atego em parallax + borda preta nos cards (pedido do Silas, 24/12/2026) */
-body::before {
+html::before {
   content: "";
   position: fixed;
   inset: -12% 0;
@@ -2504,7 +2504,7 @@ body::before {
   transform: translateY(calc(var(--parallax-y, 0px) * -0.25));
   pointer-events: none;
 }
-body::after {
+html::after {
   content: "";
   position: fixed;
   inset: 0;
@@ -2512,9 +2512,9 @@ body::after {
   background: rgb(240 246 255 / 0.18);
   pointer-events: none;
 }
-html:not(.tema-claro) body::after { background: rgb(6 16 34 / 0.25); }
+html:not(.tema-claro) html::after { background: rgb(6 16 34 / 0.25); }
 .tema-claro body, .tema-claro .app-casca, body { background-color: transparent; }
 .bg-card, [data-slot="card"] { border: 2px solid #000 !important; }
 .app-casca, .tema-claro .app-casca { background-color: transparent !important; }
 .bg-background { background-color: transparent !important; }
-#root, body > div { position: relative; z-index: 1; }
+
