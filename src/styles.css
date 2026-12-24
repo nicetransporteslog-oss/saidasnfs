@@ -2517,6 +2517,8 @@ html:not(.tema-claro) .filtros-vidro button { border: 3px solid #fff !important;
   html.tema-claro [data-slot="card"],
   html.tema-claro .bg-card,
   html.tema-claro .dash-kpi,
+  html.tema-claro section.dash-painel,
+  html.tema-claro div.dash-exp,
   html.tema-claro .aviso-sp,
   html.tema-claro .barra-lateral-card {
     border: 3px solid #000 !important;
@@ -2526,20 +2528,35 @@ html:not(.tema-claro) .filtros-vidro button { border: 3px solid #fff !important;
   html:not(.tema-claro) [data-slot="card"],
   html:not(.tema-claro) .bg-card,
   html:not(.tema-claro) .dash-kpi,
+  html:not(.tema-claro) section.dash-painel,
+  html:not(.tema-claro) div.dash-exp,
   html:not(.tema-claro) .aviso-sp,
   html:not(.tema-claro) .barra-lateral-card {
     border: 3px solid #fff !important;
   }
 
-  /* Itens internos do menu da barra lateral */
-  html.tema-claro .barra-lateral-card .app-nav [role="tab"] {
+  /* Itens internos do menu da barra lateral. O seletor inclui
+     [role="tablist"] e o estado para vencer as regras anteriores
+     html.tema-claro .barra-lateral-card .app-nav [role="tab"]:not(...)
+     { border-color: transparent !important }, mais especificas que
+     o seletor simples usado antes (foto do Silas sem bordas no menu). */
+  html.tema-claro .barra-lateral-card [role="tablist"].app-nav [role="tab"]:is([data-state="active"], :not([data-state="active"])) {
     border: 2px solid #000 !important;
+    border-color: #000 !important;
     border-radius: 12px !important;
     color: #002e5f !important;
   }
-  html:not(.tema-claro) .barra-lateral-card .app-nav [role="tab"] {
+  html:not(.tema-claro) .barra-lateral-card [role="tablist"].app-nav [role="tab"]:is([data-state="active"], :not([data-state="active"])) {
     border: 2px solid #fff !important;
+    border-color: #fff !important;
     border-radius: 12px !important;
+  }
+  /* Pilula do item ativo alinhada com a borda preta do item */
+  html.tema-claro .barra-lateral-card .app-nav .app-nav-indicador {
+    border: 2px solid #000 !important;
+  }
+  html:not(.tema-claro) .barra-lateral-card .app-nav .app-nav-indicador {
+    border: 2px solid #fff !important;
   }
 
   /* Campos de filtro (Pesquisa e filtros e filtros equivalentes) */
@@ -2564,19 +2581,34 @@ html:not(.tema-claro) .filtros-vidro button { border: 3px solid #fff !important;
     border: 2px solid #fff !important;
   }
 
-  /* Nome NC SERVICE legível: escuro e forte no tema claro */
+  /* Nome NC SERVICE legível: escuro e forte no tema claro. O veu
+     .barra-lateral-card::before (position absolute, z-index 0) pintava
+     por cima do titulo estatico e deixava o nome apagado na foto;
+     ele vai para tras do conteudo e o titulo ganha posicao propria. */
+  html .barra-lateral-card::before,
+  html .aviso-sp::before {
+    z-index: -1 !important;
+  }
   html.tema-claro .barra-lateral-card .text-neon-blue,
   html.tema-claro .app-topo h1.text-neon-blue {
+    position: relative !important;
+    z-index: 1 !important;
     color: #002e5f !important;
     opacity: 1 !important;
     font-weight: 800 !important;
   }
   html.tema-claro .barra-lateral-card > div:first-child .text-muted-foreground {
+    position: relative !important;
+    z-index: 1 !important;
     color: #3f4254 !important;
     opacity: 1 !important;
+    font-weight: 700 !important;
   }
   html:not(.tema-claro) .barra-lateral-card .text-neon-blue {
+    position: relative !important;
+    z-index: 1 !important;
     color: #ffffff !important;
     opacity: 1 !important;
+    font-weight: 800 !important;
   }
 }
