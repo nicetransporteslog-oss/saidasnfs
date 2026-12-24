@@ -2494,47 +2494,10 @@ tbody tr:hover, .dash-tabela tbody tr:hover, .tabela-registros tbody tr:hover {
   }
 }
 
-/* Bordas grossas nos cards: preta no claro, branca no escuro (Silas, 24/12/2026) */
-.tema-claro .bg-card, .tema-claro [data-slot="card"], .tema-claro .rounded-2xl.border, .tema-claro .rounded-xl.border { border: 3px solid #000 !important; }
-html:not(.tema-claro) .bg-card, html:not(.tema-claro) [data-slot="card"], html:not(.tema-claro) .rounded-2xl.border, html:not(.tema-claro) .rounded-xl.border { border: 3px solid #fff !important; }
-.tema-claro h1, .tema-claro h2, .tema-claro h3 { color: #000 !important; opacity: 1 !important; }
-html:not(.tema-claro) h1, html:not(.tema-claro) h2, html:not(.tema-claro) h3 { color: #fff !important; opacity: 1 !important; }
-.tema-claro button, .tema-claro input, .tema-claro select, .tema-claro [role="combobox"], .tema-claro .dash-kpi { border: 3px solid #000 !important; }
-html:not(.tema-claro) button, html:not(.tema-claro) input, html:not(.tema-claro) select, html:not(.tema-claro) [role="combobox"], html:not(.tema-claro) .dash-kpi { border: 3px solid #fff !important; }
-.tema-claro [class*="text-muted"], .tema-claro [class*="opacity-"] { color: #000 !important; opacity: 1 !important; }
-.tema-claro .rounded-lg.border, .tema-claro .vidro-azul, .tema-claro [data-slot="select-trigger"] { border: 3px solid #000 !important; }
-html:not(.tema-claro) .rounded-lg.border, html:not(.tema-claro) .vidro-azul, html:not(.tema-claro) [data-slot="select-trigger"] { border: 3px solid #fff !important; }
-.tema-claro [class*="rounded"] { border: 3px solid #000 !important; }
-html:not(.tema-claro) [class*="rounded"] { border: 3px solid #fff !important; }
-.tema-claro .aviso-sp, .tema-claro .aviso-sp * { color: #000 !important; opacity: 1 !important; }
-html:not(.tema-claro) .aviso-sp, html:not(.tema-claro) .aviso-sp * { color: #fff !important; opacity: 1 !important; }
-.tema-claro div[class*="rounded"], .tema-claro section[class*="rounded"], .tema-claro article[class*="rounded"] { border: 3px solid #000 !important; }
-html:not(.tema-claro) div[class*="rounded"], html:not(.tema-claro) section[class*="rounded"], html:not(.tema-claro) article[class*="rounded"] { border: 3px solid #fff !important; }
-.tema-claro input, .tema-claro textarea, .tema-claro [data-slot="input"], .tema-claro aside, .tema-claro [data-sidebar] { border: 3px solid #000 !important; }
-html:not(.tema-claro) input, html:not(.tema-claro) textarea, html:not(.tema-claro) [data-slot="input"], html:not(.tema-claro) aside, html:not(.tema-claro) [data-sidebar] { border: 3px solid #fff !important; }
-.tema-claro .aviso-sp h2, .tema-claro .aviso-sp h2 * { color: #000 !important; -webkit-text-fill-color: #000 !important; opacity: 1 !important; background: none !important; }
-html:not(.tema-claro) .aviso-sp h2, html:not(.tema-claro) .aviso-sp h2 * { color: #fff !important; -webkit-text-fill-color: #fff !important; opacity: 1 !important; background: none !important; }
-.tema-claro * { border-color: #000 !important; }
-.tema-claro [class*="border"] { border-width: 3px !important; border-style: solid !important; }
-html:not(.tema-claro) * { border-color: #fff !important; }
-html:not(.tema-claro) [class*="border"] { border-width: 3px !important; border-style: solid !important; }
-.tema-claro input, .tema-claro textarea, .tema-claro select { border: 3px solid #000 !important; box-shadow: none !important; }
-html:not(.tema-claro) input, html:not(.tema-claro) textarea, html:not(.tema-claro) select { border: 3px solid #fff !important; box-shadow: none !important; }
-.tema-claro [class*="sidebar"], .tema-claro [data-slot*="sidebar"], .tema-claro nav, .tema-claro [role="dialog"] { border: 3px solid #000 !important; }
-html:not(.tema-claro) [class*="sidebar"], html:not(.tema-claro) [data-slot*="sidebar"], html:not(.tema-claro) nav, html:not(.tema-claro) [role="dialog"] { border: 3px solid #fff !important; }
-.tema-claro div, .tema-claro section, .tema-claro article { border-color: #000 !important; }
-.tema-claro [role="tab"], .tema-claro [data-slot="tabs-trigger"] { border: 3px solid #000 !important; border-radius: 12px !important; margin: 4px 8px !important; }
-html:not(.tema-claro) [role="tab"], html:not(.tema-claro) [data-slot="tabs-trigger"] { border: 3px solid #fff !important; border-radius: 12px !important; margin: 4px 8px !important; }
-.tema-claro .filtros-vidro *, .tema-claro [class*="lista-suspensa"], .tema-claro [class*="ListaSuspensa"] { border: 3px solid #000 !important; }
-html:not(.tema-claro) .filtros-vidro *, html:not(.tema-claro) [class*="lista-suspensa"] { border: 3px solid #fff !important; }
+/* Bordas grossas: preta no claro, branca no escuro (Silas, 24/12/2026) */
+.tema-claro .bg-card, .tema-claro [data-slot="card"], .tema-claro .rounded-2xl.border, .tema-claro .rounded-xl.border, .tema-claro .rounded-lg.border, .tema-claro .vidro-azul, .tema-claro .vidro-campo, .tema-claro .dash-kpi { border: 3px solid #000 !important; }
+html:not(.tema-claro) .bg-card, html:not(.tema-claro) [data-slot="card"], html:not(.tema-claro) .rounded-2xl.border, html:not(.tema-claro) .rounded-xl.border, html:not(.tema-claro) .rounded-lg.border, html:not(.tema-claro) .vidro-azul, html:not(.tema-claro) .vidro-campo, html:not(.tema-claro) .dash-kpi { border: 3px solid #fff !important; }
 .tema-claro .app-nav [role="tab"] { border: 3px solid #000 !important; border-radius: 12px !important; margin: 3px 6px !important; background: #fff !important; }
 html:not(.tema-claro) .app-nav [role="tab"] { border: 3px solid #fff !important; border-radius: 12px !important; margin: 3px 6px !important; }
-.tema-claro .filtros-vidro > * { border: 3px solid #000 !important; border-radius: 12px !important; }
-html:not(.tema-claro) .filtros-vidro > * { border: 3px solid #fff !important; border-radius: 12px !important; }
-.tema-claro .filtros-vidro input, .tema-claro .filtros-vidro button { border: none !important; }
-.tema-claro .filtros-vidro > * { border: 3px solid #000 !important; border-radius: 14px !important; overflow: hidden; }
-html:not(.tema-claro) .filtros-vidro input, html:not(.tema-claro) .filtros-vidro button { border: none !important; }
-html:not(.tema-claro) .filtros-vidro > * { border: 3px solid #fff !important; border-radius: 14px !important; overflow: hidden; }
-.tema-claro .vidro-campo { border: 3px solid #000 !important; border-radius: 14px !important; }
-html:not(.tema-claro) .vidro-campo { border: 3px solid #fff !important; border-radius: 14px !important; }
-.tema-claro .filtros-vidro > div { border: none !important; }
+.tema-claro h1, .tema-claro h2, .tema-claro h3, .tema-claro .aviso-sp h2 { color: #000 !important; opacity: 1 !important; }
+html:not(.tema-claro) h1, html:not(.tema-claro) h2, html:not(.tema-claro) h3 { color: #fff !important; opacity: 1 !important; }
