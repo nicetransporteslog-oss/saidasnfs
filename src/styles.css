@@ -2612,3 +2612,207 @@ html:not(.tema-claro) .filtros-vidro button { border: 3px solid #fff !important;
     font-weight: 800 !important;
   }
 }
+
+/* Fundo de caminhão bem visível fora das bordas (Silas, 24/12/2026,
+   prévia aprovada): imagem fixa do Atego atrás de tudo, área fora dos
+   cards transparente, véu claro translúcido dentro dos cards/barra
+   lateral para as fontes ficarem sempre visíveis. Só tela: impressão
+   de certificado/folha de viagem sem fundo. Sem hover novo. */
+@media screen {
+  html.tema-claro body::before,
+  html:not(.tema-claro) body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: url("/caminhoes/atego_branco.jpg");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+  html.tema-claro body,
+  html:not(.tema-claro) body,
+  html.tema-claro .app-casca,
+  html:not(.tema-claro) .app-casca,
+  html.tema-claro .painel-principal,
+  html:not(.tema-claro) .painel-principal {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+  }
+
+  /* Contêiner do Painel transparente: nos vãos entre os cards de
+     gráfico aparece o caminhão; a borda grossa dele continua. */
+  html.tema-claro div.dash-exp,
+  html:not(.tema-claro) div.dash-exp {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+  }
+
+  /* Véu claro dentro dos cards e da barra lateral (tema claro) */
+  html.tema-claro div.cartao-azul:not(.ficha-clara),
+  html.tema-claro div.cartao-azul.cartao-painel,
+  html.tema-claro div.cartao-azul:not(.ficha-clara) > .cartao-azul-cabecalho,
+  html.tema-claro div.cartao-azul:not(.ficha-clara) > .cartao-azul-corpo,
+  html.tema-claro [data-slot="card"],
+  html.tema-claro .bg-card,
+  html.tema-claro section.dash-painel,
+  html.tema-claro .aviso-sp,
+  html.tema-claro .barra-lateral-card {
+    background: rgba(255, 255, 255, 0.66) !important;
+    background-color: rgba(255, 255, 255, 0.66) !important;
+    background-image: none !important;
+    color: #1f2937 !important;
+  }
+  html.tema-claro .barra-lateral-card::before,
+  html.tema-claro .aviso-sp::before {
+    background: none !important;
+  }
+  /* Fontes sempre visíveis sobre o véu */
+  html.tema-claro section.dash-painel .text-muted-foreground,
+  html.tema-claro div.cartao-azul:not(.ficha-clara) .text-muted-foreground,
+  html.tema-claro .barra-lateral-card .text-muted-foreground,
+  html.tema-claro .aviso-sp .text-muted-foreground {
+    color: #475569 !important;
+    opacity: 1 !important;
+  }
+  html.tema-claro section.dash-painel :is(h1, h2, h3, h4),
+  html.tema-claro div.cartao-azul:not(.ficha-clara) :is(h1, h2, h3, h4) {
+    color: #002e5f !important;
+    opacity: 1 !important;
+  }
+  /* Menu: itens com véu próprio e texto marinho forte */
+  html.tema-claro .barra-lateral-card [role="tablist"].app-nav {
+    background: transparent !important;
+    background-image: none !important;
+  }
+  html.tema-claro .barra-lateral-card [role="tablist"].app-nav [role="tab"]:is([data-state="active"], :not([data-state="active"])) {
+    background: rgba(255, 255, 255, 0.55) !important;
+    background-color: rgba(255, 255, 255, 0.55) !important;
+    color: #002e5f !important;
+  }
+  html.tema-claro .barra-lateral-card [role="tablist"].app-nav [role="tab"] svg {
+    color: #002e5f !important;
+  }
+  /* Tema escuro e Equipe: véu leve, sem borda preta */
+  html.tema-claro .barra-lateral-rodape > div > :is(button, a) {
+    background: rgba(255, 255, 255, 0.55) !important;
+    color: #002e5f !important;
+    border: 1px solid rgba(0, 46, 95, 0.30) !important;
+  }
+  /* Cabeçalho do celular com véu */
+  html.tema-claro .app-casca > header {
+    background: rgba(255, 255, 255, 0.72) !important;
+    background-image: none !important;
+  }
+  html.tema-claro .menu-celular,
+  html.tema-claro .menu-celular .barra-lateral-card {
+    background: rgba(255, 255, 255, 0.66) !important;
+  }
+
+  /* Campos e tabelas mais opacos que os cards, para ler sem esforço */
+  html.tema-claro :is(.filtros-horizontais, .filtros-vidro, .tabela-registros, div.cartao-azul:not(.ficha-clara), section.dash-painel) :is(input, select, textarea, [role="combobox"]),
+  html.tema-claro .dash-tabela-controles input {
+    background: rgba(255, 255, 255, 0.90) !important;
+    background-color: rgba(255, 255, 255, 0.90) !important;
+    background-image: none !important;
+    color: #1f2937 !important;
+  }
+  html.tema-claro :is(input, textarea)::placeholder {
+    color: #4b5563 !important;
+    opacity: 1 !important;
+  }
+  html.tema-claro .tabela-registros thead th,
+  html.tema-claro .dash-tabela thead th {
+    background: rgba(255, 255, 255, 0.90) !important;
+    color: #002e5f !important;
+  }
+  html.tema-claro .tabela-registros tbody td {
+    color: #002e5f !important;
+  }
+  html.tema-claro tr.registro-ultimo > td,
+  html.tema-claro tr.registro-detalhe > td {
+    background: rgba(219, 234, 254, 0.80) !important;
+  }
+
+  /* Véu escuro translúcido dentro dos cards e da barra lateral (tema escuro) */
+  html:not(.tema-claro) div.cartao-azul:not(.ficha-clara),
+  html:not(.tema-claro) div.cartao-azul.cartao-painel,
+  html:not(.tema-claro) div.cartao-azul:not(.ficha-clara) > .cartao-azul-cabecalho,
+  html:not(.tema-claro) div.cartao-azul:not(.ficha-clara) > .cartao-azul-corpo,
+  html:not(.tema-claro) [data-slot="card"],
+  html:not(.tema-claro) .bg-card,
+  html:not(.tema-claro) section.dash-painel,
+  html:not(.tema-claro) .aviso-sp,
+  html:not(.tema-claro) .barra-lateral-card {
+    background: rgba(20, 25, 33, 0.70) !important;
+    background-color: rgba(20, 25, 33, 0.70) !important;
+    background-image: none !important;
+    color: #f2efe9 !important;
+  }
+  html:not(.tema-claro) .barra-lateral-card::before,
+  html:not(.tema-claro) .aviso-sp::before {
+    background: none !important;
+  }
+  html:not(.tema-claro) .barra-lateral-card [role="tablist"].app-nav {
+    background: transparent !important;
+    background-image: none !important;
+  }
+  html:not(.tema-claro) .barra-lateral-card [role="tablist"].app-nav [role="tab"]:is([data-state="active"], :not([data-state="active"])) {
+    background: rgba(20, 25, 33, 0.55) !important;
+    background-color: rgba(20, 25, 33, 0.55) !important;
+    color: #f2efe9 !important;
+  }
+  html:not(.tema-claro) .barra-lateral-rodape > div > :is(button, a) {
+    background: rgba(20, 25, 33, 0.55) !important;
+    color: #f2efe9 !important;
+    border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  }
+  html:not(.tema-claro) .app-casca > header {
+    background: rgba(20, 25, 33, 0.72) !important;
+    background-image: none !important;
+  }
+  html:not(.tema-claro) .menu-celular,
+  html:not(.tema-claro) .menu-celular .barra-lateral-card {
+    background: rgba(20, 25, 33, 0.85) !important;
+  }
+  html:not(.tema-claro) :is(.filtros-horizontais, .filtros-vidro, .tabela-registros, div.cartao-azul:not(.ficha-clara), section.dash-painel) :is(input, select, textarea, [role="combobox"]),
+  html:not(.tema-claro) .dash-tabela-controles input {
+    background: rgba(20, 25, 33, 0.90) !important;
+    background-color: rgba(20, 25, 33, 0.90) !important;
+    background-image: none !important;
+    color: #f2efe9 !important;
+  }
+  html:not(.tema-claro) .tabela-registros thead th,
+  html:not(.tema-claro) .dash-tabela thead th {
+    background: rgba(20, 25, 33, 0.90) !important;
+    color: #f2efe9 !important;
+  }
+
+  /* Listas suspensas e janelas quase opacas, logo abaixo do campo */
+  html.tema-claro :is([data-slot="popover-content"], [data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"], [role="listbox"], [role="menu"]) {
+    background: rgba(255, 255, 255, 0.97) !important;
+    background-color: rgba(255, 255, 255, 0.97) !important;
+    color: #1f2937 !important;
+    border: 2px solid #000 !important;
+  }
+  html:not(.tema-claro) :is([data-slot="popover-content"], [data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"], [role="listbox"], [role="menu"]) {
+    background: rgba(20, 25, 33, 0.97) !important;
+    background-color: rgba(20, 25, 33, 0.97) !important;
+    color: #f2efe9 !important;
+    border: 2px solid #fff !important;
+  }
+
+  /* Folha de viagem e certificado continuam brancos e opacos na tela */
+  html.tema-claro div.cartao-azul.ficha-clara,
+  html:not(.tema-claro) div.cartao-azul.ficha-clara,
+  html.tema-claro .certificado-folha,
+  html:not(.tema-claro) .certificado-folha {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+  }
+}
