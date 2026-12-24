@@ -2508,3 +2508,5 @@ html:not(.tema-claro) .rounded-lg.border, html:not(.tema-claro) .vidro-azul, htm
 html:not(.tema-claro) [class*="rounded"] { border: 3px solid #fff !important; }
 .tema-claro .aviso-sp, .tema-claro .aviso-sp * { color: #000 !important; opacity: 1 !important; }
 html:not(.tema-claro) .aviso-sp, html:not(.tema-claro) .aviso-sp * { color: #fff !important; opacity: 1 !important; }
+.tema-claro div[class*="rounded"], .tema-claro section[class*="rounded"], .tema-claro article[class*="rounded"] { border: 3px solid #000 !important; }
+html:not(.tema-claro) div[class*="rounded"], html:not(.tema-claro) section[class*="rounded"], html:not(.tema-claro) article[class*="rounded"] { border: 3px solid #fff !important; }
