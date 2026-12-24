@@ -1622,7 +1622,7 @@ html:not(.tema-claro) .vidro-azul .text-destructive { color: oklch(0.78 0.15 25)
 }
 .vidro-botao[data-variant="link"]::before { display: none; }
 
-.vidro-campo {
+.vidro-campo { border-radius: 999px !important;
   border: 1px solid color-mix(in oklab, var(--neon-blue) 38%, transparent);
   background-color: color-mix(in oklab, var(--primary) 10%, transparent);
   background-image: linear-gradient(145deg, color-mix(in oklab, var(--foreground) 8%, transparent), transparent 50%, color-mix(in oklab, var(--neon-blue) 8%, transparent));
@@ -1645,7 +1645,7 @@ html:not(.tema-claro) .vidro-azul .text-destructive { color: oklch(0.78 0.15 25)
 /* Regras antigas de contraste continuam valendo, agora sobre a superfície de vidro. */
 div.cartao-azul-corpo .vidro-campo,
 .tema-claro .tabela-registros .vidro-campo,
-.tema-claro div.cartao-azul.cartao-painel > .cartao-azul-corpo .vidro-campo {
+.tema-claro div.cartao-azul.cartao-painel > .cartao-azul-corpo .vidro-campo { border-radius: 999px !important;
   border: 1px solid color-mix(in oklab, var(--neon-blue) 42%, transparent) !important;
   background-color: color-mix(in oklab, var(--primary) 10%, transparent) !important;
   background-image: linear-gradient(145deg, color-mix(in oklab, var(--foreground) 8%, transparent), transparent 52%, color-mix(in oklab, var(--neon-blue) 9%, transparent));
@@ -1659,7 +1659,7 @@ div.cartao-azul-corpo .vidro-campo,
   --primary-foreground: var(--dash-texto);
   --neon-blue: var(--dash-laranja);
 }
-.dash-exp .vidro-campo {
+.dash-exp .vidro-campo { border-radius: 999px !important;
   border-color: color-mix(in oklab, var(--dash-laranja) 42%, transparent);
   background-color: color-mix(in oklab, var(--dash-texto) 8%, transparent);
   background-image: linear-gradient(145deg, color-mix(in oklab, var(--dash-laranja) 10%, transparent), transparent 52%, color-mix(in oklab, var(--dash-texto) 12%, transparent));
@@ -1727,7 +1727,7 @@ div.cartao-azul-corpo .vidro-campo,
 
 @media (prefers-reduced-motion: reduce) {
   .vidro-botao,
-  .vidro-campo { transition: none; }
+  .vidro-campo { border-radius: 999px !important; transition: none; }
 }
 
 /* Paleta de referência: fundo neutro, superfícies brancas, texto slate e azuis.
@@ -1837,7 +1837,7 @@ html:not(.tema-claro) div.cartao-azul-cabecalho { background: var(--gradient-gla
 html .vidro-campo,
 html div.cartao-azul-corpo .vidro-campo,
 html.tema-claro .tabela-registros .vidro-campo,
-html.tema-claro div.cartao-azul.cartao-painel > .cartao-azul-corpo .vidro-campo {
+html.tema-claro div.cartao-azul.cartao-painel > .cartao-azul-corpo .vidro-campo { border-radius: 999px !important;
   background: linear-gradient(135deg, var(--card), var(--muted)) !important;
   color: var(--foreground) !important;
   border: 1px solid var(--border) !important;
@@ -2501,3 +2501,4 @@ html:not(.tema-claro) .bg-card, html:not(.tema-claro) [data-slot="card"], html:n
 html:not(.tema-claro) .app-nav [role="tab"] { border: 3px solid #fff !important; border-radius: 12px !important; margin: 3px 6px !important; }
 .tema-claro h1, .tema-claro h2, .tema-claro h3, .tema-claro .aviso-sp h2 { color: #000 !important; opacity: 1 !important; }
 html:not(.tema-claro) h1, html:not(.tema-claro) h2, html:not(.tema-claro) h3 { color: #fff !important; opacity: 1 !important; }
+.tema-claro .vidro-campo, html:not(.tema-claro) .vidro-campo { border-radius: 999px !important; }
