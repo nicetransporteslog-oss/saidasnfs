@@ -3171,3 +3171,68 @@ html:not(.tema-claro) .filtros-vidro button { border: 3px solid #fff !important;
     background-image: none !important;
   }
 }
+
+/* Só o card grande do informativo bem mais transparente (Silas,
+   24/12/2026, prévia 4 aprovada): o contêiner .aviso-sp sai do véu
+   de 66%/70% dos demais cards para um véu leve de 25%, sem o blur
+   de vidro que embaçava o galpão atrás dele, então o fundo aparece
+   bem atrás do card grande. Os 4 quadrinhos internos (.vidro-azul:
+   Rodízio, Chuva, Interdições, Rodovias) continuam exatamente como
+   estavam, fundo claro legível e borda preta no contorno. Título,
+   data e nota de rodapé ficam sobre a parte transparente: branco
+   em negrito com sombra escura. Bordas pretas grossas mantidas,
+   sem hover novo, só tela (impressão intacta). */
+@media screen {
+  /* Card grande do informativo: véu leve, galpão bem visível atrás */
+  html.tema-claro .aviso-sp {
+    background: rgba(255, 255, 255, 0.25) !important;
+    background-color: rgba(255, 255, 255, 0.25) !important;
+    background-image: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html:not(.tema-claro) .aviso-sp {
+    background: rgba(20, 25, 33, 0.25) !important;
+    background-color: rgba(20, 25, 33, 0.25) !important;
+    background-image: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html.tema-claro .aviso-sp::before,
+  html:not(.tema-claro) .aviso-sp::before {
+    background: none !important;
+  }
+
+  /* Título, data e nota de rodapé sobre a parte transparente:
+     branco em negrito com sombra escura, nos dois temas */
+  html.tema-claro .aviso-sp > div:first-child > h2,
+  html:not(.tema-claro) .aviso-sp > div:first-child > h2 {
+    color: #ffffff !important;
+    font-weight: 900 !important;
+    opacity: 1 !important;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92), 0 0 9px rgba(0, 0, 0, 0.70) !important;
+  }
+  html.tema-claro .aviso-sp > div:first-child > span,
+  html:not(.tema-claro) .aviso-sp > div:first-child > span,
+  html.tema-claro .aviso-sp > p,
+  html:not(.tema-claro) .aviso-sp > p {
+    color: #ffffff !important;
+    font-weight: 800 !important;
+    opacity: 1 !important;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92), 0 0 9px rgba(0, 0, 0, 0.70) !important;
+  }
+  html.tema-claro .aviso-sp > div:first-child > h2 svg,
+  html:not(.tema-claro) .aviso-sp > div:first-child > h2 svg,
+  html.tema-claro .aviso-sp > p svg,
+  html:not(.tema-claro) .aviso-sp > p svg {
+    color: #ffffff !important;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85)) !important;
+  }
+  /* Linhas do cabeçalho e do rodapé visíveis sobre o transparente */
+  html.tema-claro .aviso-sp > div:first-child,
+  html:not(.tema-claro) .aviso-sp > div:first-child,
+  html.tema-claro .aviso-sp > p,
+  html:not(.tema-claro) .aviso-sp > p {
+    border-color: rgba(255, 255, 255, 0.45) !important;
+  }
+}
