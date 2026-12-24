@@ -93,7 +93,7 @@ export default function AvisoRodizio() {
     <div className="no-print mb-4 w-full">
       <section className="aviso-sp rounded-xl border">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-b border-border/50 pb-1.5">
-          <h2 className="flex items-center gap-2 text-[13px] font-black uppercase tracking-wide text-primary sm:text-sm">
+          <h2 className="flex items-center gap-2 text-[13px] font-black uppercase tracking-wide text-black sm:text-sm">
             <Info className="h-4 w-4" />Informativo São Paulo · trânsito e tempo
           </h2>
           <span className="text-[11px] font-bold uppercase text-muted-foreground">{diaSemanaPorData(hoje)} · {dataBR(hoje)}</span>
