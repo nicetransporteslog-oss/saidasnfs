@@ -2504,3 +2504,7 @@ html:not(.tema-claro) button, html:not(.tema-claro) input, html:not(.tema-claro)
 .tema-claro [class*="text-muted"], .tema-claro [class*="opacity-"] { color: #000 !important; opacity: 1 !important; }
 .tema-claro .rounded-lg.border, .tema-claro .vidro-azul, .tema-claro [data-slot="select-trigger"] { border: 3px solid #000 !important; }
 html:not(.tema-claro) .rounded-lg.border, html:not(.tema-claro) .vidro-azul, html:not(.tema-claro) [data-slot="select-trigger"] { border: 3px solid #fff !important; }
+.tema-claro [class*="rounded"] { border: 3px solid #000 !important; }
+html:not(.tema-claro) [class*="rounded"] { border: 3px solid #fff !important; }
+.tema-claro .aviso-sp, .tema-claro .aviso-sp * { color: #000 !important; opacity: 1 !important; }
+html:not(.tema-claro) .aviso-sp, html:not(.tema-claro) .aviso-sp * { color: #fff !important; opacity: 1 !important; }
