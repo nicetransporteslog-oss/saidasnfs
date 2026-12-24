@@ -2518,3 +2518,5 @@ html:not(.tema-claro) .aviso-sp h2, html:not(.tema-claro) .aviso-sp h2 * { color
 .tema-claro [class*="border"] { border-width: 3px !important; border-style: solid !important; }
 html:not(.tema-claro) * { border-color: #fff !important; }
 html:not(.tema-claro) [class*="border"] { border-width: 3px !important; border-style: solid !important; }
+.tema-claro input, .tema-claro textarea, .tema-claro select { border: 3px solid #000 !important; box-shadow: none !important; }
+html:not(.tema-claro) input, html:not(.tema-claro) textarea, html:not(.tema-claro) select { border: 3px solid #fff !important; box-shadow: none !important; }
