@@ -2502,3 +2502,5 @@ html:not(.tema-claro) .app-nav [role="tab"] { border: 3px solid #fff !important;
 .tema-claro h1, .tema-claro h2, .tema-claro h3, .tema-claro .aviso-sp h2 { color: #000 !important; opacity: 1 !important; }
 html:not(.tema-claro) h1, html:not(.tema-claro) h2, html:not(.tema-claro) h3 { color: #fff !important; opacity: 1 !important; }
 .tema-claro .vidro-campo, html:not(.tema-claro) .vidro-campo { border-radius: 999px !important; }
+.tema-claro .filtros-vidro button { border: 3px solid #000 !important; border-radius: 999px !important; }
+html:not(.tema-claro) .filtros-vidro button { border: 3px solid #fff !important; border-radius: 999px !important; }
