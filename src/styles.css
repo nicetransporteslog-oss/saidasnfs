@@ -2499,3 +2499,6 @@ tbody tr:hover, .dash-tabela tbody tr:hover, .tabela-registros tbody tr:hover {
 html:not(.tema-claro) .bg-card, html:not(.tema-claro) [data-slot="card"], html:not(.tema-claro) .rounded-2xl.border, html:not(.tema-claro) .rounded-xl.border { border: 3px solid #fff !important; }
 .tema-claro h1, .tema-claro h2, .tema-claro h3 { color: #000 !important; opacity: 1 !important; }
 html:not(.tema-claro) h1, html:not(.tema-claro) h2, html:not(.tema-claro) h3 { color: #fff !important; opacity: 1 !important; }
+.tema-claro button, .tema-claro input, .tema-claro select, .tema-claro [role="combobox"], .tema-claro .dash-kpi { border: 3px solid #000 !important; }
+html:not(.tema-claro) button, html:not(.tema-claro) input, html:not(.tema-claro) select, html:not(.tema-claro) [role="combobox"], html:not(.tema-claro) .dash-kpi { border: 3px solid #fff !important; }
+.tema-claro [class*="text-muted"], .tema-claro [class*="opacity-"] { color: #000 !important; opacity: 1 !important; }
