@@ -3396,3 +3396,9 @@ html body header.sticky { background:transparent !important; background-color:tr
 html body .app-topo button { background:transparent !important; background-color:transparent !important; border:none !important; box-shadow:none !important; backdrop-filter:none !important; color:#000 !important; }
 html body .app-topo img { border:none !important; background:transparent !important; box-shadow:none !important; }
 html.tema-claro body .app-topo h1, html.tema-claro body .app-topo p { color:#000 !important; -webkit-text-fill-color:#000 !important; opacity:1 !important; text-shadow:none !important; filter:none !important; }
+/* Transparencia barra cima e card grande (Silas 25/12) */
+html body header.sticky, html body .aviso-sp { background:transparent !important; background-color:transparent !important; background-image:none !important; box-shadow:none !important; backdrop-filter:none !important; }
+html body .aviso-sp::before { display:none !important; }
+html body .app-topo button { background:transparent !important; border:none !important; box-shadow:none !important; backdrop-filter:none !important; color:#000 !important; }
+html body .app-topo img { border:none !important; background:transparent !important; box-shadow:none !important; }
+html.tema-claro body .app-topo h1, html.tema-claro body .app-topo p, html.tema-claro body .aviso-sp h2 { color:#000 !important; -webkit-text-fill-color:#000 !important; opacity:1 !important; text-shadow:none !important; filter:none !important; }
