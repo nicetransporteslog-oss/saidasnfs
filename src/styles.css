@@ -3402,3 +3402,5 @@ html body .aviso-sp::before { display:none !important; }
 html body .app-topo button { background:transparent !important; border:none !important; box-shadow:none !important; backdrop-filter:none !important; color:#000 !important; }
 html body .app-topo img { border:none !important; background:transparent !important; box-shadow:none !important; }
 html.tema-claro body .app-topo h1, html.tema-claro body .app-topo p, html.tema-claro body .aviso-sp h2 { color:#000 !important; -webkit-text-fill-color:#000 !important; opacity:1 !important; text-shadow:none !important; filter:none !important; }
+html body .app-topo h1 { font-weight:500 !important; text-shadow:none !important; }
+html body .app-topo img { border:0 !important; border-width:0 !important; outline:none !important; box-shadow:none !important; background:transparent !important; }
