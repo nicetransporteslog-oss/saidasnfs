@@ -2505,21 +2505,122 @@ html:not(.tema-claro) h1, html:not(.tema-claro) h2, html:not(.tema-claro) h3 { c
 .tema-claro .filtros-vidro button { border: 3px solid #000 !important; border-radius: 999px !important; }
 html:not(.tema-claro) .filtros-vidro button { border: 3px solid #fff !important; border-radius: 999px !important; }
 
-/* Barra de cima transparente (Silas, 25/12/2026) */
-header.sticky { background: transparent !important; box-shadow: none !important; backdrop-filter: none !important; }
-.app-topo button { background: transparent !important; border: none !important; box-shadow: none !important; color: #000 !important; }
-.app-topo button svg { color: #000 !important; stroke-width: 2.5; }
-.app-topo img { border: none !important; background: transparent !important; }
-.app-topo h1 { font-weight: 600 !important; color: #000 !important; text-shadow: none !important; }
-.app-topo p { opacity: 1 !important; color: #000 !important; text-shadow: none !important; filter: none !important; }
-.aviso-sp > p, .aviso-sp p:last-child { color: #003a8c !important; opacity: 1 !important; text-shadow: none !important; filter: none !important; }
-html:not(.tema-claro) .app-topo button, html:not(.tema-claro) .app-topo button svg, html:not(.tema-claro) .app-topo h1, html:not(.tema-claro) .app-topo p { color: #fff !important; }
+/* Bordas aprovadas na prévia (Silas, 24/12/2026): externas grossas nos cards,
+   no card de filtros e na barra lateral; internas nos itens do menu e nos
+   campos de filtro. Tema escuro/Equipe sem borda preta. Só tela, não impressão.
+   Seletores com html.tema-claro e classes reais para vencer regras anteriores
+   de borda clara com !important. */
+@media screen {
+  /* Cards principais de todas as telas + barra lateral inteira */
+  html.tema-claro div.cartao-azul,
+  html.tema-claro div.cartao-azul.cartao-painel,
+  html.tema-claro [data-slot="card"],
+  html.tema-claro .bg-card,
+  html.tema-claro .dash-kpi,
+  html.tema-claro section.dash-painel,
+  html.tema-claro div.dash-exp,
+  html.tema-claro .aviso-sp,
+  html.tema-claro .barra-lateral-card {
+    border: 3px solid #000 !important;
+  }
+  html:not(.tema-claro) div.cartao-azul,
+  html:not(.tema-claro) div.cartao-azul.cartao-painel,
+  html:not(.tema-claro) [data-slot="card"],
+  html:not(.tema-claro) .bg-card,
+  html:not(.tema-claro) .dash-kpi,
+  html:not(.tema-claro) section.dash-painel,
+  html:not(.tema-claro) div.dash-exp,
+  html:not(.tema-claro) .aviso-sp,
+  html:not(.tema-claro) .barra-lateral-card {
+    border: 3px solid #fff !important;
+  }
 
-/* Fundo galpao claro restaurado (Silas, 25/12/2026): o commit da barra
-   de cima partiu de base antiga e apagou a imagem de fundo publicada
-   em 950fc7b. So o fundo volta; barra lateral, informativo, cards e
-   fontes nao mudam. Imagem embutida porque o conector so aceita texto.
-   So tela: impressao sem fundo. */
+  /* Itens internos do menu da barra lateral. O seletor inclui
+     [role="tablist"] e o estado para vencer as regras anteriores
+     html.tema-claro .barra-lateral-card .app-nav [role="tab"]:not(...)
+     { border-color: transparent !important }, mais especificas que
+     o seletor simples usado antes (foto do Silas sem bordas no menu). */
+  html.tema-claro .barra-lateral-card [role="tablist"].app-nav [role="tab"]:is([data-state="active"], :not([data-state="active"])) {
+    border: 2px solid #000 !important;
+    border-color: #000 !important;
+    border-radius: 12px !important;
+    color: #002e5f !important;
+  }
+  html:not(.tema-claro) .barra-lateral-card [role="tablist"].app-nav [role="tab"]:is([data-state="active"], :not([data-state="active"])) {
+    border: 2px solid #fff !important;
+    border-color: #fff !important;
+    border-radius: 12px !important;
+  }
+  /* Pilula do item ativo alinhada com a borda preta do item */
+  html.tema-claro .barra-lateral-card .app-nav .app-nav-indicador {
+    border: 2px solid #000 !important;
+  }
+  html:not(.tema-claro) .barra-lateral-card .app-nav .app-nav-indicador {
+    border: 2px solid #fff !important;
+  }
+
+  /* Campos de filtro (Pesquisa e filtros e filtros equivalentes) */
+  html.tema-claro .filtros-horizontais :is(input, select, textarea, button:not(.absolute), [role="combobox"]),
+  html.tema-claro .filtros-vidro :is(input, select, textarea, button:not(.absolute), [role="combobox"]),
+  html.tema-claro .tabela-registros thead input {
+    border: 2px solid #000 !important;
+    border-radius: 999px !important;
+  }
+  html:not(.tema-claro) .filtros-horizontais :is(input, select, textarea, button:not(.absolute), [role="combobox"]),
+  html:not(.tema-claro) .filtros-vidro :is(input, select, textarea, button:not(.absolute), [role="combobox"]),
+  html:not(.tema-claro) .tabela-registros thead input {
+    border: 2px solid #fff !important;
+    border-radius: 999px !important;
+  }
+
+  /* Encerrar sessão com borda; Tema escuro e Equipe ficam sem borda preta */
+  html.tema-claro .barra-lateral-rodape > button {
+    border: 2px solid #000 !important;
+  }
+  html:not(.tema-claro) .barra-lateral-rodape > button {
+    border: 2px solid #fff !important;
+  }
+
+  /* Nome NC SERVICE legível: escuro e forte no tema claro. O veu
+     .barra-lateral-card::before (position absolute, z-index 0) pintava
+     por cima do titulo estatico e deixava o nome apagado na foto;
+     ele vai para tras do conteudo e o titulo ganha posicao propria. */
+  html .barra-lateral-card::before,
+  html .aviso-sp::before {
+    z-index: -1 !important;
+  }
+  html.tema-claro .barra-lateral-card .text-neon-blue,
+  html.tema-claro .app-topo h1.text-neon-blue {
+    position: relative !important;
+    z-index: 1 !important;
+    color: #002e5f !important;
+    opacity: 1 !important;
+    font-weight: 800 !important;
+  }
+  html.tema-claro .barra-lateral-card > div:first-child .text-muted-foreground {
+    position: relative !important;
+    z-index: 1 !important;
+    color: #3f4254 !important;
+    opacity: 1 !important;
+    font-weight: 700 !important;
+  }
+  html:not(.tema-claro) .barra-lateral-card .text-neon-blue {
+    position: relative !important;
+    z-index: 1 !important;
+    color: #ffffff !important;
+    opacity: 1 !important;
+    font-weight: 800 !important;
+  }
+}
+
+/* Fundo de galpão logístico bem visível fora das bordas (Silas,
+   24/12/2026, prévia aprovada; substitui o fundo do caminhão Atego):
+   imagem fixa do galpão atrás de tudo, área fora dos cards
+   transparente, véu claro translúcido dentro dos cards/barra lateral
+   para as fontes ficarem sempre visíveis. A imagem vai embutida
+   (data URI) porque o envio pelo conector GitHub só aceita texto.
+   Só tela: impressão de certificado/folha de viagem sem fundo.
+   Sem hover novo, sem parallax. */
 @media screen {
   html.tema-claro body::before,
   html:not(.tema-claro) body::before {
@@ -2538,11 +2639,610 @@ html:not(.tema-claro) .app-topo button, html:not(.tema-claro) .app-topo button s
   html.tema-claro .app-casca,
   html:not(.tema-claro) .app-casca,
   html.tema-claro .painel-principal,
-  html:not(.tema-claro) .painel-principal,
+  html:not(.tema-claro) .painel-principal {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+  }
+
+  /* Contêiner do Painel transparente: nos vãos entre os cards de
+     gráfico aparece o galpão; a borda grossa dele continua. */
   html.tema-claro div.dash-exp,
   html:not(.tema-claro) div.dash-exp {
     background: transparent !important;
     background-color: transparent !important;
     background-image: none !important;
   }
+
+  /* Véu claro dentro dos cards e da barra lateral (tema claro) */
+  html.tema-claro div.cartao-azul:not(.ficha-clara),
+  html.tema-claro div.cartao-azul.cartao-painel,
+  html.tema-claro div.cartao-azul:not(.ficha-clara) > .cartao-azul-cabecalho,
+  html.tema-claro div.cartao-azul:not(.ficha-clara) > .cartao-azul-corpo,
+  html.tema-claro [data-slot="card"],
+  html.tema-claro .bg-card,
+  html.tema-claro section.dash-painel,
+  html.tema-claro .aviso-sp,
+  html.tema-claro .barra-lateral-card {
+    background: rgba(255, 255, 255, 0.66) !important;
+    background-color: rgba(255, 255, 255, 0.66) !important;
+    background-image: none !important;
+    color: #1f2937 !important;
+  }
+  html.tema-claro .barra-lateral-card::before,
+  html.tema-claro .aviso-sp::before {
+    background: none !important;
+  }
+  /* Fontes sempre visíveis sobre o véu */
+  html.tema-claro section.dash-painel .text-muted-foreground,
+  html.tema-claro div.cartao-azul:not(.ficha-clara) .text-muted-foreground,
+  html.tema-claro .barra-lateral-card .text-muted-foreground,
+  html.tema-claro .aviso-sp .text-muted-foreground {
+    color: #475569 !important;
+    opacity: 1 !important;
+  }
+  html.tema-claro section.dash-painel :is(h1, h2, h3, h4),
+  html.tema-claro div.cartao-azul:not(.ficha-clara) :is(h1, h2, h3, h4) {
+    color: #002e5f !important;
+    opacity: 1 !important;
+  }
+  /* Menu: itens com véu próprio e texto marinho forte */
+  html.tema-claro .barra-lateral-card [role="tablist"].app-nav {
+    background: transparent !important;
+    background-image: none !important;
+  }
+  html.tema-claro .barra-lateral-card [role="tablist"].app-nav [role="tab"]:is([data-state="active"], :not([data-state="active"])) {
+    background: rgba(255, 255, 255, 0.55) !important;
+    background-color: rgba(255, 255, 255, 0.55) !important;
+    color: #002e5f !important;
+  }
+  html.tema-claro .barra-lateral-card [role="tablist"].app-nav [role="tab"] svg {
+    color: #002e5f !important;
+  }
+  /* Tema escuro e Equipe: véu leve, sem borda preta */
+  html.tema-claro .barra-lateral-rodape > div > :is(button, a) {
+    background: rgba(255, 255, 255, 0.55) !important;
+    color: #002e5f !important;
+    border: 1px solid rgba(0, 46, 95, 0.30) !important;
+  }
+  /* Cabeçalho do celular com véu */
+  html.tema-claro .app-casca > header {
+    background: rgba(255, 255, 255, 0.72) !important;
+    background-image: none !important;
+  }
+  html.tema-claro .menu-celular,
+  html.tema-claro .menu-celular .barra-lateral-card {
+    background: rgba(255, 255, 255, 0.66) !important;
+  }
+
+  /* Campos e tabelas mais opacos que os cards, para ler sem esforço */
+  html.tema-claro :is(.filtros-horizontais, .filtros-vidro, .tabela-registros, div.cartao-azul:not(.ficha-clara), section.dash-painel) :is(input, select, textarea, [role="combobox"]),
+  html.tema-claro .dash-tabela-controles input {
+    background: rgba(255, 255, 255, 0.90) !important;
+    background-color: rgba(255, 255, 255, 0.90) !important;
+    background-image: none !important;
+    color: #1f2937 !important;
+  }
+  html.tema-claro :is(input, textarea)::placeholder {
+    color: #4b5563 !important;
+    opacity: 1 !important;
+  }
+  html.tema-claro .tabela-registros thead th,
+  html.tema-claro .dash-tabela thead th {
+    background: rgba(255, 255, 255, 0.90) !important;
+    color: #002e5f !important;
+  }
+  html.tema-claro .tabela-registros tbody td {
+    color: #002e5f !important;
+  }
+  html.tema-claro tr.registro-ultimo > td,
+  html.tema-claro tr.registro-detalhe > td {
+    background: rgba(219, 234, 254, 0.80) !important;
+  }
+
+  /* Véu escuro translúcido dentro dos cards e da barra lateral (tema escuro) */
+  html:not(.tema-claro) div.cartao-azul:not(.ficha-clara),
+  html:not(.tema-claro) div.cartao-azul.cartao-painel,
+  html:not(.tema-claro) div.cartao-azul:not(.ficha-clara) > .cartao-azul-cabecalho,
+  html:not(.tema-claro) div.cartao-azul:not(.ficha-clara) > .cartao-azul-corpo,
+  html:not(.tema-claro) [data-slot="card"],
+  html:not(.tema-claro) .bg-card,
+  html:not(.tema-claro) section.dash-painel,
+  html:not(.tema-claro) .aviso-sp,
+  html:not(.tema-claro) .barra-lateral-card {
+    background: rgba(20, 25, 33, 0.70) !important;
+    background-color: rgba(20, 25, 33, 0.70) !important;
+    background-image: none !important;
+    color: #f2efe9 !important;
+  }
+  html:not(.tema-claro) .barra-lateral-card::before,
+  html:not(.tema-claro) .aviso-sp::before {
+    background: none !important;
+  }
+  html:not(.tema-claro) .barra-lateral-card [role="tablist"].app-nav {
+    background: transparent !important;
+    background-image: none !important;
+  }
+  html:not(.tema-claro) .barra-lateral-card [role="tablist"].app-nav [role="tab"]:is([data-state="active"], :not([data-state="active"])) {
+    background: rgba(20, 25, 33, 0.55) !important;
+    background-color: rgba(20, 25, 33, 0.55) !important;
+    color: #f2efe9 !important;
+  }
+  html:not(.tema-claro) .barra-lateral-rodape > div > :is(button, a) {
+    background: rgba(20, 25, 33, 0.55) !important;
+    color: #f2efe9 !important;
+    border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  }
+  html:not(.tema-claro) .app-casca > header {
+    background: rgba(20, 25, 33, 0.72) !important;
+    background-image: none !important;
+  }
+  html:not(.tema-claro) .menu-celular,
+  html:not(.tema-claro) .menu-celular .barra-lateral-card {
+    background: rgba(20, 25, 33, 0.85) !important;
+  }
+  html:not(.tema-claro) :is(.filtros-horizontais, .filtros-vidro, .tabela-registros, div.cartao-azul:not(.ficha-clara), section.dash-painel) :is(input, select, textarea, [role="combobox"]),
+  html:not(.tema-claro) .dash-tabela-controles input {
+    background: rgba(20, 25, 33, 0.90) !important;
+    background-color: rgba(20, 25, 33, 0.90) !important;
+    background-image: none !important;
+    color: #f2efe9 !important;
+  }
+  html:not(.tema-claro) .tabela-registros thead th,
+  html:not(.tema-claro) .dash-tabela thead th {
+    background: rgba(20, 25, 33, 0.90) !important;
+    color: #f2efe9 !important;
+  }
+
+  /* Listas suspensas e janelas quase opacas, logo abaixo do campo */
+  html.tema-claro :is([data-slot="popover-content"], [data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"], [role="listbox"], [role="menu"]) {
+    background: rgba(255, 255, 255, 0.97) !important;
+    background-color: rgba(255, 255, 255, 0.97) !important;
+    color: #1f2937 !important;
+    border: 2px solid #000 !important;
+  }
+  html:not(.tema-claro) :is([data-slot="popover-content"], [data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"], [role="listbox"], [role="menu"]) {
+    background: rgba(20, 25, 33, 0.97) !important;
+    background-color: rgba(20, 25, 33, 0.97) !important;
+    color: #f2efe9 !important;
+    border: 2px solid #fff !important;
+  }
+
+  /* Folha de viagem e certificado continuam brancos e opacos na tela */
+  html.tema-claro div.cartao-azul.ficha-clara,
+  html:not(.tema-claro) div.cartao-azul.ficha-clara,
+  html.tema-claro .certificado-folha,
+  html:not(.tema-claro) .certificado-folha {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+  }
 }
+
+/* Mesma transparência dos cards no menu lateral (Silas, 24/12/2026,
+   prévia aprovada): a barra já estava com o véu dos cards (66% claro /
+   70% escuro), mas três camadas deixavam o menu mais fechado que os
+   cards — o blur de vidro da barra (backdrop-filter 18px), o véu
+   próprio de 55% de cada item somado ao véu da barra (cerca de 85%
+   de branco no total) e a pílula azul opaca do item ativo. Aqui o
+   blur sai, o véu dos itens cai para 18% e a pílula fica translúcida,
+   então o galpão aparece atrás do menu igual aparece atrás dos cards.
+   Bordas pretas grossas, Tema escuro/Equipe sem borda preta e
+   Encerrar sessão continuam como estavam. Só tela, sem hover novo. */
+@media screen {
+  /* Barra lateral com o mesmo véu dos cards e sem blur de vidro */
+  html.tema-claro .barra-lateral-card,
+  html.tema-claro .menu-celular,
+  html.tema-claro .menu-celular .barra-lateral-card {
+    background: rgba(255, 255, 255, 0.66) !important;
+    background-color: rgba(255, 255, 255, 0.66) !important;
+    background-image: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html:not(.tema-claro) .barra-lateral-card,
+  html:not(.tema-claro) .menu-celular,
+  html:not(.tema-claro) .menu-celular .barra-lateral-card {
+    background: rgba(20, 25, 33, 0.70) !important;
+    background-color: rgba(20, 25, 33, 0.70) !important;
+    background-image: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html .barra-lateral-card::before {
+    background: none !important;
+  }
+
+  /* Itens do menu: véu leve sobre o véu da barra, texto forte */
+  html.tema-claro .barra-lateral-card [role="tablist"].app-nav [role="tab"]:is([data-state="active"], :not([data-state="active"])) {
+    background: rgba(255, 255, 255, 0.18) !important;
+    background-color: rgba(255, 255, 255, 0.18) !important;
+    background-image: none !important;
+    color: #002e5f !important;
+  }
+  html:not(.tema-claro) .barra-lateral-card [role="tablist"].app-nav [role="tab"]:is([data-state="active"], :not([data-state="active"])) {
+    background: rgba(20, 25, 33, 0.18) !important;
+    background-color: rgba(20, 25, 33, 0.18) !important;
+    background-image: none !important;
+    color: #f2efe9 !important;
+  }
+  html:not(.tema-claro) .barra-lateral-card [role="tablist"].app-nav [role="tab"] svg {
+    color: #f2efe9 !important;
+  }
+
+  /* Pílula do item ativo translúcida, borda preta/branca mantida */
+  html.tema-claro .barra-lateral-card .app-nav .app-nav-indicador {
+    background-color: rgba(62, 151, 255, 0.30) !important;
+    background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.08) 55%, transparent 78%) !important;
+    box-shadow: none !important;
+  }
+  html:not(.tema-claro) .barra-lateral-card .app-nav .app-nav-indicador {
+    background-color: rgba(62, 151, 255, 0.30) !important;
+    background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.20), rgba(255, 255, 255, 0.05) 55%, transparent 78%) !important;
+    box-shadow: none !important;
+  }
+
+  /* Tema escuro e Equipe: mesmo véu leve dos itens, sem borda preta */
+  html.tema-claro .barra-lateral-rodape > div > :is(button, a) {
+    background: rgba(255, 255, 255, 0.18) !important;
+    background-color: rgba(255, 255, 255, 0.18) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: #002e5f !important;
+  }
+  html:not(.tema-claro) .barra-lateral-rodape > div > :is(button, a) {
+    background: rgba(20, 25, 33, 0.18) !important;
+    background-color: rgba(20, 25, 33, 0.18) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: #f2efe9 !important;
+  }
+
+  /* Cartão do usuário da barra, se aparecer, sem fundo opaco */
+  html.tema-claro .barra-lateral-usuario {
+    background: rgba(255, 255, 255, 0.18) !important;
+  }
+  html:not(.tema-claro) .barra-lateral-usuario {
+    background: rgba(20, 25, 33, 0.18) !important;
+  }
+}
+
+/* Transparência igual em todo o aplicativo + fontes brancas em negrito
+   onde ficam sobre o galpão (Silas, 24/12/2026, prévia 2 aprovada com
+   a barra lateral incluída). Regra: dentro dos cards com véu claro o
+   texto continua escuro forte; título/subtítulo solto sobre a imagem,
+   barra lateral e cabeçalho do celular ficam transparentes com fonte
+   branca em negrito e sombra escura. KPIs coloridos sem mexer,
+   filtros/campos 90%, dropdowns/popovers 97%, bordas pretas grossas
+   mantidas, Tema escuro/Equipe sem borda preta, sem hover novo,
+   só tela (impressão intacta). */
+@media screen {
+  /* Títulos de tela direto sobre o galpão: Veículos agora, Cadastro
+     por perguntas, Certificados de qualidade (h2.font-display.text-xl
+     fora de card) e Equipe (h1.font-display.text-3xl). Vence a regra
+     global .tema-claro h1/h2/h3 { color:#000 !important }. */
+  html.tema-claro .painel-principal h2.font-display.text-xl,
+  html:not(.tema-claro) .painel-principal h2.font-display.text-xl,
+  html.tema-claro h1.font-display.text-3xl,
+  html:not(.tema-claro) h1.font-display.text-3xl {
+    color: #ffffff !important;
+    font-weight: 900 !important;
+    opacity: 1 !important;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92), 0 0 9px rgba(0, 0, 0, 0.70) !important;
+  }
+  /* Subtítulo logo abaixo desses títulos, também sobre o galpão */
+  html.tema-claro .painel-principal h2.font-display.text-xl + p.text-muted-foreground,
+  html:not(.tema-claro) .painel-principal h2.font-display.text-xl + p.text-muted-foreground {
+    color: #ffffff !important;
+    font-weight: 800 !important;
+    opacity: 1 !important;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92), 0 0 9px rgba(0, 0, 0, 0.70) !important;
+  }
+  /* Textos soltos sobre o galpão: nota dos filtros do Painel,
+     percentual do Cadastro por perguntas, carregando das abas e
+     de Veículos agora (o de Logs fica dentro de card, fora daqui) */
+  html.tema-claro .painel-principal .filtros-vidro > p.text-muted-foreground,
+  html:not(.tema-claro) .painel-principal .filtros-vidro > p.text-muted-foreground,
+  html.tema-claro .painel-principal div.bg-muted + span.text-xs.font-black,
+  html:not(.tema-claro) .painel-principal div.bg-muted + span.text-xs.font-black,
+  html.tema-claro .painel-principal [role="tabpanel"] > div.py-10.text-muted-foreground,
+  html:not(.tema-claro) .painel-principal [role="tabpanel"] > div.py-10.text-muted-foreground,
+  html.tema-claro .painel-principal [role="tabpanel"] > div > p.py-8.text-muted-foreground,
+  html:not(.tema-claro) .painel-principal [role="tabpanel"] > div > p.py-8.text-muted-foreground {
+    color: #ffffff !important;
+    font-weight: 800 !important;
+    opacity: 1 !important;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92), 0 0 9px rgba(0, 0, 0, 0.70) !important;
+  }
+  /* Botões soltos sobre o galpão (Atualizar de Veículos agora e
+     Voltar da Equipe) com o mesmo véu dos cards */
+  html.tema-claro .painel-principal div:has(> div > h2.font-display.text-xl) > button,
+  html.tema-claro div:has(> h1.font-display.text-3xl) > button {
+    background: rgba(255, 255, 255, 0.66) !important;
+    background-color: rgba(255, 255, 255, 0.66) !important;
+    background-image: none !important;
+    color: #002e5f !important;
+    font-weight: 800 !important;
+  }
+  html:not(.tema-claro) .painel-principal div:has(> div > h2.font-display.text-xl) > button,
+  html:not(.tema-claro) div:has(> h1.font-display.text-3xl) > button {
+    background: rgba(20, 25, 33, 0.70) !important;
+    background-color: rgba(20, 25, 33, 0.70) !important;
+    background-image: none !important;
+    color: #ffffff !important;
+    font-weight: 800 !important;
+  }
+  /* Caixa "Próximo certificado" no cabeçalho de Certificados:
+     mesmo véu dos cards, texto escuro forte dentro */
+  html.tema-claro .painel-principal .no-print > div.rounded-xl.border-2 {
+    background: rgba(255, 255, 255, 0.66) !important;
+    background-color: rgba(255, 255, 255, 0.66) !important;
+    background-image: none !important;
+    color: #002e5f !important;
+  }
+  html.tema-claro .painel-principal .no-print > div.rounded-xl.border-2 .text-muted-foreground {
+    color: #334155 !important;
+    opacity: 1 !important;
+  }
+  html:not(.tema-claro) .painel-principal .no-print > div.rounded-xl.border-2 {
+    background: rgba(20, 25, 33, 0.70) !important;
+    background-color: rgba(20, 25, 33, 0.70) !important;
+    background-image: none !important;
+    color: #ffffff !important;
+  }
+  html:not(.tema-claro) .painel-principal .no-print > div.rounded-xl.border-2 .text-muted-foreground {
+    color: rgba(242, 239, 233, 0.90) !important;
+    opacity: 1 !important;
+  }
+
+  /* Barra lateral transparente igual à prévia: galpão aparecendo
+     atrás, véu escuro leve só para destacar a fonte branca.
+     Substitui o véu branco de 66% (branco sobre branco sumia). */
+  html.tema-claro .barra-lateral-card,
+  html.tema-claro .menu-celular,
+  html.tema-claro .menu-celular .barra-lateral-card {
+    background: linear-gradient(rgba(10, 18, 30, 0.22), rgba(10, 18, 30, 0.22)) !important;
+    background-color: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: #ffffff !important;
+  }
+  html:not(.tema-claro) .barra-lateral-card,
+  html:not(.tema-claro) .menu-celular,
+  html:not(.tema-claro) .menu-celular .barra-lateral-card {
+    background: rgba(20, 25, 33, 0.35) !important;
+    background-color: rgba(20, 25, 33, 0.35) !important;
+    background-image: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: #ffffff !important;
+  }
+  /* NC SERVICE e subtítulo em branco negrito com sombra */
+  html.tema-claro .barra-lateral-card .text-neon-blue,
+  html:not(.tema-claro) .barra-lateral-card .text-neon-blue {
+    position: relative !important;
+    z-index: 1 !important;
+    color: #ffffff !important;
+    font-weight: 900 !important;
+    opacity: 1 !important;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92), 0 0 9px rgba(0, 0, 0, 0.70) !important;
+  }
+  html.tema-claro .barra-lateral-card > div:first-child .text-muted-foreground,
+  html:not(.tema-claro) .barra-lateral-card > div:first-child .text-muted-foreground {
+    position: relative !important;
+    z-index: 1 !important;
+    color: #ffffff !important;
+    font-weight: 800 !important;
+    opacity: 1 !important;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92), 0 0 9px rgba(0, 0, 0, 0.70) !important;
+  }
+  /* Itens do menu: véu leve, fonte e ícone brancos em negrito */
+  html.tema-claro .barra-lateral-card [role="tablist"].app-nav [role="tab"]:is([data-state="active"], :not([data-state="active"])),
+  html:not(.tema-claro) .barra-lateral-card [role="tablist"].app-nav [role="tab"]:is([data-state="active"], :not([data-state="active"])) {
+    background: rgba(255, 255, 255, 0.14) !important;
+    background-color: rgba(255, 255, 255, 0.14) !important;
+    background-image: none !important;
+    color: #ffffff !important;
+    font-weight: 800 !important;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92), 0 0 9px rgba(0, 0, 0, 0.70) !important;
+  }
+  html.tema-claro .barra-lateral-card [role="tablist"].app-nav [role="tab"] svg,
+  html:not(.tema-claro) .barra-lateral-card [role="tablist"].app-nav [role="tab"] svg {
+    color: #ffffff !important;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85)) !important;
+  }
+  /* Item ativo: pílula azul translúcida um pouco mais forte,
+     texto branco continua legível sobre ela */
+  html.tema-claro .barra-lateral-card .app-nav .app-nav-indicador,
+  html:not(.tema-claro) .barra-lateral-card .app-nav .app-nav-indicador {
+    background-color: rgba(62, 151, 255, 0.45) !important;
+    background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.06) 55%, transparent 78%) !important;
+    box-shadow: none !important;
+  }
+  /* Tema escuro e Equipe: branco negrito, véu leve, sem borda preta.
+     Encerrar sessão (botão direto do rodapé) fica como está. */
+  html.tema-claro .barra-lateral-rodape > div > :is(button, a),
+  html:not(.tema-claro) .barra-lateral-rodape > div > :is(button, a) {
+    background: rgba(255, 255, 255, 0.14) !important;
+    background-color: rgba(255, 255, 255, 0.14) !important;
+    background-image: none !important;
+    border: 1px solid transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: #ffffff !important;
+    font-weight: 800 !important;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92), 0 0 9px rgba(0, 0, 0, 0.70) !important;
+  }
+  html.tema-claro .barra-lateral-rodape > div > :is(button, a) svg,
+  html:not(.tema-claro) .barra-lateral-rodape > div > :is(button, a) svg {
+    color: #ffffff !important;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85)) !important;
+  }
+  /* Cartão do usuário da barra, se aparecer, no mesmo padrão */
+  html.tema-claro .barra-lateral-usuario,
+  html:not(.tema-claro) .barra-lateral-usuario {
+    background: rgba(255, 255, 255, 0.14) !important;
+    color: #ffffff !important;
+    font-weight: 800 !important;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92) !important;
+  }
+
+  /* Cabeçalho do celular no mesmo padrão transparente/branco */
+  html.tema-claro .app-casca > header,
+  html:not(.tema-claro) .app-casca > header {
+    background: linear-gradient(rgba(10, 18, 30, 0.30), rgba(10, 18, 30, 0.30)) !important;
+    background-color: transparent !important;
+    background-image: linear-gradient(rgba(10, 18, 30, 0.30), rgba(10, 18, 30, 0.30)) !important;
+    color: #ffffff !important;
+  }
+  html.tema-claro .app-topo h1.text-neon-blue,
+  html:not(.tema-claro) .app-topo h1.text-neon-blue {
+    color: #ffffff !important;
+    font-weight: 900 !important;
+    opacity: 1 !important;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92), 0 0 9px rgba(0, 0, 0, 0.70) !important;
+  }
+  html.tema-claro .app-topo p,
+  html:not(.tema-claro) .app-topo p,
+  html.tema-claro .app-topo button,
+  html:not(.tema-claro) .app-topo button {
+    color: #ffffff !important;
+    font-weight: 800 !important;
+    opacity: 1 !important;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92) !important;
+  }
+
+  /* Transparência igual nos filtros do Painel: mesmo véu dos cards,
+     sem blur; campos de digitar continuam 90% para ler sem esforço */
+  html.tema-claro .filtros-vidro :is(.vidro-azul, .vidro-campo) {
+    background: rgba(255, 255, 255, 0.66) !important;
+    background-color: rgba(255, 255, 255, 0.66) !important;
+    background-image: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: #002e5f !important;
+    font-weight: 800 !important;
+  }
+  html:not(.tema-claro) .filtros-vidro :is(.vidro-azul, .vidro-campo) {
+    background: rgba(20, 25, 33, 0.70) !important;
+    background-color: rgba(20, 25, 33, 0.70) !important;
+    background-image: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: #ffffff !important;
+    font-weight: 800 !important;
+  }
+  html.tema-claro .filtros-vidro :is(input, textarea) {
+    background: rgba(255, 255, 255, 0.90) !important;
+    background-color: rgba(255, 255, 255, 0.90) !important;
+    color: #1f2937 !important;
+  }
+  html:not(.tema-claro) .filtros-vidro :is(input, textarea) {
+    background: rgba(20, 25, 33, 0.90) !important;
+    background-color: rgba(20, 25, 33, 0.90) !important;
+    color: #f2efe9 !important;
+  }
+
+  /* Dentro dos cards com véu, texto secundário forte nos dois temas
+     (Veículos agora, Logs, Cadastro por perguntas, Certificados) */
+  html.tema-claro [data-slot="card"] .text-muted-foreground,
+  html.tema-claro .bg-card .text-muted-foreground {
+    color: #475569 !important;
+    opacity: 1 !important;
+  }
+  html:not(.tema-claro) [data-slot="card"] .text-muted-foreground,
+  html:not(.tema-claro) .bg-card .text-muted-foreground {
+    color: rgba(242, 239, 233, 0.90) !important;
+    opacity: 1 !important;
+  }
+  html.tema-claro [data-slot="card"] :is(h1, h2, h3, h4),
+  html.tema-claro .bg-card :is(h1, h2, h3, h4) {
+    color: #002e5f !important;
+    opacity: 1 !important;
+    text-shadow: none !important;
+  }
+
+  /* Login: galpão aparece atrás do card, como no resto do app */
+  html.tema-claro div.min-h-screen.bg-background,
+  html:not(.tema-claro) div.min-h-screen.bg-background {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+  }
+}
+
+/* Só o card grande do informativo bem mais transparente (Silas,
+   24/12/2026, prévia 4 aprovada): o contêiner .aviso-sp sai do véu
+   de 66%/70% dos demais cards para um véu leve de 25%, sem o blur
+   de vidro que embaçava o galpão atrás dele, então o fundo aparece
+   bem atrás do card grande. Os 4 quadrinhos internos (.vidro-azul:
+   Rodízio, Chuva, Interdições, Rodovias) continuam exatamente como
+   estavam, fundo claro legível e borda preta no contorno. Título,
+   data e nota de rodapé ficam sobre a parte transparente: branco
+   em negrito com sombra escura. Bordas pretas grossas mantidas,
+   sem hover novo, só tela (impressão intacta). */
+@media screen {
+  /* Card grande do informativo: véu leve, galpão bem visível atrás */
+  html.tema-claro .aviso-sp {
+    background: rgba(255, 255, 255, 0.25) !important;
+    background-color: rgba(255, 255, 255, 0.25) !important;
+    background-image: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html:not(.tema-claro) .aviso-sp {
+    background: rgba(20, 25, 33, 0.25) !important;
+    background-color: rgba(20, 25, 33, 0.25) !important;
+    background-image: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html.tema-claro .aviso-sp::before,
+  html:not(.tema-claro) .aviso-sp::before {
+    background: none !important;
+  }
+
+  /* Título, data e nota de rodapé sobre a parte transparente:
+     branco em negrito com sombra escura, nos dois temas */
+  html.tema-claro .aviso-sp > div:first-child > h2,
+  html:not(.tema-claro) .aviso-sp > div:first-child > h2 {
+    color: #ffffff !important;
+    font-weight: 900 !important;
+    opacity: 1 !important;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92), 0 0 9px rgba(0, 0, 0, 0.70) !important;
+  }
+  html.tema-claro .aviso-sp > div:first-child > span,
+  html:not(.tema-claro) .aviso-sp > div:first-child > span,
+  html.tema-claro .aviso-sp > p,
+  html:not(.tema-claro) .aviso-sp > p {
+    color: #ffffff !important;
+    font-weight: 800 !important;
+    opacity: 1 !important;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92), 0 0 9px rgba(0, 0, 0, 0.70) !important;
+  }
+  html.tema-claro .aviso-sp > div:first-child > h2 svg,
+  html:not(.tema-claro) .aviso-sp > div:first-child > h2 svg,
+  html.tema-claro .aviso-sp > p svg,
+  html:not(.tema-claro) .aviso-sp > p svg {
+    color: #ffffff !important;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85)) !important;
+  }
+  /* Linhas do cabeçalho e do rodapé visíveis sobre o transparente */
+  html.tema-claro .aviso-sp > div:first-child,
+  html:not(.tema-claro) .aviso-sp > div:first-child,
+  html.tema-claro .aviso-sp > p,
+  html:not(.tema-claro) .aviso-sp > p {
+    border-color: rgba(255, 255, 255, 0.45) !important;
+  }
+}
+
+/* Barra de cima transparente (Silas, 25/12/2026) */
+header.sticky { background: transparent !important; box-shadow: none !important; backdrop-filter: none !important; }
+.app-topo button { background: transparent !important; border: none !important; box-shadow: none !important; color: #000 !important; }
+.app-topo button svg { color: #000 !important; stroke-width: 2.5; }
+.app-topo img { border: none !important; background: transparent !important; }
+.app-topo h1 { font-weight: 600 !important; color: #000 !important; text-shadow: none !important; }
+.app-topo p { opacity: 1 !important; color: #000 !important; text-shadow: none !important; filter: none !important; }
+.aviso-sp > p, .aviso-sp p:last-child { color: #003a8c !important; opacity: 1 !important; text-shadow: none !important; filter: none !important; }
+html:not(.tema-claro) .app-topo button, html:not(.tema-claro) .app-topo button svg, html:not(.tema-claro) .app-topo h1, html:not(.tema-claro) .app-topo p { color: #fff !important; }
