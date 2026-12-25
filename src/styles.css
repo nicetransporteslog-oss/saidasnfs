@@ -3263,7 +3263,6 @@ html:not(.tema-claro) .app-topo button, html:not(.tema-claro) .app-topo button s
     background-color: transparent !important;
     background-image: none !important;
     backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
   }
   html.tema-claro .barra-lateral-card::before,
   html:not(.tema-claro) .barra-lateral-card::before {
@@ -3280,7 +3279,6 @@ html:not(.tema-claro) .app-topo button, html:not(.tema-claro) .app-topo button s
     background-color: transparent !important;
     background-image: none !important;
     backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
   }
 
   /* Informativo nítido: sem blur de vidro nos quadrinhos internos
@@ -3327,7 +3325,13 @@ html:not(.tema-claro) .app-topo button, html:not(.tema-claro) .app-topo button s
 }
 
 /* Lateral sem desfoque fosco nenhum (Silas, 25/12/2026):
-   o contêiner do menu ([role="tablist"].app-nav) ainda tinha
+   ATENCAO: nestes blocos finais vai SO a forma sem prefixo
+   (backdrop-filter). Declarar tambem -webkit-backdrop-filter com o
+   mesmo valor faz o LightningCSS do build apagar a forma sem prefixo
+   e publicar so a com prefixo, que o Chrome ignora — era isso que
+   mantinha o vidro jateado atras da barra mesmo com none !important.
+   Com uma forma so, o build publica as duas e o none vale.
+   O contêiner do menu ([role="tablist"].app-nav) ainda tinha
    backdrop-filter blur(22px) e véu branco de regra antiga, e
    filhos como .vidro-botao tinham blur próprio — o galpão atrás
    da barra aparecia jateado. Transparência total de verdade:
@@ -3347,7 +3351,6 @@ html:not(.tema-claro) .app-topo button, html:not(.tema-claro) .app-topo button s
   html .menu-celular *::before,
   html .menu-celular *::after {
     backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
   }
   html.tema-claro .barra-lateral-card [role="tablist"].app-nav,
   html:not(.tema-claro) .barra-lateral-card [role="tablist"].app-nav,
@@ -3373,7 +3376,6 @@ html:not(.tema-claro) .app-topo button, html:not(.tema-claro) .app-topo button s
   html .barra-lateral-rodape > div > :is(button, a),
   html .barra-lateral-usuario {
     backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
   }
   html.tema-claro .barra-lateral-card,
   html:not(.tema-claro) .barra-lateral-card,
