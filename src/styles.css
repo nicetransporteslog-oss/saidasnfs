@@ -3391,3 +3391,8 @@ html:not(.tema-claro) .app-topo button, html:not(.tema-claro) .app-topo button s
 /* Fundo combinando, textos fortes (Silas 25/12) */
 html.tema-claro body .aviso-sp h2, html.tema-claro body .app-topo h1, html.tema-claro body .app-topo p { color:#000 !important; -webkit-text-fill-color:#000 !important; opacity:1 !important; text-shadow:none !important; filter:none !important; }
 html.tema-claro body .aviso-sp > p { color:#003a8c !important; -webkit-text-fill-color:#003a8c !important; opacity:1 !important; text-shadow:none !important; }
+/* Barra cima transparente Hera sem borda (Silas 25/12) */
+html body header.sticky { background:transparent !important; background-color:transparent !important; background-image:none !important; box-shadow:none !important; backdrop-filter:none !important; }
+html body .app-topo button { background:transparent !important; background-color:transparent !important; border:none !important; box-shadow:none !important; backdrop-filter:none !important; color:#000 !important; }
+html body .app-topo img { border:none !important; background:transparent !important; box-shadow:none !important; }
+html.tema-claro body .app-topo h1, html.tema-claro body .app-topo p { color:#000 !important; -webkit-text-fill-color:#000 !important; opacity:1 !important; text-shadow:none !important; filter:none !important; }
