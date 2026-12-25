@@ -3358,3 +3358,30 @@ html:not(.tema-claro) .app-topo button, html:not(.tema-claro) .app-topo button s
     background-image: none !important;
   }
 }
+
+/* Lateral transparencia total conferida no CSS servido (Silas,
+   25/12/2026): itens do menu sem o veu branco de 14% que restava,
+   sem sombra interna clara e sem blur em nenhum ancestral da barra.
+   Texto branco, bordas pretas e pilula do item ativo nao mudam. */
+@media screen {
+  html .app-casca,
+  html .app-casca > [role="tablist"],
+  html aside.menu-celular,
+  html .barra-lateral-card,
+  html .barra-lateral-card [role="tablist"].app-nav,
+  html .barra-lateral-card [role="tablist"].app-nav [role="tab"],
+  html .barra-lateral-rodape > div > :is(button, a),
+  html .barra-lateral-usuario {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html.tema-claro .barra-lateral-card,
+  html:not(.tema-claro) .barra-lateral-card,
+  html.tema-claro .barra-lateral-card [role="tablist"].app-nav [role="tab"],
+  html:not(.tema-claro) .barra-lateral-card [role="tablist"].app-nav [role="tab"] {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+  }
+}
