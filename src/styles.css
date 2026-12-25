@@ -3325,3 +3325,36 @@ html:not(.tema-claro) .app-topo button, html:not(.tema-claro) .app-topo button s
     text-shadow: none !important;
   }
 }
+
+/* Lateral sem desfoque fosco nenhum (Silas, 25/12/2026):
+   o contêiner do menu ([role="tablist"].app-nav) ainda tinha
+   backdrop-filter blur(22px) e véu branco de regra antiga, e
+   filhos como .vidro-botao tinham blur próprio — o galpão atrás
+   da barra aparecia jateado. Transparência total de verdade:
+   nenhum blur nem véu em toda a lateral e filhos. Cor do texto,
+   bordas pretas e pílula do item ativo não mudam. */
+@media screen {
+  html .barra-lateral-card,
+  html .barra-lateral-card *,
+  html .barra-lateral-card::before,
+  html .barra-lateral-card::after,
+  html .barra-lateral-card *::before,
+  html .barra-lateral-card *::after,
+  html .menu-celular,
+  html .menu-celular *,
+  html .menu-celular::before,
+  html .menu-celular::after,
+  html .menu-celular *::before,
+  html .menu-celular *::after {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html.tema-claro .barra-lateral-card [role="tablist"].app-nav,
+  html:not(.tema-claro) .barra-lateral-card [role="tablist"].app-nav,
+  html.tema-claro .menu-celular [role="tablist"].app-nav,
+  html:not(.tema-claro) .menu-celular [role="tablist"].app-nav {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+  }
+}
