@@ -3246,3 +3246,82 @@ header.sticky { background: transparent !important; box-shadow: none !important;
 .app-topo p { opacity: 1 !important; color: #000 !important; text-shadow: none !important; filter: none !important; }
 .aviso-sp > p, .aviso-sp p:last-child { color: #003a8c !important; opacity: 1 !important; text-shadow: none !important; filter: none !important; }
 html:not(.tema-claro) .app-topo button, html:not(.tema-claro) .app-topo button svg, html:not(.tema-claro) .app-topo h1, html:not(.tema-claro) .app-topo p { color: #fff !important; }
+
+/* Transparência TOTAL no card lateral inteiro + informativo nítido
+   (Silas, 25/12/2026): sai o véu fumê escuro da barra, o véu dos
+   itens do menu e o blur de vidro dos quadrinhos do informativo.
+   Cor do texto da lateral não muda: branco em negrito com sombra.
+   Bordas pretas, fundo claro, véus dos outros cards e KPIs iguais. */
+@media screen {
+  html.tema-claro .barra-lateral-card,
+  html:not(.tema-claro) .barra-lateral-card,
+  html.tema-claro .menu-celular,
+  html:not(.tema-claro) .menu-celular,
+  html.tema-claro .menu-celular .barra-lateral-card,
+  html:not(.tema-claro) .menu-celular .barra-lateral-card {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html.tema-claro .barra-lateral-card::before,
+  html:not(.tema-claro) .barra-lateral-card::before {
+    background: none !important;
+    background-image: none !important;
+  }
+  html.tema-claro .barra-lateral-card [role="tablist"].app-nav [role="tab"]:is([data-state="active"], :not([data-state="active"])),
+  html:not(.tema-claro) .barra-lateral-card [role="tablist"].app-nav [role="tab"]:is([data-state="active"], :not([data-state="active"])),
+  html.tema-claro .barra-lateral-rodape > div > :is(button, a),
+  html:not(.tema-claro) .barra-lateral-rodape > div > :is(button, a),
+  html.tema-claro .barra-lateral-usuario,
+  html:not(.tema-claro) .barra-lateral-usuario {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  /* Informativo nítido: sem blur de vidro nos quadrinhos internos
+     e sem a sombra pesada que borrava título, data e texto de baixo */
+  html.tema-claro .aviso-sp,
+  html:not(.tema-claro) .aviso-sp,
+  html.tema-claro .aviso-sp .vidro-azul,
+  html:not(.tema-claro) .aviso-sp .vidro-azul {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    filter: none !important;
+  }
+  html.tema-claro .aviso-sp > div:first-child > h2,
+  html:not(.tema-claro) .aviso-sp > div:first-child > h2 {
+    opacity: 1 !important;
+    filter: none !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
+  }
+  html.tema-claro .aviso-sp > div:first-child > span,
+  html:not(.tema-claro) .aviso-sp > div:first-child > span {
+    opacity: 1 !important;
+    filter: none !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
+  }
+  html.tema-claro .aviso-sp > p,
+  html:not(.tema-claro) .aviso-sp > p {
+    color: #003a8c !important;
+    font-weight: 800 !important;
+    opacity: 1 !important;
+    filter: none !important;
+    text-shadow: none !important;
+  }
+  html.tema-claro .aviso-sp > p svg,
+  html:not(.tema-claro) .aviso-sp > p svg {
+    color: #003a8c !important;
+    filter: none !important;
+  }
+  html.tema-claro .aviso-sp .vidro-azul :is(p, span, a, strong, small),
+  html:not(.tema-claro) .aviso-sp .vidro-azul :is(p, span, a, strong, small) {
+    opacity: 1 !important;
+    filter: none !important;
+    text-shadow: none !important;
+  }
+}
