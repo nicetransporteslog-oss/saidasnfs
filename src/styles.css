@@ -3407,5 +3407,6 @@ html body .app-topo img { border:0 !important; border-width:0 !important; outlin
 html body header.sticky, html body header.sticky *, html body .app-topo * { background:transparent !important; background-color:transparent !important; background-image:none !important; box-shadow:none !important; backdrop-filter:none !important; }
 html body .app-topo img, html body .app-topo button { border:0 !important; outline:none !important; }
 html body .app-topo h1 { font-weight:400 !important; color:#000 !important; -webkit-text-fill-color:#000 !important; text-shadow:none !important; }
-html.tema-claro .app-casca > header, html:not(.tema-claro) .app-casca > header { background:transparent !important; background-color:transparent !important; background-image:none !important; box-shadow:none !important; backdrop-filter:none !important; }
-html body .app-topo button { background:transparent !important; background-color:transparent !important; background-image:none !important; border:0 !important; box-shadow:none !important; backdrop-filter:none !important; }
+
+html.tema-claro .app-casca > header, html:not(.tema-claro) .app-casca > header, html body .app-topo button { background:transparent !important; background-color:transparent !important; background-image:none !important; box-shadow:none !important; backdrop-filter:none !important; border:0 !important; }
+html body .aviso-sp h2 { font-weight:500 !important; text-shadow:none !important; }

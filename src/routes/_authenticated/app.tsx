@@ -599,10 +599,6 @@ function App() {
               }}
             />
           </div>
-          <div className="min-w-0">
-            <h1 className="truncate text-xl font-normal uppercase leading-none tracking-wide sm:text-2xl" style={{fontWeight:400,color:"#000",textShadow:"none"}}>NC Service</h1>
-            <p className="truncate text-[11px] leading-tight opacity-70 sm:text-xs">Transportes · Controle de cargas</p>
-          </div>
           <div className="ml-auto flex shrink-0 items-center gap-1">
             <Button size="sm" variant="ghost" onClick={() => setModoClaro((v) => !v)} aria-label={modoClaro ? "Ativar modo escuro" : "Ativar modo claro"} title={modoClaro ? "Modo escuro" : "Modo claro"} className="hover:bg-sidebar-accent hover:text-secondary-foreground">
               {modoClaro ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
