@@ -93,8 +93,8 @@ export default function AvisoRodizio() {
     <div className="no-print mb-4 w-full">
       <section className="aviso-sp rounded-xl border">
         <div className="mb-2 flex flex-col items-center justify-center gap-y-0.5 border-b border-border/50 pb-1.5 text-center">
-          <h2 className="flex items-center justify-center gap-2 text-center text-[13px] font-semibold uppercase tracking-wide text-black sm:text-sm" style={{fontWeight:600,textShadow:"none"}}>
-            <Info className="h-4 w-4" />Informativo de trânsito e tempo
+          <h2 className="flex items-center justify-center gap-2 text-center text-[13px] font-semibold uppercase tracking-wide text-black sm:text-sm" style={{fontWeight:500,textShadow:"none"}}>
+            <Info className="h-4 w-4" />Trânsito e tempo
           </h2>
           <span className="block text-center text-[11px] font-bold uppercase" style={{color:"#000"}}>{diaSemanaPorData(hoje)} · {dataBR(hoje)}</span>
         </div>
