@@ -43,7 +43,10 @@ const link = (href: string, children: string, title: string) => (
   </a>
 );
 
-/** Informativo de trânsito e tempo<Clima | null>(null);
+/** Informativo centralizado de SP: rodízio, chuva, interdições e rodovias (fora da impressão). */
+export default function AvisoRodizio() {
+  const [agora, setAgora] = useState(() => new Date());
+  const [clima, setClima] = useState<Clima | null>(null);
 
   useEffect(() => {
     const id = window.setInterval(() => setAgora(new Date()), 60_000);
@@ -89,19 +92,20 @@ const link = (href: string, children: string, title: string) => (
   return (
     <div className="no-print mb-4 w-full">
       <section className="aviso-sp rounded-xl border">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-b border-border/50 pb-1.5">
-          <h2 className="flex items-center justify-center gap-2 text-center text-[13px] font-semibold uppercase tracking-wide text-black sm:text-sm">
-            <Info className="h-4 w-4" />Informativo de trânsito e tempo</h2>
+        <div className="mb-2 flex flex-col items-center justify-center gap-y-0.5 border-b border-border/50 pb-1.5 text-center">
+          <h2 className="flex items-center justify-center gap-2 text-center text-[13px] font-semibold uppercase tracking-wide text-black sm:text-sm" style={{fontWeight:600,textShadow:"none"}}>
+            <Info className="h-4 w-4" />Informativo de trânsito e tempo
+          </h2>
           <span className="block text-center text-[11px] font-bold uppercase" style={{color:"#000"}}>{diaSemanaPorData(hoje)} · {dataBR(hoje)}</span>
         </div>
 
         <div className="aviso-sp-grade">
           <article className="rounded-lg border vidro-azul p-2 text-[11px] leading-snug">
-            <h3 className="mb-1 flex items-center gap-1 text-[11px] font-semibold uppercase text-primary"><Truck className="h-3.5 w-3.5" />Rodízio municipal</h3>
+            <h3 className="mb-1 flex items-center gap-1 text-[11px] font-black uppercase text-primary"><Truck className="h-3.5 w-3.5" />Rodízio municipal</h3>
             {finais.length ? (
               <>
                 <p className="font-bold text-foreground">Finais {rotulo(finais)} · {HORARIOS_RODIZIO}</p>
-                <p className={`mt-1 font-semibold ${afetadas.length ? "text-destructive" : "text-emerald-600"}`}>
+                <p className={`mt-1 font-black ${afetadas.length ? "text-destructive" : "text-emerald-600"}`}>
                   {afetadas.length ? `${afetadas.length} placa(s): ${afetadas.join(", ")}` : "Nenhuma placa da frota afetada"}
                 </p>
               </>
@@ -115,7 +119,7 @@ const link = (href: string, children: string, title: string) => (
           </article>
 
           <article className="rounded-lg border vidro-azul p-2 text-[11px] leading-snug">
-            <h3 className="mb-1 flex items-center gap-1 text-[11px] font-semibold uppercase text-primary"><CloudRain className="h-3.5 w-3.5" />Chuva e alertas</h3>
+            <h3 className="mb-1 flex items-center gap-1 text-[11px] font-black uppercase text-primary"><CloudRain className="h-3.5 w-3.5" />Chuva e alertas</h3>
             {clima ? (
               <p className="font-bold text-foreground">
                 <span className={chuvoso ? "text-destructive" : "text-emerald-600"}>{descricaoClima(clima.codigo, clima.precipitacao)}</span>
@@ -131,7 +135,7 @@ const link = (href: string, children: string, title: string) => (
           </article>
 
           <article className="rounded-lg border vidro-azul p-2 text-[11px] leading-snug">
-            <h3 className="mb-1 flex items-center gap-1 text-[11px] font-semibold uppercase text-primary"><Construction className="h-3.5 w-3.5" />Interdições e vias</h3>
+            <h3 className="mb-1 flex items-center gap-1 text-[11px] font-black uppercase text-primary"><Construction className="h-3.5 w-3.5" />Interdições e vias</h3>
             <p className="font-bold text-foreground">Marginais Tietê/Pinheiros, 23 de Maio, Av. do Estado e Radial Leste: confirme bloqueios e desvios antes da saída.</p>
             <div className="flex flex-wrap gap-x-3">
               {link(LINK_CET_TRANSITO, "CET: trânsito agora", "Mapa de lentidão e ocorrências da CET em tempo real")}
@@ -140,7 +144,7 @@ const link = (href: string, children: string, title: string) => (
           </article>
 
           <article className="rounded-lg border vidro-azul p-2 text-[11px] leading-snug">
-            <h3 className="mb-1 flex items-center gap-1 text-[11px] font-semibold uppercase text-primary"><Route className="h-3.5 w-3.5" />Rodovias em SP</h3>
+            <h3 className="mb-1 flex items-center gap-1 text-[11px] font-black uppercase text-primary"><Route className="h-3.5 w-3.5" />Rodovias em SP</h3>
             <p className="font-bold text-foreground">Anhanguera SP-330 · Bandeirantes SP-348 · Castello Branco SP-280 · Washington Luís SP-310 · Faria Lima SP-326.</p>
             {link(LINK_ARTESP, "CCM/ARTESP em tempo real", "Painel do Centro de Controle Multimodal: congestionamento, obras e interdições")}
           </article>
