@@ -3412,3 +3412,4 @@ html.tema-claro .app-casca > header, html:not(.tema-claro) .app-casca > header, 
 html body .aviso-sp h2 { font-weight:500 !important; text-shadow:none !important; }
 html body .aviso-sp h2 { font-weight:500 !important; text-shadow:none !important; color:#000 !important; -webkit-text-fill-color:#000 !important; }
 html body .aviso-sp > div:first-child > span { color:#000 !important; -webkit-text-fill-color:#000 !important; text-shadow:none !important; opacity:1 !important; }
+html body .aviso-sp h2 { font-weight:400 !important; text-shadow:none !important; }
