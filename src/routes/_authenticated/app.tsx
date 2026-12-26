@@ -586,21 +586,21 @@ function App() {
 
   return (
     <div className="app-casca min-h-screen bg-background pb-6 md:h-[100dvh] md:min-h-0 md:overflow-hidden md:pb-0">
-      <header className="sticky top-0 z-30 bg-secondary text-secondary-foreground shadow-md md:hidden">
+      <header className="sticky top-0 z-30 bg-transparent md:hidden" style={{background:"transparent",boxShadow:"none",backdropFilter:"none"}}>
         <div className="app-topo mx-auto flex w-full max-w-[1920px] items-center gap-3 px-3 py-2.5 sm:px-5 sm:py-3 lg:px-8">
           <Button type="button" size="icon" variant="ghost" onClick={() => setMenuCelularAberto(true)} aria-label="Abrir menu" aria-expanded={menuCelularAberto} className="h-10 w-10 shrink-0"><Menu className="h-6 w-6" /></Button>
           <div className="flex shrink-0 items-center gap-2" title="HERA METAIS">
             <img
               src="/logo-hera.png"
               alt="HERA METAIS"
-              className="h-7 w-auto max-w-[76px] rounded-lg border border-primary/30 bg-secondary/50 object-contain"
+              className="h-7 w-auto max-w-[76px] object-contain" style={{border:"none",background:"transparent",boxShadow:"none"}}
               onError={(e) => {
                 (e.target as HTMLImageElement).style.display = "none";
               }}
             />
           </div>
           <div className="min-w-0">
-            <h1 className="truncate font-display text-xl font-bold uppercase leading-none tracking-wide text-neon-blue sm:text-2xl">NC Service</h1>
+            <h1 className="truncate text-xl font-normal uppercase leading-none tracking-wide sm:text-2xl" style={{fontWeight:400,color:"#000",textShadow:"none"}}>NC Service</h1>
             <p className="truncate text-[11px] leading-tight opacity-70 sm:text-xs">Transportes · Controle de cargas</p>
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-1">
