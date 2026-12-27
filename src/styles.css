@@ -3417,3 +3417,5 @@ html body .aviso-sp h2 { font-weight:400 !important; text-shadow:none !important
 /* transito-tempo-branco */
 
 html body .aviso-sp > div:first-child > h2, html body .aviso-sp > div:first-child > span { color:#fff !important; -webkit-text-fill-color:#fff !important; }
+
+header button svg, header a svg { color:#fff !important; stroke:#fff !important; }
